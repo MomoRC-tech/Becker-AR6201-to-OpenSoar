@@ -55,7 +55,7 @@ SoftRF provides a reference for sending FLARM sentences to stock OpenSoar over B
 
 | SoftRF practice | Application to the bridge |
 | --- | --- |
-| HM-10 BLE serial service with notifications | Use NimBLE with the Nordic UART service instead: stock OpenSoar picks it first, it has separate receive and transmit characteristics and needs no HM-10 device-name workaround (S248). Forward the original sentences to the phone. |
+| HM-10 BLE serial service with notifications | Use NimBLE with the Nordic UART service instead: stock OpenSoar picks it first, it has separate receive and transmit characteristics and needs no HM-10 device-name workaround (S248). Forward complete sentences to the phone. |
 | Device-specific name and advertising after disconnect | Give the bridge a recognizable Bluetooth name independent of the Wi-Fi SSID. Clear queued traffic on disconnect so the next session starts with current data. |
 | Bounded transmit queue and paced notifications | Isolate the BLE reader from the Wi-Fi forwarding loop. Count overflow and size the send rate against sustained FLARM input. SoftRF’s pacing falls short of a continuous 19,200-baud 8N1 feed (S165). |
 | Phone setup illustrated in the navigation app | Capture the settings and incoming data during the existing [stock OpenSoar phone checks](../../firmware/bridge/README.md#slow-app-check). |
@@ -74,26 +74,27 @@ Starting one stack at a time avoids simultaneous runtime heap use. A single imag
 
 ### 4.3 All bridge data over Bluetooth
 
-Stock OpenSoar opens one serial stream per Bluetooth device and gives each device entry one driver (S248). Zander, FLARM and supply voltage fit on one Zander / SDI entry (S217). The Becker radio needs the AR62xx driver on its own entry.
+Stock OpenSoar opens one serial stream per Bluetooth device, gives each entry one driver, and clears a second entry with the same Bluetooth address (S248). Zander, FLARM and supply voltage fit on one Zander / SDI entry (S217). The Becker radio needs the AR62xx driver on its own entry, so the bridge must appear as **two BLE devices with different addresses**.
 
 | Option | Hardware | Assessment |
 | --- | --- | --- |
-| **A. One BLE link, two entries on the same bridge** (Zander and AR62xx) | None | Candidate. Needs a phone test that both entries receive the full stream |
-| B. Classic Bluetooth | None | Ruled out: static RAM overflow (S166), one stream, Android only |
-| C. Navigation data over BLE, Becker over Wi-Fi | None | Works, but Wi-Fi stays on, so no energy saving |
-| D. ESP32-S3 or ESP32-C3, one BLE identity per instrument | New board | Cleanest match to the four TCP ports. Owner hardware decision; check one connection per advertising set |
-| E. Separate BLE module for the radio | Extra part | Works. Owner hardware decision; housing space |
+| **A. Two BLE identities on the current ESP32:** NAV on the public address, RADIO on a random static address | None | Candidate. Main risk: Android reconnecting to a random address after a phone reboot; bonding RADIO may fix it |
+| B. Classic Bluetooth for the radio, BLE for navigation | None | Unlikely: needs Bluedroid dual mode; Classic alone overflowed static RAM on 0.5.8 (S166) |
+| C. Navigation data over BLE, Becker over Wi-Fi | None | Works, but Wi-Fi stays on |
+| D. ESP32-S3 with several advertising sets | New board | Fixes advertising scheduling only; extra identities are still random addresses |
+| E. Separate BLE module with its own public address for the radio | Extra part | Removes the random-address risk. Owner hardware decision; housing space |
 
 Bridge behaviour for option A:
 
-| Direction | Handling |
+| Item | Handling |
 | --- | --- |
-| Bridge to phone | Merge Zander, FLARM, LK8EX1 voltage and Becker frames into one Nordic UART stream. Send each Becker frame whole and end it with CR LF, so the Zander entry discards it as one bad line and the next sentence stays intact. The AR62xx entry ignores the NMEA text (S248) |
-| Phone to bridge | Pass only complete Becker frames with a valid CRC to the radio. Route NMEA text to the Zander and FLARM transmit lines or drop it |
-| Radio ownership | The single BLE connection is the one radio owner while Wi-Fi is off |
-| Throughput | Large MTU with Nordic UART; check notification pacing against continuous 19,200-baud FLARM input |
+| Service | Nordic UART: receive characteristic with write and write-without-response, transmit characteristic with notify (S248) |
+| NAV | Zander, FLARM and LK8EX1 merged as complete sentences, split into notifications; OpenSoar reassembles lines. Phone writes dropped |
+| RADIO | Becker frames only, both ways. Only whole frames with a valid CRC reach the radio; the RADIO connection is the one radio owner |
+| Advertising | One identity at a time (ESP32 BLE 4.2): only the missing one while the other is connected |
+| Readback | OpenSoar does not display frequencies received from the radio; check the radio direction byte-exactly at the bridge with the [paired-channel vectors](becker-driver.md#protocol-details) |
 
-Check on the phone, in order: Zander, FLARM and voltage on one entry; then a second AR62xx entry on the same address with the Becker loop running; then disconnect and reconnect of each entry. The known AR62xx send faults ([Becker driver](becker-driver.md#opensoar-driver)) apply on any link. Consider option D or E only if the second entry fails.
+The proof-of-concept plan with stages and gates is tracked in [issue #6](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6). The known AR62xx send faults ([Becker driver](becker-driver.md#opensoar-driver)) apply on any link.
 
 ---
 
