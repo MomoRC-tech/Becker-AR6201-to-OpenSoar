@@ -94,7 +94,7 @@ Bridge behaviour for option A:
 | Advertising | One identity at a time (ESP32 BLE 4.2): only the missing one while the other is connected |
 | Readback | OpenSoar does not display frequencies received from the radio; check the radio direction byte-exactly at the bridge with the [paired-channel vectors](becker-driver.md#protocol-details) |
 
-The proof-of-concept plan with stages and gates is tracked in [issue #6](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6). The known AR62xx send faults ([Becker driver](becker-driver.md#opensoar-driver)) apply on any link.
+The proof-of-concept plan with stages and gates is tracked in [issue #6](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6). **Stage 0 fit:** the bridge with NimBLE-Arduino 2.5.2 and the two-identity code linked builds at 72 % of the OTA slot (gate 85 %), with 10 kB more static RAM and IRAM at 91.5 % (S250). The known AR62xx send faults ([Becker driver](becker-driver.md#opensoar-driver)) apply on any link.
 
 ---
 
