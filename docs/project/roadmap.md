@@ -140,6 +140,7 @@ Each step: build, upload over Wi-Fi, check, update the owning pages, commit.
 | 4 | ✅ **Radio port.** Single owner with dead-owner check, counted writes. Standalone TCP ownership, clean close and byte-exact loopback checked (S114) | Wired bench bridge; [bus-level test](../hardware/wiring.md#bus-test): DE-9 breakout with the radio loop, RS-232 source; serial-feed mode in the test script | Through the radio loop every byte value, bursts and split writes return unchanged; the Zander and FLARM inputs pass the RS-232 feed; nothing arrives after a restart; a second client is refused; after the owner's Wi-Fi is cut, a new client gets the radio port within 45 s; navigation data keeps flowing. Done: radio loop, ownership, restart and dead-owner takeover (S150); RS-232 feed on both inputs, also while an app holds the radio port (S153) |
 | 4a | ✅ **Bridge dials the app.** Automatic phone learning, dial status and reconnect are implemented. Hotspot reconnect passed on 0.5.29 with stock OpenSoar (S233–S234). | Bench bridge, stock OpenSoar | Fresh data returns automatically on the phone |
 | 5 | 🟡 **Bench acceptance.** On 0.5.29, hotspot phone reconnect and Becker DE-9 handover passed, as did one hour of forwarding with both navigation inputs, the Becker loop and supply telemetry at 160 MHz (S233–S235). | Finished bridge, bench PC, two serial sources | The PC recovers automatically in network mode. Normal readers get every expected byte under load and the bridge stays up. Resolve the 60 s stalled-client check (S236). [Acceptance checklist](open-items.md#software-and-acceptance) |
+| 6 | ⬜ **RAM trim.** Smaller bridge buffers, longer history in the browser, [plan](#ram-trim) | Bench bridge, bench PC, phone | About 13 kB more free heap at idle; the one-hour acceptance run, monitor and log tests pass; browser history survives a reload; new page screenshots |
 
 > [!WARNING]
 > Use the jumper loop only while GPIO16, GPIO26 and GPIO32 are not yet soldered to the MAX490 or the RS-232 modules. Once they are, the module output and the jumper would drive the same pin against each other: use the [bus-level test](../hardware/wiring.md#bus-test) at the DE-9 instead.
@@ -170,6 +171,23 @@ Later, each needing its own approval: firmware upload from the browser, contribu
 | Verify | Repeat cold starts at a measured room temperature and check repeatability. Try both offset signs, an estimated reference, missing samples, warm reboot, reboot between preview and save, persistence through restart/OTA and clear. An independent second temperature reference checks how well one offset holds across temperatures. |
 
 Planning only. No additional hardware cost to use the existing sensor.
+
+<a id="ram-trim"></a>
+
+### 2.6 Planned RAM trim (step 6)
+
+Most RAM goes to the Wi-Fi and TCP stack; its packet buffers cause the short heap dips (S199). The bridge's own fixed buffers can shrink because the browser keeps the longer history while a page is open. Static RAM per buffer: S186; the monitor slots are taken only while the page is watched since 0.5.21.
+
+| Part | Bridge RAM | Browser |
+| --- | --- | --- |
+| UART receive buffer | 4 kB → 2 kB per port, still about 1 s at 19200 baud: saves 6 kB of heap | — |
+| Web log | Error, Warning and Info 96 → 64 lines, Debug 48 → 16: saves about 7.4 kB of `.noinit` RAM. Keep 64 lines: they are the only history from before the page was opened and across a restart | Keep up to 10,000 lines (today 1,500) |
+| Data monitor | 64 → 32 slots while watched (14.6 → 7.3 kB) and poll every 0.5 s instead of 1 s, so a poll interval plus a short stall still fits | Keep up to 5,000 lines (today 600) |
+| Both pages | — | Store the collected lines in the browser's local storage so a reload or closed tab keeps them; ask before leaving with unsaved lines (not reliable on phone browsers); **Clear** empties the stored copy |
+
+Checks: lowest free heap from `/api/heapdiag` before and after, the [one-hour wired acceptance run](../../firmware/bridge/README.md#slow-app-check) with zero UART errors, `tools/monitor_test.py` and `tools/log_test.py`, a reload on the phone with the history kept, and new page screenshots.
+
+Planning only: implement after the owner releases the step.
 
 ---
 
