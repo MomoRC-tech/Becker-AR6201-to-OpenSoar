@@ -29,6 +29,7 @@ Bench bring-up is complete. These items remain before the bridge is connected in
 | 6 | Device connectors | Photos of the installed connectors (from Tom); device models are [installed-equipment items 1–3](#installed-equipment) | Confirms the pin views in the wiring tables |
 | 7 | Becker J1 | Installed J1 revision, moulded pin numbers and which pins are already used | Confirms the J1 pins and the J1-21 ground |
 | 8 | Radio noise | No audible noise or squelch opening caused by the bridge | Check in the aircraft |
+| 9 | Smaller RS-422 board | Candidate 20 × 45 mm, 3.3 V variant ([modules](../hardware/modules.md#rs422-candidate), S249): seller link, chip marking, loose-board check, fit in the housing | Owner orders one sample; owner selects after the check |
 
 ---
 

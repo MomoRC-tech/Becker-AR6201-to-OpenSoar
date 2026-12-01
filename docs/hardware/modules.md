@@ -125,6 +125,23 @@ MAX490 in SO-8, top view ([datasheet Fig. 2](https://www.analog.com/media/en/tec
 - [ ] Ω across A–B: about 120 Ω means a termination is fitted; tens of kΩ means it is open. The selected setup has it [open](wiring.md#becker).
 - [ ] With the replacement board powered at 5 V and the ESP32 disconnected, measure DI to board GND. DI needs at least 2.0 V for idle high (S34). The upper limit at GPIO17 is its I/O supply + 0.3 V (3.6 V at a nominal 3.3 V, S121). A 5 V pull-up exceeds that limit. If the bias circuit is unknown, DI floats, or the voltage is outside these limits, leave GPIO17 disconnected for interface review. For a compatible board, switch power off before wiring and repeat [bench step 5](wiring.md#bring-up) with the ESP32 held in reset.
 
+<a id="rs422-candidate"></a>
+
+### 4.2 Candidate: smaller board
+
+Not selected. The QYF-998 stays the selection until a sample passes the [check above](#rs422-check).
+
+| | QYF-998 (selected) | Candidate: blue "RS422 switch to TTL" (WAVGAT), S249 |
+| --- | --- | --- |
+| Size | 50 × 27 mm | 20 × 45 mm (owner's figure) |
+| Supply | 5 V | 5 V or 3.3 V by variant; order the 3.3 V one |
+| Header (top to bottom) | TXD, RXD, GND, VCC | VCC, GND, TXD, RXD |
+| Terminals (top to bottom) | Y, Z, B, A | A/R+, B/R−, Z/T−, Y/T+ |
+| RXD to ESP32 | Through the 2.2 kΩ / 3.3 kΩ divider | Direct on a 3.3 V board |
+
+- Check the loose sample with the [checklist above](#rs422-check); the candidate's chip, DI pull-up and termination are unknown.
+- Closing steps: [open items](../project/open-items.md#bench-hardware) item 9.
+
 ---
 
 <a id="ubec"></a>
