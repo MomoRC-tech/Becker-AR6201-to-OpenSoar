@@ -218,7 +218,20 @@ Reduce whole-bridge energy use at the 12 V input. In normal operation, BLE carri
 | ⬜ **2. Wired bench** | Use both serial sources and the Becker DE-9 loop. Run for one hour at the configured rates with RADIO active. Check MTU 23 and the negotiated MTU, sequence gaps, duplicates, checksums and back-pressure. Verify bidirectional radio bytes, single ownership, and that corrupt, incomplete, misrouted and stale frames cannot reach the radio UART. |
 | ⬜ **3. Integrate and compare** | Check BLE-only boot, deliberate activation of the password-protected Wi-Fi hotspot, settings and OTA, automatic return to BLE, USB recovery and Wi-Fi forwarding regression. Compare average whole-bridge current at 12 V under the same serial traffic and phone workload. Report mA and Wh over five hours using the [existing measurement setup](../hardware/power.md#currents). Review adoption with the owner. |
 
-**First bench session.** Authorize USB debugging on the unlocked Pixel. Confirm the installed OpenSoar version, use a test profile, and keep the Wi-Fi profile for rollback. Use ADB and scrcpy for app input and app-scoped logs. Check for the Stage 1a counter in OpenSoar's device monitor. The existing bench sketch emits `PBLET` counter sentences. If the stock build cannot display that stream in its monitor, use a changing supported test sentence for app-level evidence. A spare ESP32 is the first choice for the diagnostic sketch. It logs over USB serial on UART0, which the assembled bridge uses for Zander. Before using the assembled board, agree the bench setup with the owner and verify the recovery path. The owner performs the OTA upload.
+**Stage 1a bench session.** Runs on the assembled bridge. Code stays on `codex/ble-bridge`; the result goes to `main` as an S-entry and an issue #6 comment.
+
+| Part | Setup |
+| --- | --- |
+| Test sketch | `firmware/ble_addr_test/` from the local Stage 0 worktree, extended to the points below. Every image must keep an OTA receiver, so no upload ever needs USB |
+| Boot sequence | Join the bench network as the bridge does, otherwise open the hotspot; ArduinoOTA with the bridge's OTA password for 120 s and for as long as an upload runs. Then Wi-Fi off, BLE on. A power cycle reopens the OTA window |
+| Advertising start | Starts when the OTA window ends, so a power-on of the bridge is the "start advertising" step. No serial command needed: UART0 RX carries Zander on the assembled bridge |
+| Variants | Three build-time variants: random static unbonded, random static bonded, public-address control. Random address with the top two bits set, created once and kept in its own NVS namespace. Do not touch the bridge's settings namespaces |
+| Data | One Nordic UART endpoint sending a numbered sentence once per second. Use `PBLET` if OpenSoar's device monitor shows it, otherwise a changing supported sentence |
+| Uploads | The owner uploads each variant over the air, then restores the [0.5.29 image](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/wifi-baseline-v0.5.29) at the end |
+| Recovery | Before the first upload: confirm the ESP32 USB port is reachable, run `esptool flash-id` with UBEC and instruments unplugged, and keep the 0.5.29 image to hand |
+| Phone | Pixel 4a, agent guides the owner: developer options, USB debugging, `adb devices`, OpenSoar version (7.46.26 or newer), test profile with Wi-Fi profile kept, Bluetooth HCI snoop log on before the first reboot |
+
+The agent reviews the sketch and agrees this setup with the owner before any upload.
 
 **Radio acceptance.** Start with synthetic frames and the DE-9 loop. For OpenSoar's receive direction, inject two known status frames with different active channels and capture the resulting commands byte for byte. Use the documented nonzero control vectors for stock app transport and keep zero-byte cases in the [AR62xx driver issue](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5). Verify real tuning separately on the matched radio's front panel after owner approval. See the [driver findings](../research/becker-driver.md#opensoar-driver).
 
