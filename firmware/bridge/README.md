@@ -331,7 +331,7 @@ Since 0.5.29, both incoming and dialed Becker sessions wait for any previous UAR
 
 ## Slow-app check (step 5)
 
-Normal 0.5.29 passed hotspot phone reconnect, Becker loop handover and one hour of simultaneous forwarding for both navigation inputs, the Becker loop and supply telemetry. See the [acceptance checklist](../../docs/project/open-items.md#software-and-acceptance) for the network-mode and stalled-client checks.
+Normal 0.5.29 passed hotspot phone reconnect, Becker loop handover and one hour of simultaneous forwarding for both navigation inputs, the Becker loop and supply telemetry. On 0.5.30 the 60 s stall rule closed a stalled client (S254). See the [acceptance checklist](../../docs/project/open-items.md#software-and-acceptance) for the network-mode check.
 
 **Assembled bridge.** Disconnect the instruments. Use the [DE-9 breakout and RS-232 source wiring](../../docs/hardware/wiring.md#bus-test). Fit links 4–8 and 5–9 for `--radio-loop`. Run the PC checks with the navigation and radio clients on the phone disconnected. Wired mode needs pyserial and reads the active TCP ports, baud rates and serial formats from the bridge.
 
@@ -345,13 +345,16 @@ python tools/bridge_acceptance_test.py <bridge address> --feed COM4 --input flar
 | --- | --- |
 | Baseline | The selected input receives every byte in order at 80% of its line rate. The other input stays quiet. The radio returns each probe through the final echo. The default delay limit is 2 s. |
 | Short slow-client run | The healthy reader and radio still pass while a second navigation client falls behind. The bridge reports skipped data for the slow client and keeps it connected. |
-| Sustained slow-client run | Look for a queue-stall closure in the bridge log after 60 s without send progress. In the hotspot test, TCP reset the stalled connection earlier and the healthy reader and radio continued (S235–S236). |
+| Sustained slow-client run | The stalled client is closed and the healthy reader and radio continue. From Windows, TCP closes it before 60 s: the bridge's keepalive at about 40 s for a silent client (S236), Windows itself at about 45 s for one that sends (S254). |
+| 60 s stall rule | Run `tools/stalled_client.py` on Linux (WSL works) a few seconds after a 120 s `--baseline` run starts. The bridge log shows `took no data for 60 s, closed` and the baseline passes (S254). |
 | One hour on all three ports | Connect two independent RS-232 sources, one to each navigation input, plus the DE-9 radio loop. Use the command below with the actual PC port names. The sources send different streams so swapped inputs fail. The radio carries random 1–64-byte bursts with every byte value, and nothing may follow the final echo. Every minute the script reads the bridge log: a restart fails the run, and the lowest free memory is printed. `--supply` also reads port 4353 and expects about one valid `$POV` sentence per second. |
 | Radio robustness | `radio_robustness_test.py` with the DE-9 radio loop: a second client is refused, an owner that never reads is closed, the next owner receives no stale bytes (also after an owner that closes mid-echo), and the owner keeps its echo through repeated refused connections. The dead-owner takeover after a Wi-Fi cut stays a manual check. |
 
 ```bash
 python tools/bridge_acceptance_test.py <bridge address> --zander-feed COM5 --flarm-feed COM4 --radio-loop --supply --seconds 3600
 python tools/radio_robustness_test.py <bridge address>
+python tools/bridge_acceptance_test.py <bridge address> --uno-feed COM9 --input zander --flarm-feed COM4 --radio-loop --supply --baseline --seconds 120
+wsl -e python3 tools/stalled_client.py <bridge address> 10110 100
 ```
 
 **Reconnect checks.** Use stock OpenSoar on the hotspot and PC listeners on the bench network. For a phone rerun, disconnect the PC clients first so OpenSoar can own the radio port. Use the [reconnect checklist](../../docs/project/open-items.md#software-and-acceptance) for cases and evidence. Use synthetic bench data and crop private network details from any screenshots.
