@@ -250,6 +250,7 @@ Planning only: implement after the owner releases the step.
 | Wi-Fi mode | Hotspot idle; phone connected with all apps |
 | Bluetooth mode | Start window; advertising without a phone; NAV and RADIO connected under load |
 | Comparison | Average mA and Wh over five hours per mode; saving in mA, Wh and percent |
+
 ---
 
 <a id="test-coverage"></a>
