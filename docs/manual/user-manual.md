@@ -52,7 +52,7 @@ The hotspot has no internet. The phone keeps its mobile internet; the bridge rea
 | --- | --- | --- | --- | --- |
 | Hotspot | Wi-Fi `WiFi-BridgeTom` | — | `BridgeTom-setup` | [Settings page](#settings), hotspot fields |
 | Settings | `/settings` and its [API calls](../../firmware/bridge/README.md#settings-page) | — | None: anyone on the bridge's Wi-Fi can change settings | — |
-| Firmware upload (OTA) | The bridge's address (`10.10.10.10` on the hotspot), port 3232 | — | `BridgeTom-ota` | Only in a build with your own `OTA_PASSWORD` ([build](../../firmware/bridge/README.md#build)) |
+| Firmware upload (OTA) | `wifi-bridgetom.local` or the bridge's address (`10.10.10.10` on the hotspot), port 3232 | — | `BridgeTom-ota` | Only in a build with your own `OTA_PASSWORD` ([build](../../firmware/bridge/README.md#build)) |
 | Network to join | Your own network | — | None built in; until one is set, the hotspot opens at once | [Settings page](#settings), network fields |
 
 > [!IMPORTANT]
@@ -139,7 +139,7 @@ Baud rate and serial frame changes apply at once, without a trial.
 
 ## 3. 📱 Web pages
 
-Open them in the phone's browser at `http://10.10.10.10/` (hotspot, with mobile data off) or at the address from the router (network).
+Open them in the phone's browser at `http://10.10.10.10/` (hotspot, with mobile data off) or at the address from the router (network). A computer on the same network or hotspot can also use `http://wifi-bridgetom.local/`.
 
 | Page | Address | What it shows | Password |
 | --- | --- | --- | --- |

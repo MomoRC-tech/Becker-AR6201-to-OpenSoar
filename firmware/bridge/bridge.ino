@@ -1122,13 +1122,28 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
             }
             LOGI(LOG_WIFI, "Hotspot %s open at %s", settings.hotspotSsid, WiFi.softAPIP().toString().c_str());
         }
-        // 0.5.21: no mDNS (owner decision); the bridge is reached by its address
+        // 0.5.30: mDNS again (owner decision), in network and hotspot mode: HOSTNAME.local,
+        // the web page and the OTA port (Arduino IDE network port). ArduinoOTA does not start
+        // its own responder (setMdnsEnabled(false) below), so mDNS starts once, here.
+        if (MDNS.begin(HOSTNAME)) {
+            MDNS.addService("http", "tcp", 80);
+#ifdef OTA_HANDLER
+#ifdef BENCH_OPEN
+            MDNS.enableArduino(3232, false);
+#else
+            MDNS.enableArduino(3232, true);
+#endif
+#endif
+            LOGI(LOG_WIFI, "mDNS: reachable as %s.local", HOSTNAME);
+        } else {
+            LOGW(LOG_WIFI, "mDNS did not start; reach the bridge by its address");
+        }
 #endif
 
 #ifdef OTA_HANDLER
         // Project: password and hostname (R13); messages go to the web log (step 3c)
         ArduinoOTA.setHostname(HOSTNAME);
-        ArduinoOTA.setMdnsEnabled(false);  // 0.5.21: no mDNS
+        ArduinoOTA.setMdnsEnabled(false);  // 0.5.30: mDNS runs once, started above
 #ifndef BENCH_OPEN  // bench build: OTA without password (bench.h)
         ArduinoOTA.setPassword(OTA_PASSWORD);
 #endif

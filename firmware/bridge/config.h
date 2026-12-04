@@ -51,7 +51,7 @@
 
 #define SSID     WIFI_SSID      // SSID to join (or broadcast)
 #define PASSWD   WIFI_PASSWORD  // wiFi password
-#define HOSTNAME "wifi-bridgetom"  // hostname for DHCP and OTA (0.5.21: no mDNS) (Project: as the OTA loader)
+#define HOSTNAME "wifi-bridgetom"  // hostname for DHCP, OTA and mDNS (HOSTNAME.local, 0.5.30) (Project: as the OTA loader)
 
 #define HOTSPOT_SSID "WiFi-BridgeTom"  // Project: MODE_STA_AP fallback hotspot (ADR-05)
 #define HOTSPOT_CHANNEL 11  // Project: 2.4 GHz hotspot channel; 1 (the ESP32 default) shared airtime with the bench home network
@@ -62,7 +62,7 @@
                              // incoming bytes while the loop waits on a UART write
 
 #ifdef ESP32
-#define VERSION "0.5.29-ESP32" BENCH_SUFFIX
+#define VERSION "0.5.30-ESP32" BENCH_SUFFIX
 #elif defined(ESP8266)
 #define VERSION "0.3b.1-ESP8266"
 #endif

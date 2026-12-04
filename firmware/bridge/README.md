@@ -33,7 +33,7 @@ Set in `config.h`; everything else is upstream.
 | Setting | Value |
 | --- | --- |
 | Wi-Fi start-up | `MODE_STA_AP`, no network built in (set it on the settings page; without one the hotspot opens at once), 15 s join time, hotspot on 2.4 GHz channel 11 (`HOTSPOT_CHANNEL`); behaviour: [user manual](../../docs/manual/user-manual.md#wifi-startup). The join can miss 15 s, at about −90 dBm (S142) and once at −45 dBm (S149); the bench bridge uses 30 s, set on the settings page. The upstream modes `MODE_STA` and `MODE_AP` stay selectable |
-| Hostname | `wifi-bridgetom`, sent to the router in DHCP and used by OTA, as the OTA loader. No mDNS since 0.5.21 (owner decision): reach the bridge by its address |
+| Hostname | `wifi-bridgetom`, sent to the router in DHCP and used by OTA, as the OTA loader. mDNS since 0.5.30, in network and hotspot mode: `wifi-bridgetom.local` with the web page (`_http._tcp`, port 80) and the OTA port (`_arduino._tcp`, port 3232) |
 | OTA | ArduinoOTA with the OTA password ([default logins](../../docs/manual/user-manual.md#logins)), in both Wi-Fi modes |
 | Log output | `DEBUG` off: UART0 serves the Zander, so nothing is printed there. `WEB_LOG` shows the log lines and the ESP32 system messages on the [web log](#web-log); the build stops if both are on |
 | UART receive buffer | 4096 bytes per UART, so bytes are kept while the loop waits on a UART write |
@@ -309,7 +309,7 @@ python espota.py -i <bridge address> -a "<OTA password>" -f build/bridge/bridge.
 
 Shortcut: `python tools/ota_upload.py build/bridge/bridge.ino.bin [bridge address]` (default 10.10.10.10) keeps the OTA password in the Windows Credential Manager (`--store` to enter or replace it, `--forget` to delete it). Assistants prepare the image and the command; the owner starts the upload.
 
-There is no serial log; see the [web log](#web-log). Find the address in the router (name `wifi-bridgetom`); in hotspot mode it is 10.10.10.10.
+There is no serial log; see the [web log](#web-log). Use `wifi-bridgetom.local`, or find the address in the router (name `wifi-bridgetom`); in hotspot mode it is 10.10.10.10.
 
 <a id="loop-check"></a>
 
