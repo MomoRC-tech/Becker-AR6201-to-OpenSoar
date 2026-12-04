@@ -331,7 +331,7 @@ Since 0.5.29, both incoming and dialed Becker sessions wait for any previous UAR
 
 ## Slow-app check (step 5)
 
-Normal 0.5.29 passed hotspot phone reconnect, Becker loop handover and one hour of simultaneous forwarding for both navigation inputs, the Becker loop and supply telemetry. On 0.5.30 the 60 s stall rule closed a stalled client (S254). See the [acceptance checklist](../../docs/project/open-items.md#software-and-acceptance) for the network-mode check.
+Normal 0.5.29 passed hotspot phone reconnect, Becker loop handover and one hour of simultaneous forwarding for both navigation inputs, the Becker loop and supply telemetry. On 0.5.30 the 60 s stall rule closed a stalled client (S254), and the bench PC recovered in network mode (S255). For network mode, `python tools/network_recovery_test.py --bridge <bridge address> --restart-at 30 --seconds 120` plays the app on the PC; `--pause-at`/`--pause-for` close and reopen it. See the [acceptance checklist](../../docs/project/open-items.md#software-and-acceptance).
 
 **Assembled bridge.** Disconnect the instruments. Use the [DE-9 breakout and RS-232 source wiring](../../docs/hardware/wiring.md#bus-test). Fit links 4–8 and 5–9 for `--radio-loop`. Run the PC checks with the navigation and radio clients on the phone disconnected. Wired mode needs pyserial and reads the active TCP ports, baud rates and serial formats from the bridge.
 
