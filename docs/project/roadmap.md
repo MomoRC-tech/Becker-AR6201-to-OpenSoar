@@ -211,45 +211,48 @@ Planning only: implement after the owner releases the step.
 > [!TIP]
 > **Selected design:**
 > - **One image with both radios.** The mode is chosen at start-up, and only one radio runs. In Wi-Fi mode Bluetooth is never started, and its memory is released.
-> - **Setting "Data link: Wi-Fi / Bluetooth"** on the settings page. Saving a new mode restarts the bridge by itself into that mode; no restart button and no flashing.
-> - **Start window in Bluetooth mode.** Every power-on opens Wi-Fi (network or hotspot) for 120 s with the settings page and OTA, then switches Wi-Fi off and starts Bluetooth. An upload that has started runs to its end. Way back to Wi-Fi: power on, choose Wi-Fi in the window. No Bluetooth command and no button.
-> - **Self-healing.** If Bluetooth fails to start, the bridge runs in Wi-Fi mode until the next restart and logs it.
-> - **Two Bluetooth identities in Bluetooth mode.** **NAV**, a public address, carries Zander, FLARM and LK8EX1 voltage. **RADIO**, a bonded random static address, carries Becker AR62xx ([option A](../research/bridge-firmware.md#ble-all-data), S248). Without bonding, a random address does not reconnect after a phone reboot (S251).
+> - **Setting "Data link: Wi-Fi / Bluetooth"** on the settings page. Saving restarts the bridge into the new mode, as every settings save does today. The mode setting is not on trial. A save that changes the mode and Wi-Fi settings together is refused.
+> - **Start window in Bluetooth mode, after a power-on only.** The bridge opens its hotspot at its fixed address, without joining a network. The settings page and OTA stay available for 120 s, counted from the moment both are ready. An accepted upload gets a grace period to finish. Then Wi-Fi goes off and Bluetooth starts. After a software, watchdog or brown-out restart, the bridge goes straight to Bluetooth. Way back to Wi-Fi: power on and choose Wi-Fi in the window. No Bluetooth command and no button.
+> - **Self-healing per mode.** Checks that need Wi-Fi run only in Wi-Fi mode. Bluetooth mode gets its own heartbeat and a bounded restart. If Bluetooth fails to start, or several starts fail in a row, the bridge stays in Wi-Fi mode until the next power-on and logs it.
+> - **Two Bluetooth identities in Bluetooth mode.** **NAV**, a public address, carries Zander, FLARM and LK8EX1 voltage. **RADIO**, a bonded random static address, carries Becker AR62xx ([option A](../research/bridge-firmware.md#ble-all-data), S248). RADIO accepts writes only over the encrypted link of the bonded phone. Without bonding, a random address does not reconnect after a phone reboot (S251).
 
-**Order:** finish WP6 step 5 on `main` first, then get the owner's go for the prototype. Bluetooth work runs on `codex/ble-bridge`; results go to `main` as S-entries. The [stage details and fallbacks](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6) are in issue #6.
+**Order:** finish WP6 step 5 on `main` first. Then run the two cheap risk checks E0 and S before any firmware integration. Bluetooth work runs on `codex/ble-bridge`; results go to `main` as S-entries. The [stage details and fallbacks](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6) are in issue #6. M4 can close with Wi-Fi only.
 
 | Stage | Work | Exit check |
 | --- | --- | --- |
 | ✅ **0. Build fit** | NimBLE-Arduino 2.5.2 next to the Wi-Fi bridge (S250) | 72.3 % of the OTA slot, IRAM 91.5 % |
 | ✅ **1a. Random address** | Test image with OTA window on the assembled bridge, Pixel 4a, stock OpenSoar (S251) | Reconnect after a phone reboot passes when bonded and with a public address, fails when unbonded |
-| ⬜ **R. RAM investigation** | See [RAM in Bluetooth mode](#ble-ram). Measure first, then decide the actions with the owner | A RAM budget for both modes; actions selected |
-| ⬜ **M. Mode framework** | Update the branch from `main`. Add the mode setting, automatic restart on a mode change, the 120 s start window, Wi-Fi off and Bluetooth on, release of the unused radio's memory, fallback to Wi-Fi. Bluetooth still sends test data. Update the settings, status and log pages with screenshots | Switching both ways without flashing. OTA works in both modes. Wi-Fi mode passes its regression checks unchanged. Memory stays within the stage R budget |
-| ⬜ **1b. Real data** | NAV and RADIO with real data. OpenSoar shows GPS, traffic, a changing Zander value and supply voltage. RADIO is bonded; NAV rejects writes | Both identities connected at once. Reconnect by itself after phone reboot, bridge restart, app restart, Bluetooth off/on and range loss, timed from restored availability (target 30 s) |
-| ⬜ **2. Wired bench** | Both serial sources and the Becker DE-9 loop for one hour, MTU, sequence gaps, back-pressure. Radio safety: no corrupt, incomplete, misrouted or stale frame reaches the radio UART | As stage 1b, under load, within the RAM budget |
-| ⬜ **3. Energy** | See [energy measurement](#ble-energy) | Measured values documented |
-| ⬜ **4. Adoption** | User manual for both modes, including OpenSoar setup and the one-time bonding (two confirmations within 30 s). Owner review | Owner decides whether the mode goes to `main` |
+| ⬜ **E0. Energy spot check** | Bridge input current on the lab supply: 0.5.30 in the hotspot with the phone connected, against the stage 1a test image connected over Bluetooth. No new code. Method as in [energy measurement](#ble-energy), shorter | A first saving in mA. The owner decides whether it justifies the integration |
+| ⬜ **S. Two identities** | Test image with OTA window: NAV and RADIO with synthetic data on one controller. Advertise both in turn while neither is connected, then only the missing one | Both links at once from one phone in OpenSoar, both connection orders. Each link reconnects by itself while the other keeps streaming. Traffic stays separate |
+| ⬜ **R. RAM baseline** | See [RAM in Bluetooth mode](#ble-ram) | Numeric limits per mode recorded |
+| ⬜ **M. Mode framework** | Update the branch from `main`, then in separate increments, each with its own check: (1) mode setting and switch; (2) start window per the design above; (3) Wi-Fi off and Bluetooth on, releasing the unused radio's memory; (4) self-healing per mode; (5) settings, status and log pages, with the four page screenshots. Bluetooth still sends test data | Switching both ways without flashing. OTA in the window, also with an upload started near the deadline and one interrupted. A software restart goes straight to Bluetooth. Wi-Fi mode passes its regression checks unchanged. Within the RAM limits |
+| ⬜ **1b. Real data** | NAV and RADIO with real data. OpenSoar shows GPS, traffic, a changing Zander value and supply voltage. NAV rejects writes | Reconnect by itself after phone reboot, bridge power-on, software restart, app restart, Bluetooth off/on and range loss. Times measured from restored availability (target 30 s) and, separately, the data gap from power-on. Bonding: first pairing, re-pairing, bond loss on either side, phone replacement. The phone does not stay on the start window hotspot |
+| ⬜ **2. Wired bench** | Both serial sources and the Becker DE-9 loop for one hour, at MTU 23 and the negotiated MTU (two 19,200-baud feeds need about 190 notifications per second at 20 bytes). Sequence gaps, back-pressure, a slow subscriber, RADIO disconnect mid-frame. Radio safety: no corrupt, incomplete, misrouted or stale frame reaches the radio UART | As stage 1b, under load, within the RAM limits. The radio check on the loop is byte-exact; tuning the real radio is a separate acceptance, after the OpenSoar AR62xx fix (S253) |
+| ⬜ **3. Energy** | Full [energy measurement](#ble-energy) | Measured values documented on the power page |
+| ⬜ **4. Adoption** | User manual for both modes, including OpenSoar setup and pairing. The owner approves Bluetooth mode as an addition to the transparent TCP path of [ADR-01](../design/architecture.md#adr-01) | Owner decides whether the mode goes to `main` |
 
 <a id="ble-ram"></a>
 
-**RAM in Bluetooth mode (stage R, repeated after M and 1b).** Internal RAM limits this design: IRAM is 91.5 % used (S250), and Wi-Fi packet buffers already cause heap dips (S199).
+**RAM in Bluetooth mode (stage R, repeated after M, 1b and 2).** Internal RAM limits this design. IRAM is 91.5 % used, and only 11 kB are left (S250); code linked into IRAM cannot be freed at run time. Wi-Fi packet buffers already cause heap dips (S199).
 
 | Step | Work |
 | --- | --- |
-| Measure | Static DRAM and IRAM per build (0.5.30, Bluetooth build). At run time, in each mode, idle and under load: lowest free internal heap, largest free block (`/api/heapdiag`) and stack high-water marks of the Bluetooth host task |
+| Measure | Static DRAM and IRAM per build (0.5.30, Bluetooth build). At run time, in each mode, idle and under load: lowest free byte-addressable internal heap and largest free block (S186 method), allocation failures, stack high-water marks of the Bluetooth host and bridge tasks. With Wi-Fi off, `/api/heapdiag` is unavailable, so the values are kept through a restart and read in the next start window. Measure separately what releasing the unused radio, the web server, mDNS and OTA returns |
 | Find consumers | Bluetooth controller and host, NimBLE settings (connections, bonds, MTU, attribute table), Wi-Fi buffers, bridge buffers, web pages, IRAM contents (map file) |
-| Options | For each, the expected saving, effort and risk. Candidates: release Classic Bluetooth controller memory; release Bluetooth memory in Wi-Fi mode and Wi-Fi memory in Bluetooth mode after the window; tighter NimBLE limits (2 connections, few bonds); the planned [RAM trim](#ram-trim); moving code out of IRAM. Last resort: an ESP-IDF build with a custom configuration, an owner decision |
-| Budget | Lowest free heap and largest block per mode that keep a margin above the 16 kB app guard; set from the measurements |
+| Options | For each, the expected saving, effort and risk. Candidates: release Bluetooth memory in Wi-Fi mode; tighter NimBLE limits (2 connections, few bonds); the planned [RAM trim](#ram-trim); moving code out of IRAM. Last resort: an ESP-IDF build with a custom configuration, an owner decision |
+| Limits | Numbers per case (Wi-Fi under load, start window with OTA, handoff, two Bluetooth links under load): minimum free heap and largest block, derived from the observed dips and above the 16 kB app guard; an IRAM floor; the 85 % slot limit |
 | Act | Owner selects actions; re-measure after each |
 
 <a id="ble-energy"></a>
 
-**Energy measurement (stage 3).** Whole-bridge input current at 12 V with the [existing setup](../hardware/power.md#currents) (S147), the same serial traffic and phone, documented on the power page.
+**Energy measurement (stages E0 and 3).** Whole-bridge input current at 12 V from the WPS305H lab supply display, the same serial traffic and phone, documented on the power page. The display smooths short peaks (S147), which suits average values; its resolution and accuracy are checked first against a known load.
 
 | Case | Measure |
 | --- | --- |
 | Wi-Fi mode | Hotspot idle; phone connected with all apps |
 | Bluetooth mode | Start window; advertising without a phone; NAV and RADIO connected under load |
-| Comparison | Average mA and Wh over five hours per mode; saving in mA, Wh and percent |
+| Method | Each case about 10 min steady, a reading every 10–30 s or a filmed display read afterwards; mean and spread. Wi-Fi and Bluetooth cases in turn, repeated, same board, phone position and serial replay. Data delivery checked during each case |
+| Result | Average mA and W per case; saving in mA, W and percent; start-up energy separately; Wh for a five-hour flight with one power-on |
 
 ---
 
