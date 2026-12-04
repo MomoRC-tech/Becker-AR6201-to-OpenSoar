@@ -228,7 +228,7 @@ Planning only: implement after the owner releases the step.
 | ⬜ **M. Mode framework** | Update the branch from `main`, then in separate increments, each with its own check: (1) mode setting and switch; (2) start window per the design above; (3) Wi-Fi off and Bluetooth on, releasing the unused radio's memory; (4) self-healing per mode; (5) settings, status and log pages, with the four page screenshots. Bluetooth still sends test data | Switching both ways without flashing. OTA in the window, also with an upload started near the deadline and one interrupted. A software restart goes straight to Bluetooth. Wi-Fi mode passes its regression checks unchanged. Within the RAM limits |
 | ⬜ **1b. Real data** | NAV and RADIO with real data. OpenSoar shows GPS, traffic, a changing Zander value and supply voltage. NAV rejects writes | Reconnect by itself after phone reboot, bridge power-on, software restart, app restart, Bluetooth off/on and range loss. Times measured from restored availability (target 30 s) and, separately, the data gap from power-on. Bonding: first pairing, re-pairing, bond loss on either side, phone replacement. The phone does not stay on the start window hotspot |
 | ⬜ **2. Wired bench** | Both serial sources and the Becker DE-9 loop for one hour, at MTU 23 and the negotiated MTU (two 19,200-baud feeds need about 190 notifications per second at 20 bytes). Sequence gaps, back-pressure, a slow subscriber, RADIO disconnect mid-frame. Radio safety: no corrupt, incomplete, misrouted or stale frame reaches the radio UART | As stage 1b, under load, within the RAM limits. The radio check on the loop is byte-exact; tuning the real radio is a separate acceptance, after the OpenSoar AR62xx fix (S253) |
-| ⬜ **3. Energy** | Full [energy measurement](#ble-energy) | Measured values documented on the power page |
+| ⬜ **3. Energy check** | Short [energy check](#ble-energy) with real data | Bluetooth value and the saving against Wi-Fi on the power page |
 | ⬜ **4. Adoption** | User manual for both modes, including OpenSoar setup and pairing. The owner approves Bluetooth mode as an addition to the transparent TCP path of [ADR-01](../design/architecture.md#adr-01) | Owner decides whether the mode goes to `main` |
 
 <a id="ble-ram"></a>
@@ -245,14 +245,13 @@ Planning only: implement after the owner releases the step.
 
 <a id="ble-energy"></a>
 
-**Energy measurement (stages E0 and 3).** Whole-bridge input current at 12 V from the WPS305H lab supply display, the same serial traffic and phone, documented on the power page. It shows current in 1 mA steps (three decimals, owner). The display smooths short peaks (S147), which suits average values; its accuracy is checked first against a known load.
+**Energy check (stages E0 and 3).** Whole-bridge input current at 12 V read from the WPS305H display, with the same phone and serial replay. E0 measured about 79 mA on the hotspot and about 40 mA connected over Bluetooth (S256).
 
 | Case | Measure |
 | --- | --- |
-| Wi-Fi mode | Hotspot idle; phone connected with all apps |
-| Bluetooth mode | Start window; advertising without a phone; NAV and RADIO connected under load |
-| Method | Each case about 10 min steady, a reading every 10–30 s or a filmed display read afterwards; mean and spread. Wi-Fi and Bluetooth cases in turn, repeated, same board, phone position and serial replay. Data delivery checked during each case |
-| Result | Average mA and W per case; saving in mA, W and percent; start-up energy separately; Wh for a five-hour flight with one power-on |
+| Stage 3 | Bluetooth mode with NAV and RADIO connected and the stage 2 serial load, about 5 min: min, max and typical value |
+| Comparison | Against the E0 hotspot value; measure the hotspot again only if the setup changed |
+| Result | mA and W, saving in mA, W and percent, Wh for a five-hour flight, on the power page |
 
 ---
 
