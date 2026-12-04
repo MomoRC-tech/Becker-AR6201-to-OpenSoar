@@ -245,7 +245,7 @@ Planning only: implement after the owner releases the step.
 
 <a id="ble-energy"></a>
 
-**Energy measurement (stages E0 and 3).** Whole-bridge input current at 12 V from the WPS305H lab supply display, the same serial traffic and phone, documented on the power page. The display smooths short peaks (S147), which suits average values; its resolution and accuracy are checked first against a known load.
+**Energy measurement (stages E0 and 3).** Whole-bridge input current at 12 V from the WPS305H lab supply display, the same serial traffic and phone, documented on the power page. It shows current in 1 mA steps (three decimals, owner). The display smooths short peaks (S147), which suits average values; its accuracy is checked first against a known load.
 
 | Case | Measure |
 | --- | --- |
