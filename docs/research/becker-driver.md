@@ -101,7 +101,9 @@ Source comparison and author reports are in S228. A paired write can carry a sta
 
 The public search found no independent report explicitly diagnosing this exact null-byte truncation, and no usable timestamped two-direction Becker capture with a matching radio/software identity (S241). The same OpenSoar file in two forks is code reuse, not independent confirmation. The EasyVFR `118.815` / `118.810` report supplies a test pair, not a diagnosed instance of this bug (S232).
 
-For a first PR, keep the explicit-length correction and a driver-level recording-port regression separate from reply handling. Reproduce the failure before the correction, then check zero payload/CRC bytes, a nonzero control, partial writes and write failures. This host proof does not need the radio. Full state-confirmation and local-control acceptance stay with the [protocol and radio checks](../project/open-items.md#software-and-acceptance). [Issue #5](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5) holds the contribution workflow.
+The stock OpenSoar 7.46.26 app reproduces it: active 118.000 arrives as 4 of 10 bytes, standby 118.000 as 6, controls complete (S253). Until the radio reports its frequencies, the slot not set carries channel `B6 40` (0 MHz).
+
+The correction is PR [OpenSoaring/OpenSoar#62](https://github.com/OpenSoaring/OpenSoar/pull/62): explicit-length write plus a recording-port regression, kept separate from reply handling; tracked in [OpenSoaring/OpenSoar#63](https://github.com/OpenSoaring/OpenSoar/issues/63) with a `work27` version (S253). Full state-confirmation and local-control acceptance stay with the [protocol and radio checks](../project/open-items.md#software-and-acceptance). [Issue #5](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5) holds the contribution workflow.
 
 ---
 
