@@ -11,10 +11,13 @@
  * The identity of a link is the address type it was made on, so each sentence goes only to
  * the link of its identity.
  *
- * Advertising: one advertising set (original ESP32). While neither identity is connected,
- * NAV and RADIO take turns every ADV_SLOT_MS; while one is connected, only the missing one
- * is advertised; with both connected, none. A second link to an identity that already has
- * one is closed.
+ * Advertising: each identity is advertised while it has no link; with both connected, none.
+ * A second link to an identity that already has one is closed.
+ *   One advertising set (original ESP32): while neither identity is connected, NAV and
+ *   RADIO take turns every ADV_SLOT_MS.
+ *   Two advertising sets (extended advertising, ESP32-C6 and other Bluetooth 5 chips):
+ *   NAV on set 0 and RADIO on set 1, both on air at the same time, with legacy
+ *   advertising packets so every phone sees them.
  *
  * Start-up:
  *   1. Wi-Fi as the bridge: join the network stored on the settings page, otherwise
@@ -38,7 +41,13 @@
  *                               (5..900); the other identity keeps streaming
  *   CLEAR                       delete all bonds
  *
- * NimBLE-Arduino 2.5.2 (Apache-2.0). ESP32 Dev Module, Minimal SPIFFS, 160 MHz.
+ * NimBLE-Arduino 2.5.2 (Apache-2.0).
+ * Original ESP32: ESP32 Dev Module, Minimal SPIFFS, 160 MHz.
+ * ESP32-C6: FQBN esp32:esp32:esp32c6:FlashSize=8M,PartitionScheme=default_8MB,CPUFreq=160
+ * and the build properties
+ *   compiler.c.extra_flags=-DCONFIG_BT_NIMBLE_EXT_ADV=1 -DCONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=2
+ *   compiler.cpp.extra_flags=(the same)
+ * so that NimBLE-Arduino is built with two advertising sets.
  */
 #include <ArduinoOTA.h>
 #include <NimBLEDevice.h>
@@ -49,6 +58,13 @@
 #include <nvs.h>
 
 #include "bridge_record.h"
+
+#if !defined(CONFIG_IDF_TARGET_ESP32) && !CONFIG_BT_NIMBLE_EXT_ADV
+#error "Bluetooth 5 target: build with CONFIG_BT_NIMBLE_EXT_ADV=1 and CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=2 (see the header)"
+#endif
+#if CONFIG_BT_NIMBLE_EXT_ADV && CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES < 2
+#error "two advertising sets needed: CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=2"
+#endif
 
 #define TEST_VERSION "ble-two-id-test S.2"
 #define OTA_WINDOW_MS 120000UL
@@ -202,9 +218,12 @@ static Preferences addrPrefs;
 static uint8_t randomAddr[6];
 static NimBLEServer* server = nullptr;
 static NimBLECharacteristic* tx = nullptr;
-static int advId = NONE;       // identity being advertised
+#if !CONFIG_BT_NIMBLE_EXT_ADV
+static int advId = NONE;       // identity being advertised (one set)
 static uint32_t advSince = 0;  // millis() of its advertising start
-static uint32_t advStarts = 0, advFails = 0, advRetryAt = 0;
+static uint32_t advRetryAt = 0;
+#endif
+static uint32_t advStarts = 0, advFails = 0;
 
 // Commands arrive in the NimBLE task; loop() runs them.
 static portMUX_TYPE cmdLock = portMUX_INITIALIZER_UNLOCKED;
@@ -238,6 +257,78 @@ static void loadRandomAddress() {
     addrPrefs.end();
 }
 
+#if CONFIG_BT_NIMBLE_EXT_ADV
+// Two advertising sets: set NAV (0) with the public address, set RADIO (1) with the random
+// static address. Created in startBle(), after NimBLEDevice::init().
+static NimBLEExtAdvertisement* extAdv[2];
+static NimBLEExtAdvertisement* extScan[2];
+static uint32_t setRetryAt[2];
+
+static const char* advText() {
+    NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
+    const bool n = adv->isActive(NAV), r = adv->isActive(RADIO);
+    return n && r ? "NAV+RADIO" : n ? "NAV" : r ? "RADIO" : "off";
+}
+
+static void advStop(int id) {
+    NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
+    if (adv->isActive(id)) adv->stop(id);
+}
+
+// Called from loop(): each identity without a link has its own set on air.
+static void scheduleAdvertising() {
+    static uint8_t lastWanted = 0xFF;
+    const uint32_t now = millis();
+    uint8_t wanted = 0;
+    for (int i = 0; i < 2; i++) {
+        Identity& d = ids[i];
+        if (d.pauseUntil && (int32_t)(now - d.pauseUntil) >= 0) d.pauseUntil = 0;
+        if (d.conn == BLE_HS_CONN_HANDLE_NONE && !d.pauseUntil) wanted |= 1 << i;
+    }
+    if (wanted != lastWanted) {
+        lastWanted = wanted;
+        event("advertising %s", wanted == 3 ? "NAV+RADIO together" : wanted == 1 ? "NAV" : wanted == 2 ? "RADIO" : "off");
+    }
+    NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
+    for (int i = 0; i < 2; i++) {
+        const bool active = adv->isActive(i);  // a connect ends the set
+        if (!(wanted & (1 << i))) {
+            if (active) adv->stop(i);
+            continue;
+        }
+        if (active || (setRetryAt[i] && (int32_t)(now - setRetryAt[i]) < 0)) continue;
+        setRetryAt[i] = 0;
+        advStarts++;
+        if (!adv->start(i)) {
+            advFails++;
+            setRetryAt[i] = now + 1000;  // back off: no retry storm on the controller
+            if (advFails <= 5 || advFails % 50 == 0) event("advertising %s failed (%lu)", ids[i].tag, (unsigned long)advFails);
+        }
+    }
+}
+
+static void setupAdvertising() {
+    NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
+    for (int i = 0; i < 2; i++) {
+        NimBLEDevice::setOwnAddrType(ids[i].ownAddrType);  // read by the constructor
+        extAdv[i] = new NimBLEExtAdvertisement();
+        extScan[i] = new NimBLEExtAdvertisement();
+        NimBLEExtAdvertisement& a = *extAdv[i];
+        a.setLegacyAdvertising(true);  // legacy packets: every phone and OpenSoar scan sees them
+        a.setConnectable(true);
+        a.setScannable(true);
+        a.setMinInterval(48);  // 30..60 ms, as each identity had on air with one set
+        a.setMaxInterval(96);
+        if (i == RADIO) a.setAddress(NimBLEAddress(randomAddr, BLE_ADDR_RANDOM));
+        a.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
+        a.addServiceUUID(NimBLEUUID(NUS_SERVICE));
+        extScan[i]->setName(ids[i].advName);
+        if (!adv->setInstanceData(i, a) || !adv->setScanResponseData(i, *extScan[i]))
+            event("advertising set %s: setup failed", ids[i].tag);
+    }
+    NimBLEDevice::setOwnAddrType(BLE_OWN_ADDR_PUBLIC);
+}
+#else
 static NimBLEAdvertisementData advData[2], scanData[2];
 
 static bool advertise(int id) {
@@ -289,10 +380,28 @@ static void scheduleAdvertising() {
     if (target != advId || (target != NONE && !NimBLEDevice::getAdvertising()->isAdvertising())) advertise(target);
 }
 
+static const char* advText() { return advId == NONE ? "off" : ids[advId].tag; }
+
+static void advStop(int id) {
+    if (advId == id) advertise(NONE);
+}
+
+static void setupAdvertising() {
+    NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+    adv->setMinInterval(48);  // 30..60 ms: each identity is on air only every other turn
+    adv->setMaxInterval(96);
+    for (int i = 0; i < 2; i++) {
+        advData[i].setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
+        advData[i].addServiceUUID(NimBLEUUID(NUS_SERVICE));
+        scanData[i].setName(ids[i].advName);
+    }
+}
+#endif
+
 static void status() {
     char line[96];
     snprintf(line, sizeof line, "STATUS %s up=%lus adv=%s bonds=%d heap=%u/%u/%u", TEST_VERSION,
-             (unsigned long)(millis() / 1000), advId == NONE ? "off" : ids[advId].tag, NimBLEDevice::getNumBonds(),
+             (unsigned long)(millis() / 1000), advText(), NimBLEDevice::getNumBonds(),
              (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024),
              (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024));
     reply(line);
@@ -426,7 +535,7 @@ static void command(String line) {
             Identity& d = ids[i];
             d.pauseUntil = millis() + s * 1000UL;
             if (!d.pauseUntil) d.pauseUntil = 1;
-            if (advId == i) advertise(NONE);
+            advStop(i);
             if (d.conn != BLE_HS_CONN_HANDLE_NONE) server->disconnect(d.conn);
             event("%s dropped for %ld s", d.tag, s);
         }
@@ -445,21 +554,16 @@ static void startBle() {
     NimBLEDevice::setSecurityAuth(true, false, true);  // bonding, Just Works, LE Secure Connections; only RADIO asks
     server = NimBLEDevice::createServer();
     server->setCallbacks(&serverCallbacks, false);
+#if !CONFIG_BT_NIMBLE_EXT_ADV  // with advertising sets NimBLE never restarts them by itself
     server->advertiseOnDisconnect(false);  // loop() schedules advertising
+#endif
     NimBLEService* nus = server->createService(NUS_SERVICE);
     nus->createCharacteristic(NUS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR)->setCallbacks(&rxCallbacks);
     tx = nus->createCharacteristic(NUS_TX, NIMBLE_PROPERTY::NOTIFY);  // CCCD added by NimBLE
     tx->setCallbacks(&txCallbacks);
     server->start();
 
-    NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
-    adv->setMinInterval(48);  // 30..60 ms: each identity is on air only every other turn
-    adv->setMaxInterval(96);
-    for (int i = 0; i < 2; i++) {
-        advData[i].setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
-        advData[i].addServiceUUID(NimBLEUUID(NUS_SERVICE));
-        scanData[i].setName(ids[i].advName);
-    }
+    setupAdvertising();
     event("ble on, bonds=%d", NimBLEDevice::getNumBonds());
     status();
 }
@@ -520,7 +624,7 @@ void loop() {
         lastBeat = millis();
         char out[100];
         const int n = snprintf(out, sizeof out, "$PBLES,up=%lu,adv=%s,starts=%lu,fails=%lu,nav=%d,radio=%d,heapmin=%u\r\n",
-                               (unsigned long)(millis() / 1000), advId == NONE ? "off" : ids[advId].tag,
+                               (unsigned long)(millis() / 1000), advText(),
                                (unsigned long)advStarts, (unsigned long)advFails, ids[NAV].conn != BLE_HS_CONN_HANDLE_NONE,
                                ids[RADIO].conn != BLE_HS_CONN_HANDLE_NONE, (unsigned)(ESP.getMinFreeHeap() / 1024));
         for (Identity& d : ids)
