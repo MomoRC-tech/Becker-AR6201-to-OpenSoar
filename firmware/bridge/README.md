@@ -273,6 +273,18 @@ Bench check: `python tools/records_test.py <bridge address>` also checks the sav
 
 Same toolchain and partition scheme as the [OTA loader](../ota-loader/README.md#build): Arduino-ESP32 3.3.x, board **ESP32 Dev Module**, Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**, CPU Frequency **160MHz (WiFi/BT)** (fewer heap dips than 80 MHz, S199; 240 MHz runs too hot, S187).
 
+Tested build environment (0.5.30). Record the new versions here when the toolchain is upgraded; the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final) keeps this set with its image (`TOOLCHAIN.md`).
+
+| Requirement | Version or setting |
+| --- | --- |
+| Arduino CLI | 1.6.0 |
+| Board package `esp32:esp32` | 3.3.12, with ESP-IDF v5.5.5 and xtensa-esp-elf-gcc 14.2.0 |
+| esptool, OTA upload | esptool 5.3.1 and `espota.py` from the board package |
+| FQBN | `esp32:esp32:esp32:PartitionScheme=min_spiffs,CPUFreq=160` |
+| Libraries | Only those bundled with the board package |
+| Python for `tools/build_bridge.py` | 3.12 |
+| Bluetooth test sketches (`firmware/ble_*`) | Same, plus NimBLE-Arduino 2.5.2 |
+
 No credentials file is needed: every build carries the public [default logins](../../docs/manual/user-manual.md#logins) from [`config.h`](config.h) and no network. Set the network on the settings page after the first upload. For a bridge with its own OTA password, change `OTA_PASSWORD` in `config.h` locally before building and do not commit it.
 
 ```bash
