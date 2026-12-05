@@ -1,7 +1,10 @@
 // Project: web log page (firmware plan step 3c, R17). ESP32 only.
 //
-// GET /log                  the page
+// GET /log                  the page: a Live view and, when the saved log is available, a
+//                           Saved view (the lines kept through power cuts, savedlog.h);
+//                           /log#saved opens the Saved view, GET /saved redirects there
 // GET /api/log?since=<seq>  newer lines as JSON, oldest first
+// (the Saved view reads /api/saved from savedlog.h and the saved_log flag of /api/status)
 //
 // weblog.h keeps the lines. logTick() runs once per second in the status task
 // and turns counters into lines (apps, data arriving, receive errors, short
@@ -89,10 +92,9 @@ static void logTick() {
 }
 
 // Send the lines after `since` as JSON, oldest first. A few lines at a time are
-// picked under the lock, so the lock is never held while sending.
+// picked under the lock (logTake), so the lock is never held while sending.
 static void logSend(uint32_t since) {
-    static LogLine batch[12];  // only the web task uses these
-    static char buf[1400];
+    char (&buf)[STATUS_SCRATCH_BYTES] = statusScratch;  // shared with the other status-task handlers
     uint32_t last, dropped;
     uint8_t boot;
     int64_t offset;
@@ -113,21 +115,9 @@ static void logSend(uint32_t since) {
     uint32_t cursor = since;
     bool comma = false;
     for (;;) {
-        size_t count = 0;
-        portENTER_CRITICAL(&logLock);
-        while (count < sizeof(batch) / sizeof(batch[0])) {
-            const LogLine* best = nullptr;
-            for (const LogLine& l : logStore.ev.line)
-                if (l.seq > cursor && l.seq <= last && (!best || l.seq < best->seq)) best = &l;
-            for (const LogLine& l : logStore.dbg.line)
-                if (l.seq > cursor && l.seq <= last && (!best || l.seq < best->seq)) best = &l;
-            if (!best) break;
-            batch[count++] = *best;
-            cursor = best->seq;
-        }
-        portEXIT_CRITICAL(&logLock);
+        const size_t count = logTake(cursor, last, true, -1);
         for (size_t i = 0; i < count; i++) {
-            const LogLine& l = batch[i];
+            const LogLine& l = logBatch[i];
             if (n > sizeof(buf) - (6 * LOG_TEXT + 96)) {  // room for one more line, fully escaped
                 statusServer.sendContent(buf, n);
                 n = 0;
@@ -151,7 +141,7 @@ static void logSend(uint32_t since) {
             buf[n++] = '"';
             buf[n++] = '}';
         }
-        if (count < sizeof(batch) / sizeof(batch[0])) break;
+        if (count < LOG_BATCH) break;
     }
     buf[n++] = ']';
     buf[n++] = '}';
@@ -182,17 +172,18 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 #st{color:var(--mute);font-size:14px;margin:0 0 8px}
 #log{background:var(--field);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;height:62vh;overflow:auto;font:13px/1.5 ui-monospace,Consolas,"Roboto Mono",monospace;white-space:pre-wrap;word-break:break-word;margin:0}
 .ln{display:block;padding-left:20ch;text-indent:-20ch}
-.t,.lD,.sep{color:var(--mute)}.lE{color:var(--red)}.lW{color:var(--amber)}.old{opacity:.65}
+.t,.lD,.sep{color:var(--mute)}.lE{color:var(--red)}.lW{color:var(--amber)}.old{opacity:.65}.st{font-weight:700}[hidden]{display:none!important}
 .key{color:var(--mute);font-size:13px;margin-top:8px}
 </style>
 <main>
 <header><img src="/device.webp" width="240" height="317" alt=""><h1>Log</h1><a href="/">Status page</a></header>
-<div class="bar"><span class="seg" id="views"></span></div>
+<div class="bar"><span class="seg" id="modes" hidden></span><span class="seg" id="views"></span></div>
 <div class="bar" id="srcs"></div>
-<div class="bar"><button id="pz" onclick="pause()">Pause</button><button onclick="clr()">Clear</button><button onclick="copy()">Copy</button><button onclick="save()">Save</button></div>
+<div class="bar"><button id="pz" onclick="pause()">Pause</button><button id="cl" onclick="clr()">Clear</button><button id="rl" onclick="loadSaved()" hidden>Reload</button><button onclick="copy()">Copy</button><button onclick="save()">Save</button></div>
 <p id="st">Loading the log</p>
 <pre id="log" aria-live="off"></pre>
-<p class="key"><b>Important</b>: errors and warnings. <b>Events</b>: adds what the bridge does. <b>All</b>: adds debug details. The bridge takes the time from the phone that opens this page; <b>+95.1s</b> means seconds after a start whose time is not known. Grey lines are from before a restart. Copy and Save take the lines shown. The bridge keeps its lines across a restart, not across a power cut; errors and warnings are also in the <a href="/saved">saved log</a>, which survives it.</p>
+<p class="key" id="k1"><b>Important</b>: errors and warnings. <b>Events</b>: adds what the bridge does. <b>All</b>: adds debug details. The bridge takes the time from the phone that opens this page; <b>+95.1s</b> means seconds after a start whose time is not known. Grey lines are from before a restart. Copy and Save take the lines shown. The bridge keeps its lines across a restart, not across a power cut; <b>Saved</b> shows the errors and warnings that survive it.</p>
+<p class="key" id="k2" hidden><b>Saved</b>: errors, warnings and each start, kept through power cuts. Start numbers count from the last reset of the lifetime record. <b>+95.1s</b> means seconds after a start whose time was not known when the line was saved. New lines are saved within 10 seconds. Clear it on the <a href="/settings">settings page</a>.</p>
 </main>
 <script>
 const $=i=>document.getElementById(i),MAX=1500,
@@ -200,24 +191,26 @@ SRC={wifi:'Wi-Fi',ports:'Ports',radio:'Radio',settings:'Settings',system:'System
 LV={E:'Error',W:'Warning',I:'Info',D:'Debug'},
 VIEWS={important:['Important','EW'],events:['Events','EWI'],all:['All','EWID']};
 const kept=JSON.parse(localStorage.getItem('bridgeLog')||'{}');
-let view=VIEWS[kept.view]?kept.view:'events',off=new Set(kept.off||[]),since=0,epoch=0,paused=false,lines=[],info={},note='',noteAt=0;
+let view=VIEWS[kept.view]?kept.view:'events',off=new Set(kept.off||[]),since=0,epoch=0,paused=false,lines=[],info={},note='',noteAt=0,mode='live',saved=false,sv=[],used='';
 const esc=x=>x.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
 const two=n=>String(n).padStart(2,'0');
 function clock(ms){const d=new Date(ms);return two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds())+'.'+String(d.getMilliseconds()).padStart(3,'0')}
 function stamp(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds())}
-function shown(){const v=VIEWS[view][1];return lines.filter(l=>v.includes(l.l)&&!off.has(l.s))}
+const src=()=>mode==='saved'?sv:lines,nm=s=>SRC[s]||s;
+function shown(){const v=VIEWS[view][1];return src().filter(l=>v.includes(l.l)&&!off.has(l.s))}
 function remember(){localStorage.setItem('bridgeLog',JSON.stringify({view:view,off:[...off]}))}
 function say(t){note=t;noteAt=Date.now();status()}
 function status(){const n=shown().length;
-$('st').textContent=(Date.now()-noteAt<4000?note+'. ':'')+(paused?'Paused. ':'')+(lines.length?n+' of '+lines.length+' lines shown':'No lines yet')}
+const a=src();$('st').textContent=(Date.now()-noteAt<4000?note+'. ':'')+(paused&&mode==='live'?'Paused. ':'')+(a.length?n+' of '+a.length+' lines shown':mode==='saved'?'No lines saved yet':'No lines yet')+(mode==='saved'&&used?'. Storage: '+used:'')}
 function day(ms){const d=new Date(ms);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())}
 function hms(ms){const d=new Date(ms);return two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds())}
 function after(t){const s=t/1000;return '+'+(s<1000?s.toFixed(1):Math.round(s))+'s'}
 const sep=t=>'<span class="ln sep">── '+t+' ──</span>';
-function draw(){const L=$('log'),end=L.scrollTop+L.clientHeight>=L.scrollHeight-20;let h=[],prev='',pday='';
-for(const l of shown()){const k=l.e+'/'+l.b;if(prev&&k!==prev)h.push(sep('bridge restarted'));prev=k;
+function draw(){const L=$('log'),sd=mode==='saved',end=sd||L.scrollTop+L.clientHeight>=L.scrollHeight-20;let h=[],prev='',pday='';
+for(const l of shown()){const k=l.e+'/'+l.b,st=sd&&/^Start, firmware/.test(l.m);
+if(sd){if(k!==prev||st)h.push(sep('Start '+l.b))}else if(prev&&k!==prev)h.push(sep('bridge restarted'));prev=k;
 if(l.c&&day(l.c)!==pday){pday=day(l.c);h.push(sep(pday))}
-h.push('<span class="ln'+(l.e===epoch&&l.b===info.boot?'':' old')+'"><span class="t" title="'+(l.t/1000).toFixed(3)+' s after the start">'+(l.c?hms(l.c):after(l.t).padStart(8))+'</span> <span class="l'+l.l+'">'+l.l+' '+SRC[l.s].padEnd(8)+' '+esc(l.m)+'</span></span>')}
+h.push('<span class="ln'+(sd||l.e===epoch&&l.b===info.boot?'':' old')+'"><span class="t" title="'+(l.t/1000).toFixed(3)+' s after the start">'+(l.c?hms(l.c):after(l.t).padStart(8))+'</span> <span class="l'+l.l+(st?' st':'')+'">'+l.l+' '+nm(l.s).padEnd(8)+' '+esc(l.m)+'</span></span>')}
 L.innerHTML=h.join('');if(end)L.scrollTop=L.scrollHeight;status()}
 function poll(){fetch('/api/log?since='+since+'&clock='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
 if(d.seq<since)epoch++;
@@ -226,26 +219,32 @@ if(d.o)for(const l of lines)if(l.e===epoch&&l.b===d.boot)l.c=l.t+d.o;
 if(d.lost)lines.push({e:epoch,b:d.boot,t:d.now,c:Date.now(),l:'W',s:'system',m:'Some lines were overwritten before this page fetched them'});
 for(const l of d.lines)lines.push({e:epoch,b:l.b,t:l.t,c:l.c,l:l.l,s:l.s,m:l.m});
 if(lines.length>MAX)lines.splice(0,lines.length-MAX);
-since=d.seq;if(!paused)draw();else status()}).catch(()=>{$('st').textContent='The bridge is not answering.'})}
-function ui(){$('views').innerHTML=Object.keys(VIEWS).map(k=>'<button aria-pressed="'+(k===view)+'" onclick="setView(\''+k+'\')">'+VIEWS[k][0]+'</button>').join('');
+since=d.seq;if(!paused&&mode==='live')draw();else status()}).catch(()=>{if(mode==='live')$('st').textContent='The bridge is not answering.'})}
+function parse(t){sv=[];used='';for(const r of t.split('\n')){if(!r)continue;if(r[0]==='#'){used=r.slice(2);continue}
+const f=r.split('\t');if(f.length<6)continue;sv.push({e:0,b:+f[0],c:+f[1],t:+f[2],l:f[3],s:f[4],m:f.slice(5).join(' ')})}}
+function loadSaved(){fetch('/api/saved',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{parse(t);if(mode==='saved')draw()}).catch(()=>{if(mode==='saved')say('The saved log is not available')})}
+function setMode(k){mode=k;history.replaceState(null,'',location.pathname+(k==='saved'?'#saved':''));ui();if(k==='saved'){sv=[];used='';loadSaved()}draw()}
+function ui(){$('modes').hidden=!saved;$('modes').innerHTML=[['live','Live'],['saved','Saved']].map(x=>'<button aria-pressed="'+(x[0]===mode)+'" onclick="setMode(\''+x[0]+'\')">'+x[1]+'</button>').join('');
+const sd=mode==='saved';$('pz').hidden=$('cl').hidden=sd;$('rl').hidden=!sd;$('k1').hidden=sd;$('k2').hidden=!sd;$('views').innerHTML=Object.keys(VIEWS).map(k=>'<button aria-pressed="'+(k===view)+'" onclick="setView(\''+k+'\')">'+VIEWS[k][0]+'</button>').join('');
 $('srcs').innerHTML=Object.keys(SRC).map(k=>'<button class="chip" aria-pressed="'+!off.has(k)+'" onclick="toggle(\''+k+'\')">'+SRC[k]+'</button>').join('');
 $('pz').textContent=paused?'Resume':'Pause'}
 function setView(k){view=k;remember();ui();draw()}
 function toggle(k){off.has(k)?off.delete(k):off.add(k);remember();ui();draw()}
 function pause(){paused=!paused;ui();draw()}
 function clr(){lines=[];draw()}
-function text(){const s=shown();return['# WIFI Bridge log, firmware '+(info.firmware||'?')+', saved '+stamp(new Date())+' (phone clock)',
+function text(){const s=shown();return['# WIFI Bridge '+(mode==='saved'?'saved log':'log')+', firmware '+(info.firmware||'?')+', saved '+stamp(new Date())+' (phone clock)',
 '# View: '+VIEWS[view][0]+'; sources: '+Object.keys(SRC).filter(k=>!off.has(k)).map(k=>SRC[k]).join(', '),
 '# Columns: date and time (time zone of this phone; - not known), seconds since start, start number, level, source, message']
-.concat(s.map(l=>[l.c?day(l.c)+' '+clock(l.c):'-',(l.t/1000).toFixed(3),l.b,LV[l.l],SRC[l.s],l.m].join('\t'))).join('\n')+'\n'}
+.concat(s.map(l=>[l.c?day(l.c)+' '+clock(l.c):'-',(l.t/1000).toFixed(3),l.b,LV[l.l]||l.l,nm(l.s),l.m].join('\t'))).join('\n')+'\n'}
 function legacyCopy(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.top='0';a.style.opacity='0';
 document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
 function copy(){const t=text(),n=shown().length,done=()=>say('Copied '+n+' lines'),fail=()=>say('The browser blocked copying; use Save');
 if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>legacyCopy(t)?done():fail());
 else legacyCopy(t)?done():fail()}
 function save(){const d=new Date(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text()],{type:'text/plain'}));
-a.download='bridge-log-'+stamp(d).replace(/[: ]/g,'-')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Saved '+shown().length+' lines')}
+a.download='bridge-'+(mode==='saved'?'saved-log-':'log-')+stamp(d).replace(/[: ]/g,'-')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('Saved '+shown().length+' lines')}
 ui();poll();setInterval(poll,1000);
+fetch('/api/status',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.saved_log&&d.saved_log.ready){saved=true;if(location.hash==='#saved')setMode('saved');else ui()}}).catch(()=>{});
 </script>
 )HTML";
 

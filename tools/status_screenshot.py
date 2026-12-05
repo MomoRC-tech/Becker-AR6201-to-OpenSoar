@@ -3,10 +3,10 @@
 Reads both pages, the image and the settings JSON from a running bridge,
 masks private details, and renders them at phone width (390 px, 2x) in the
 light theme: docs/images/status-start.png (the status page as it opens, for the README),
-docs/images/status-page.png (startup temperatures, lifetime record and settings expanded),
+docs/images/status-page.png (lifetime record and settings expanded),
 docs/images/settings-page.png, docs/images/monitor-page.png,
-docs/images/log-page.png and docs/images/saved-page.png. The settings page login comes from the
-BRIDGE_PASSWORD environment variable (none needed with the bench build). The monitor, the log, startup and live chip temperatures, the supply voltage
+docs/images/log-page.png and docs/images/saved-page.png (the Saved view of the log page).
+The monitor, the log, the chip temperatures, the supply voltage
 (value and chart), the device traffic, the lifetime record and the saved log show fixed demo data, never real data: real NMEA contains
 positions, the real log network names and addresses, and a bench board
 without the divider has no meaningful voltage.
@@ -23,11 +23,9 @@ status page and commit the new image (AGENTS.md).
 """
 
 import argparse
-import base64
 import datetime
 import json
 import math
-import os
 import random
 import re
 import shutil
@@ -47,17 +45,9 @@ BROWSERS = [
 ]
 
 
-def get(host: str, path: str, auth: str = "") -> bytes:
-    req = urllib.request.Request(f"http://{host}{path}")
-    if auth:
-        req.add_header("Authorization", "Basic " + base64.b64encode(f"bridge:{auth}".encode()).decode())
-    with urllib.request.urlopen(req, timeout=10) as r:
+def get(host: str, path: str) -> bytes:
+    with urllib.request.urlopen(f"http://{host}{path}", timeout=10) as r:
         return r.read()
-
-
-def ota_password() -> str:
-    """Settings login from the BRIDGE_PASSWORD environment variable; empty sends no login (bench build)."""
-    return os.environ.get("BRIDGE_PASSWORD", "")
 
 
 DEMO_LINES = [  # made-up NMEA, round fake position
@@ -196,12 +186,9 @@ def main() -> None:
         port.update(bytes_from_device=rx, bytes_to_device=tx, last_data_ms_ago=ago, tcp_clients=1,
                     uart_errors=0, short_writes=0, dial=[{"ip": "10.10.10.2", "state": "connected", "attempts": 0}])
     status["supply"]["dial"] = [{"ip": "10.10.10.2", "state": "connected", "attempts": 0}]
-    if "boot_samples" in status.get("chip_temp", {}):
-        # Synthetic uncorrected readings for the startup table in public screenshots.
-        status["chip_temp"]["boot_samples"] = [
-            {"ms": i * 10000 if i else 98, "celsius": round((raw - 32) / 1.8, 1)}
-            for i, raw in enumerate((110, 113, 115, 116, 119, 121, 123, 124, 125, 126, 127, 129, 130))
-        ]
+    if "boot" in status.get("chip_temp", {}):
+        # Synthetic uncorrected readings in public screenshots.
+        status["chip_temp"]["boot"] = {"ms": 98, "celsius": round((110 - 32) / 1.8, 1)}
         status["chip_temp"]["celsius"] = 56.2
     if "lifetime" in status:  # demo record, consistent with the demo chart
         now = int(time.time())
@@ -216,12 +203,11 @@ def main() -> None:
     shoot(page, image, IMAGES / "status-start.png", 575)  # as it opens: header and device rows (README)
     page = page.replace('<section class="set"><details>', '<section class="set"><details open>', 1)
     page = page.replace('id="lt" hidden><details>', 'id="lt" hidden><details open>', 1)
-    page = page.replace('id="bootTemps" hidden><details>', 'id="bootTemps" hidden><details open>', 1)
     page = page.replace("<details><summary>Details</summary>", "<details'+(n?'':' open')+'><summary>Details</summary>", 1)  # Zander details
 
     shoot(page, image, IMAGES / "status-page.png", args.height)
 
-    form = get(args.host, "/settings", ota_password()).decode("utf-8")
+    form = get(args.host, "/settings").decode("utf-8")
     mock = ("<script>const _se=" + json.dumps(settings) + ",_st=" + json.dumps(status) +
             ";window.fetch=u=>Promise.resolve({json:()=>Promise.resolve(u.includes('status')?_st:_se)});</script>")
     mock += "<script>addEventListener('load',()=>setTimeout(()=>scrollTo(0,0),50))</script>"  # the #section link scrolls
@@ -239,18 +225,23 @@ def main() -> None:
     demo = demo_log(status["firmware"].replace("Wi-Fi bridge ", ""))
     empty = dict(demo, lines=[])
     page = get(args.host, "/log").decode("utf-8")
+    # /api/status answers as the bridge does, so the Live/Saved switch shows when the bridge has a saved log.
     mock = ("<script>localStorage.clear();const _d=" + json.dumps(demo) + ",_e=" + json.dumps(empty) +
-            ";window.fetch=u=>Promise.resolve({json:()=>Promise.resolve(u.includes('since=0')?_d:_e)});</script>")
+            ",_s=" + json.dumps({"saved_log": status.get("saved_log")}) +
+            ";window.fetch=u=>Promise.resolve({json:()=>Promise.resolve("
+            "u.includes('/api/status')?_s:u.includes('since=0')?_d:_e)});</script>")
     page = page.replace("/device.webp", "device.webp").replace("<main>", mock + "<main>", 1)
     shoot(page, image, IMAGES / "log-page.png", 900)
 
     if status.get("saved_log"):
         text = demo_saved(status["firmware"].replace("Wi-Fi bridge ", ""))
-        page = get(args.host, "/saved").decode("utf-8")
-        mock = ("<script>const _t=" + json.dumps(text) +
-                ";window.fetch=u=>Promise.resolve({ok:true,text:()=>Promise.resolve(_t)});</script>")
+        # The Saved view of /log (the former /saved page): status says the saved log is ready.
+        page = get(args.host, "/log").decode("utf-8")
+        mock = ("<script>localStorage.clear();const _t=" + json.dumps(text) + ",_e=" + json.dumps(empty) +
+                ";window.fetch=u=>Promise.resolve({ok:true,text:()=>Promise.resolve(_t),"
+                "json:()=>Promise.resolve(u.includes('/api/status')?{saved_log:{ready:true}}:_e)});</script>")
         page = page.replace("/device.webp", "device.webp").replace("<main>", mock + "<main>", 1)
-        shoot(page, image, IMAGES / "saved-page.png", 840)
+        shoot(page, image, IMAGES / "saved-page.png", 840, "#saved")
 
 
 if __name__ == "__main__":

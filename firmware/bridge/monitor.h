@@ -60,9 +60,9 @@ static void monAdd(int num, uint8_t dir, const uint8_t* data, size_t len) {
 #define MON(num, dir, data, len) monAdd((num), (dir), (const uint8_t*)(data), (len))
 
 // Send the chunks after `since` as JSON, oldest first, streamed in pieces of
-// about 1 kB from a fixed buffer; "lost" when some were overwritten.
+// about 1 kB from the shared buffer; "lost" when some were overwritten.
 static void monitorSend(int num, uint32_t since) {
-    static char buf[1200];
+    char (&buf)[STATUS_SCRATCH_BYTES] = statusScratch;  // shared with the other status-task handlers
     uint32_t last;
     portENTER_CRITICAL(&monLock);
     last = monSeq[num];

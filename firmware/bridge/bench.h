@@ -1,8 +1,9 @@
 // Project: bench build without OTA password (BENCH_OPEN), for unattended bench tests.
 // Built by `python tools/build_bridge.py bench-open`; never for the aircraft.
 //
-// The settings page and its API accept every request without a password, and the
-// firmware version ends in "-BENCH". The build counts its own operating minutes in
+// OTA upload needs no password, and the firmware version ends in "-BENCH". The
+// build also serves /api/heapdiag and /api/coredump and aborts (core dump) when the
+// status task hangs, where a normal build restarts. The build counts its own operating minutes in
 // NVS, across restarts and power cuts. After BENCH_REVERT_MIN it boots the other app
 // slot (the image that ran before the upload) and restarts, so a forgotten bench
 // build does not stay installed. An OTA upload in the meantime stops the countdown.
@@ -52,7 +53,7 @@ static void benchBegin() {
     if (benchNoRevert)
         LOGW(LOG_SYSTEM, "Bench build after another bench build: no automatic revert; upload a normal build");
     else
-        LOGW(LOG_SYSTEM, "Bench build: settings without password; reverts to the previous image in %lu min",
+        LOGW(LOG_SYSTEM, "Bench build: OTA without password; reverts to the previous image in %lu min",
              (unsigned long)(BENCH_REVERT_MIN > benchMinutes ? BENCH_REVERT_MIN - benchMinutes : 0));
 }
 

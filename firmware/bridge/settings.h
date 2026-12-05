@@ -1,23 +1,19 @@
 // Project: settings stored on the ESP32 (firmware plan step 3a, R15). ESP32 only.
 //
-// The values in config.h are the defaults. The NVS
-// namespace "bridge-state" holds settings changed on the settings page. At
-// start-up every stored value is checked; an invalid one falls back to its
-// default and is marked, so a bad entry can never stop the bridge.
+// The values in config.h are the defaults. The NVS namespace "bridge-state"
+// holds settings changed on the settings page, as one record (format 3, key
+// "state"). At start-up every stored value is checked; an invalid one falls
+// back to its default and is marked, so a bad entry can never stop the bridge.
 //
-// The table kSettings drives loading, display and (later) the settings page.
+// The table kSettings drives loading, display and the settings page.
 // Included by bridge.ino after config.h and before status_page.h.
 
 #pragma once
 
 #ifdef ESP32
 
-#include <Preferences.h>
 #include <nvs.h>
 #include <cstddef>
-
-#define SETTINGS_NAMESPACE "bridge"
-#define SETTINGS_FORMAT 1  // legacy format stored under "v"
 
 enum SettingOrigin : uint8_t { ORIGIN_DEFAULT, ORIGIN_STORED, ORIGIN_INVALID };
 enum SettingType : uint8_t { T_PROFILE, T_BAUD, T_FRAME, T_TCP, T_SSID, T_NETPASS, T_APPASS, T_SECONDS, T_IP, T_FLAG, T_CAL, T_NETSSID, T_OFFSET, T_PHONE };  // T_NETSSID: may be empty (no network); T_OFFSET: tenths of a degree; T_PHONE: address or 0 = automatic
@@ -88,7 +84,6 @@ static bool settingsFormatMismatch = false;
 // Trial (confirm or revert): Wi-Fi, hotspot and port changes apply after a restart
 // and must be kept on the settings page within SETTINGS_TRIAL_MS, otherwise the
 // previous values come back from the saved snapshot.
-#define SETTINGS_BACKUP "bridge-prev"
 #define SETTINGS_TRIAL_MS (10UL * 60UL * 1000UL)
 #define SETTINGS_TRIAL_BOOTS 3  // starts without Keep before the backup is restored at once
 static bool settingsTrial = false;  // this start runs on settings that are not yet kept
@@ -230,8 +225,6 @@ static bool validAt(SettingType type, const void* v, int portNum) {
 static bool supplyKey(const SettingItem& s) { return s.key[0] == 'v'; }
 static bool chipKey(const SettingItem& s) { return s.key[0] == 'c'; }
 
-static bool validValue(const SettingItem& s, int portNum) { return validAt(s.type, s.value, portNum); }
-
 static int portOf(const SettingItem& s) {  // port number for per-port keys, -1 otherwise
     const char c = s.key[1];
     return (s.key[2] == 0 && c >= '0' && c < '0' + NUM_COM && strchr("pbft", s.key[0])) ? c - '0' : -1;
@@ -359,39 +352,6 @@ static void restoreDefault(SettingItem& s, const BridgeSettings& defaults) {
     memcpy(s.value, (const uint8_t*)&defaults + off, valueSize(s.type));
 }
 
-// Read one stored value into the active settings; false if of the wrong type or size.
-static bool readStored(Preferences& p, SettingItem& s) {
-    switch (s.type) {
-        case T_BAUD:
-        case T_IP:
-        case T_PHONE:
-            if (p.getType(s.key) != PT_U32) return false;
-            *(uint32_t*)s.value = p.getUInt(s.key);
-            return true;
-        case T_TCP:
-        case T_SECONDS:
-        case T_CAL:
-            if (p.getType(s.key) != PT_U16) return false;
-            *(uint16_t*)s.value = p.getUShort(s.key);
-            return true;
-        case T_OFFSET:
-            if (p.getType(s.key) != PT_I16) return false;
-            *(int16_t*)s.value = p.getShort(s.key);
-            return true;
-        case T_FLAG:
-            if (p.getType(s.key) != PT_U8) return false;
-            *(uint8_t*)s.value = p.getUChar(s.key);
-            return true;
-        default: {  // text
-            const size_t cap = valueSize(s.type);
-            const size_t len = p.getStringLength(s.key);  // includes the terminating zero
-            if (p.getType(s.key) != PT_STR || len == 0 || len > cap) return false;
-            memset(s.value, 0, cap);
-            return p.getString(s.key, (char*)s.value, cap) > 0;
-        }
-    }
-}
-
 // TCP ports in use: the device ports, then the supply voltage port (index NUM_COM).
 #define TCP_LISTENERS (NUM_COM + 1)
 static uint16_t& tcpPortOf(BridgeSettings& b, int i) { return i < NUM_COM ? b.port[i].tcpPort : b.supplyTcp; }
@@ -428,9 +388,7 @@ static bool trialKey(const SettingItem& s) {  // changes that can cut the phone 
            s.type == T_APPASS || s.type == T_SECONDS || s.type == T_IP;
 }
 
-#ifdef STORED_SETTINGS
-
-// The record is the sole authority once present. NVS replaces a blob as one
+// The record is the only stored form. NVS replaces a blob as one
 // value, so active settings, rollback settings and trial metadata move together.
 // Keep the field order, types and kSettings indices stable for this format.
 #define SETTINGS_STATE_NAMESPACE "bridge-state"
@@ -454,33 +412,8 @@ struct SettingsState {
 static_assert(sizeof(PortSettings) == 20 && sizeof(BridgeSettings) == 276 &&
               sizeof(SettingsState) == 568 && kSettingCount <= 32, "settings record layout changed");
 
-// Format 2 (up to 0.5.22): the same record without phoneIp. Read once and carried over;
-// the item indices (override bits) are unchanged, the new item comes last.
-#define SETTINGS_V2_VALUES 272
-struct SettingsSnapshotV2 {
-    uint32_t overrides;
-    uint8_t values[SETTINGS_V2_VALUES];
-};
-struct SettingsStateV2 {
-    uint32_t version;
-    uint8_t trial;
-    uint8_t boots;
-    uint16_t reserved;
-    SettingsSnapshotV2 active;
-    SettingsSnapshotV2 previous;
-};
-static_assert(sizeof(SettingsStateV2) == 560 && offsetof(BridgeSettings, phoneIp) == SETTINGS_V2_VALUES,
-              "format 2 layout");
-
-static void snapshotFromV2(const SettingsSnapshotV2& in, SettingsSnapshot& out) {
-    out = {};
-    out.overrides = in.overrides;
-    memcpy(&out.values, in.values, SETTINGS_V2_VALUES);  // phoneIp stays 0 (automatic)
-}
-
 static SettingsState settingsState;
 static bool settingsStorageReady = false;
-static bool settingsHasRecord = false;
 static bool settingsWriteUncertain = false;
 
 static uint32_t settingBit(size_t i) { return uint32_t(1) << i; }
@@ -536,38 +469,6 @@ static SettingsSnapshot snapshotOf(const BridgeSettings& values, const BridgeSet
     return snapshot;
 }
 
-// Prior firmware stored independent keys. Read them in place and leave them
-// untouched until the single authoritative record is committed.
-static esp_err_t loadLegacy(const char* name, const BridgeSettings& defaults,
-                           bool& trial, uint8_t& boots) {
-    clearLoadedSettings(defaults);
-    nvs_handle_t nvs;
-    const esp_err_t result = nvs_open(name, NVS_READONLY, &nvs);
-    if (result == ESP_ERR_NVS_NOT_FOUND) return ESP_OK;
-    if (result != ESP_OK) return result;
-    nvs_close(nvs);
-    Preferences p;
-    if (!p.begin(name, true)) return ESP_FAIL;
-    if (p.isKey("v") && p.getUInt("v", 0) != SETTINGS_FORMAT) {
-        settingsFormatMismatch = true;
-        LOGW(LOG_SETTINGS, "Legacy settings from another firmware version; defaults in use");
-        return ESP_OK;
-    }
-    for (SettingItem& s : kSettings) {
-        if (!p.isKey(s.key)) continue;
-        if (readStored(p, s) && validValue(s, portOf(s))) {
-            s.origin = ORIGIN_STORED;
-        } else {
-            restoreDefault(s, defaults);
-            s.origin = ORIGIN_INVALID;
-        }
-    }
-    normalizeLoadedSettings(defaults);
-    trial = p.getBool("tr", false);
-    boots = p.getUChar("tc", 0);
-    return ESP_OK;
-}
-
 static esp_err_t readSettingsState(SettingsState& state) {
     nvs_handle_t nvs;
     esp_err_t result = nvs_open(SETTINGS_STATE_NAMESPACE, NVS_READONLY, &nvs);
@@ -575,18 +476,6 @@ static esp_err_t readSettingsState(SettingsState& state) {
     size_t size = sizeof(state);
     result = nvs_get_blob(nvs, SETTINGS_STATE_KEY, &state, &size);
     nvs_close(nvs);
-    if (result == ESP_OK && size == sizeof(SettingsStateV2) && state.version == 2) {
-        SettingsStateV2 old;
-        memcpy(&old, &state, sizeof(old));
-        state = {};
-        state.version = kSettingsStateVersion;  // written in the new format with the next change
-        state.trial = old.trial;
-        state.boots = old.boots;
-        state.reserved = old.reserved;
-        snapshotFromV2(old.active, state.active);
-        snapshotFromV2(old.previous, state.previous);
-        return ESP_OK;
-    }
     if (result == ESP_OK && size != sizeof(state)) return ESP_ERR_NVS_INVALID_LENGTH;
     return result;
 }
@@ -608,7 +497,6 @@ static bool writeSettingsState(const SettingsState& next) {
     }
     settingsState = next;
     settingsWriteUncertain = false;
-    settingsHasRecord = true;
     settingsStorageReady = true;
     return true;
 }
@@ -668,34 +556,7 @@ static bool settingsRevert() {
     return true;
 }
 
-static bool eraseLegacySettings(const char* name) {
-    nvs_handle_t nvs;
-    // An absent namespace needs no write.
-    esp_err_t result = nvs_open(name, NVS_READONLY, &nvs);
-    if (result == ESP_ERR_NVS_NOT_FOUND) return true;
-    if (result == ESP_OK) {
-        nvs_close(nvs);
-        result = nvs_open(name, NVS_READWRITE, &nvs);
-        if (result == ESP_OK) {
-            result = nvs_erase_all(nvs);
-            if (result == ESP_OK) result = nvs_commit(nvs);
-            nvs_close(nvs);
-        }
-    }
-    if (result != ESP_OK) {
-        LOGW(LOG_SETTINGS, "Could not erase legacy settings (0x%x)", unsigned(result));
-        return false;
-    }
-    return true;
-}
-
 static bool settingsReset() {
-    // When still using independent legacy keys, commit their equivalent
-    // record first. A failed erase then leaves the old settings usable.
-    if (!settingsHasRecord) {
-        if (!settingsStorageReady || !writeSettingsState(settingsState)) return false;
-    }
-    if (!eraseLegacySettings(SETTINGS_NAMESPACE) || !eraseLegacySettings(SETTINGS_BACKUP)) return false;
     SettingsState next = {};
     next.version = kSettingsStateVersion;
     if (!writeSettingsState(next)) return false;
@@ -731,45 +592,25 @@ static bool settingsSave(const BridgeSettings& cand, bool& trial) {
     return true;
 }
 
-#endif  // STORED_SETTINGS
-
 static void settingsLoad() {
     BridgeSettings defaults;
     fillDefaults(defaults);
     settings = defaults;
     for (SettingItem& s : kSettings) s.origin = ORIGIN_DEFAULT;
-#ifdef STORED_SETTINGS
     settingsState = {};
     settingsTrial = false;
     settingsFormatMismatch = false;
     settingsStorageReady = false;
     settingsWriteUncertain = false;
     const esp_err_t result = readSettingsState(settingsState);
-    settingsHasRecord = result == ESP_OK || result == ESP_ERR_NVS_INVALID_LENGTH ||
-                        result == ESP_ERR_NVS_TYPE_MISMATCH;
     if (result == ESP_ERR_NVS_NOT_FOUND) {
-        bool trial = false;
-        uint8_t boots = 0;
-        esp_err_t legacyResult = loadLegacy(SETTINGS_NAMESPACE, defaults, trial, boots);
-        if (legacyResult == ESP_OK) {
-            settingsState.version = kSettingsStateVersion;
-            settingsState.active = snapshotOf(settings, defaults);
-            if (trial) {
-                settingsState.trial = 1;
-                settingsState.boots = boots;
-                legacyResult = loadLegacy(SETTINGS_BACKUP, defaults, trial, boots);
-                if (legacyResult == ESP_OK) {
-                    settingsState.previous = snapshotOf(settings, defaults);
-                    selectTrialAtBoot(defaults);
-                }
-            } else {
-                settingsStorageReady = true;
-            }
-        }
-        if (legacyResult != ESP_OK) LOGW(LOG_SETTINGS, "Could not read legacy settings (0x%x)", unsigned(legacyResult));
+        settingsState.version = kSettingsStateVersion;  // no record yet: defaults, the first save writes it
+        settingsStorageReady = true;
     } else if (result != ESP_OK || settingsState.version != kSettingsStateVersion ||
                settingsState.trial > 1 || settingsState.reserved != 0) {
-        settingsFormatMismatch = settingsHasRecord;
+        // A record exists but cannot be used (wrong size, type, version or content).
+        settingsFormatMismatch = result == ESP_OK || result == ESP_ERR_NVS_INVALID_LENGTH ||
+                                 result == ESP_ERR_NVS_TYPE_MISMATCH;
         LOGW(LOG_SETTINGS, "Could not read stored settings (0x%x); defaults in use", unsigned(result));
     } else if (settingsState.trial) {
         selectTrialAtBoot(defaults);
@@ -777,13 +618,6 @@ static void settingsLoad() {
         settingsStorageReady = true;
         applySnapshot(settingsState.active, defaults);
     }
-#ifdef FALLBACK_TEST
-    for (SettingItem& s : kSettings) {
-        if (s.value != settings.netSsid) continue;
-        restoreDefault(s, defaults);  // the test build must miss the network
-        s.origin = ORIGIN_DEFAULT;
-    }
-#endif
     static const char* const portNames[NUM_COM] = PORT_NAMES;  // for the web log
     int changed = 0, invalid = 0;
     for (size_t i = 0; i < kSettingCount; i++) {
@@ -796,7 +630,6 @@ static void settingsLoad() {
         LOGW(LOG_SETTINGS, "Stored %s%s%s is invalid; default in use", group, *group ? " " : "", settingName(s));
     }
     LOGI(LOG_SETTINGS, "Settings loaded: %d changed, %d invalid", changed, invalid);
-#endif
 }
 
 #endif  // ESP32

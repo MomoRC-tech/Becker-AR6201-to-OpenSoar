@@ -32,15 +32,15 @@ Set in `config.h`; everything else is upstream.
 
 | Setting | Value |
 | --- | --- |
-| Wi-Fi start-up | `MODE_STA_AP`, no network built in (set it on the settings page; without one the hotspot opens at once), 15 s join time, hotspot on 2.4 GHz channel 11 (`HOTSPOT_CHANNEL`); behaviour: [user manual](../../docs/manual/user-manual.md#wifi-startup). The join can miss 15 s, at about −90 dBm (S142) and once at −45 dBm (S149); the bench bridge uses 30 s, set on the settings page. The upstream modes `MODE_STA` and `MODE_AP` stay selectable |
+| Wi-Fi start-up | `MODE_STA_AP` is the only mode: join the network, else open the hotspot. No network built in (set it on the settings page; without one the hotspot opens at once), 15 s join time, hotspot on 2.4 GHz channel 11 (`HOTSPOT_CHANNEL`); behaviour: [user manual](../../docs/manual/user-manual.md#wifi-startup). The join can miss 15 s, at about −90 dBm (S142) and once at −45 dBm (S149); the bench bridge uses 30 s, set on the settings page. The upstream modes `MODE_STA` (network only) and `MODE_AP` (hotspot only) are removed |
 | Hostname | `wifi-bridgetom`, sent to the router in DHCP and used by OTA, as the OTA loader. mDNS since 0.5.30, in network and hotspot mode: `wifi-bridgetom.local` with the web page (`_http._tcp`, port 80) and the OTA port (`_arduino._tcp`, port 3232) |
-| OTA | ArduinoOTA with the OTA password ([default logins](../../docs/manual/user-manual.md#logins)), in both Wi-Fi modes |
+| OTA | ArduinoOTA with the OTA password ([default logins](../../docs/manual/user-manual.md#logins)), on the network and on the hotspot |
 | Log output | `DEBUG` off: UART0 serves the Zander, so nothing is printed there. `WEB_LOG` shows the log lines and the ESP32 system messages on the [web log](#web-log); the build stops if both are on |
 | UART receive buffer | 4096 bytes per UART, so bytes are kept while the loop waits on a UART write |
-| Build-time checks | The build stops if UDP is switched on, if Bluetooth is pointed at the radio port, or if not exactly one Wi-Fi mode is selected |
+| Build-time checks | The build stops if UDP is switched on, if Bluetooth is pointed at the radio port, or if `PROTOCOL_TCP` is not selected |
 | `BATTERY_SAVER` | Fixed so it lowers the transmit power; off |
 | Version | `VERSION` in `config.h`, `0.<plan step>` until bench acceptance; shown on the status page |
-| Stored settings | `STORED_SETTINGS`: baud rates, frames, TCP ports, the network and the hotspot in this file are defaults; valid values saved on the [settings page](#settings-page) override them in `MODE_STA_AP`. An invalid stored value falls back to its default |
+| Stored settings | Always on: baud rates, frames, TCP ports, the network and the hotspot in this file are defaults; valid values saved on the [settings page](#settings-page) override them. An invalid stored value falls back to its default |
 | Status page | `STATUS_PAGE`: read-only page on port 80 and `/api/status` as JSON, open to everyone on the bridge's Wi-Fi; see below |
 | Bridge dials the app | Step 4a: in hotspot mode the bridge connects to every phone on the hotspot (stations with a DHCP address) on the four app ports, where OpenSoar's *TCP port* entries listen; one attempt per phone and port every 3 s (a station that drops 3 attempts in a row without any answer, such as a laptop firewall, every 30 s), one connect in progress at a time, connects never wait, keepalive as on the server ports. A connected session takes an app slot and runs like an accepted app; Becker only while no app owns the radio. Zander, FLARM and Becker from the loop task, the voltage port from the status task. Network mode (0.5.23, increment 3): one phone per port, the address from the settings page (*Phone address*), else the last app accepted on a Zander, FLARM or Becker port, else the network gateway (the phone on its own hotspot). Since 0.5.25 the bridge learns only from new accepted connections in automatic mode. The status task saves the latest change to NVS `bridge-dial`, with at least 5 s between attempts. A rapid change can take effect before it is saved for the next restart. Dial state per port on the status page and in `/api/status` (0.5.26, increment 4). A station address outside the hotspot range (an early join, S211) is not dialed. A dialed session the app reset is closed and dialed again (0.5.26; before, it stayed open without data). Evidence S207, S209, S211, S219, S220, S222, S223 |
 | Hotspot DHCP | No router option (default gateway) and no DNS server: a phone cannot send its internet traffic to the bridge, whatever it answers to Android's *no internet* prompt (S208, S209). Stations that join before the hotspot address is set are sent off once to rejoin with a 10.10.10.x address |
@@ -50,7 +50,7 @@ Set in `config.h`; everything else is upstream.
 | Supply voltage | `SUPPLY_SENSE`: 12 V input on GPIO34, OpenVario port 4353 and chart; pin, divider, port and warning levels under *Supply voltage* in `config.h`; see [below](#supply-voltage) |
 | Chip temperature | `CHIP_TEMP`: the ESP32's own temperature on the status page and in the web log, no shutdown; warning levels under *Chip temperature* in `config.h`; see [below](#chip-temperature) |
 | Lifetime record | `LIFETIME_RECORD`: starts, operating time and extremes kept in NVS through power cuts; see [below](#lifetime-record) |
-| Saved log | `SAVED_LOG`: errors, warnings and each start kept in LittleFS through power cuts, page `/saved`; see [below](#saved-log) |
+| Saved log | `SAVED_LOG`: errors, warnings and each start kept in LittleFS through power cuts, *Saved* view of the [web log](#web-log) page; see [below](#saved-log) |
 
 <a id="status-page"></a>
 
@@ -78,7 +78,7 @@ Open `http://<bridge address>/` (10.10.10.10 in hotspot mode) in a browser. Andr
 | `/monitor`, `/api/monitor` | [Data monitor](#data-monitor) |
 | `/log`, `/api/log` | [Web log](#web-log) |
 | `/api/supply` | [Supply voltage](#supply-voltage) chart data |
-| `/saved`, `/api/saved` | [Saved log](#saved-log) |
+| `/api/saved` | [Saved log](#saved-log) data; `/saved` redirects to `/log#saved` |
 
 After any change to the status, settings, monitor or log page, take new screenshots from the running bridge and commit them with the change: `python tools/status_screenshot.py <bridge address>`. It masks the network name, shows hotspot mode and uses demo data for the monitor and the log, since the repository is public.
 
@@ -102,7 +102,7 @@ Open *Change settings* under *All settings*, or `http://<bridge address>/setting
 | Trial | Wi-Fi, hotspot and port changes run on trial (`SETTINGS_TRIAL_MS`, `SETTINGS_TRIAL_BOOTS`); behaviour: [user manual](../../docs/manual/user-manual.md#trial). Serial-only changes apply directly |
 | Reset to defaults | Forgets all stored values, including a trial, and restarts with the firmware defaults |
 | Restart bridge | Restarts with the stored settings and writes nothing; during a trial it counts as a start ([user manual](../../docs/manual/user-manual.md#trial)). The confirm dialog says how many restarts are left. The status page links to it under *All settings* |
-| Storage | One NVS record in `bridge-state` holds the overrides, rollback values and trial state (format 3 since 0.5.23; format 2 is read once and carried over). Firmware 0.5.8 reads legacy `bridge` / `bridge-prev` settings and writes the new record on the first change or during trial recovery. The legacy keys stay until a reset, so firmware downgraded to 0.5.7 reads the old configuration. Settings survive restarts and OTA updates. A full USB flash erase clears them |
+| Storage | One NVS record in `bridge-state` holds the overrides, rollback values and trial state (format 3). Only this format is read: a bridge whose stored record is not format 3 starts with the defaults, and the status page says that the stored settings were ignored. Settings survive restarts and OTA updates. A full USB flash erase clears them |
 
 | Address | Content |
 | --- | --- |
@@ -195,8 +195,8 @@ The ESP32 reads its own internal temperature sensor ([plan](../../docs/project/r
 | Calibration | **Calibrate chip temperature** on the settings page, only after a power-on start (`esp_reset_reason()` = `ESP_RST_POWERON`) with a working first reading. Shows that reading and its time; the user confirms at least 30 min off in the same place and enters the room temperature (0 to 45 °C). Offset = first reading − room temperature, accepted from 0 to 60 °C, about ±5 °C. About +38 °C on the bench bridge (S187). Steps for users: [user manual](../../docs/manual/user-manual.md#chip-calibration) |
 | Uncorrected | While the offset is 0, the status page marks each chip temperature *uncorrected* (link to the settings page), web-log lines add *(uncorrected)*, the Debug memory line *raw* |
 | Status page | Header line *Chip temperature*, red when the raw reading is at or above the warning level; *no reading* when the chip's sensor does not work (it then returns 128 °F at every read) |
-| Startup temperature | At entry to `setup()`, before Wi-Fi or the startup delay, take one sample. Then take one at each 10 s mark through 120 s, including while Wi-Fi connects. **Chip before Wi-Fi** shows the first reading and its time. Expand **Chip temperature during startup** for the full series. |
-| `/api/status` | `chip_temp.celsius` is the live mean with the offset applied, `offset` the offset, `corrected` false while it is 0, `power_on` true after a power-on start, `warn_c` the warning level (raw). `chip_temp.boot_samples` grows to 13 entries, each with `ms` (actual milliseconds since firmware boot) and `celsius` (single reading with the offset applied, or `null` if unavailable). Entries stay in RAM until restart. |
+| Reading before Wi-Fi | One sample at entry to `setup()`, before Wi-Fi or the startup delay; the [calibration](../../docs/manual/user-manual.md#chip-calibration) uses it. **Chip before Wi-Fi** on the status page shows it and its time |
+| `/api/status` | `chip_temp.celsius` is the live mean with the offset applied, `offset` the offset, `corrected` false while it is 0, `power_on` true after a power-on start, `warn_c` the warning level (raw). `chip_temp.boot` is `{"ms", "celsius"}`: the reading before Wi-Fi, `ms` milliseconds since firmware boot, `celsius` with the offset applied or `null` if unavailable. It stays in RAM until restart. |
 | Web log | Source System, values with the offset applied: the first reading after start; a warning after 60 s with the raw reading at or above 100 °C; Info when it is back below 95 °C raw. Calibration: one Settings Info line. The Debug memory line every 60 s ends with the chip temperature. Without a working sensor, one Info line 30 s after start |
 | No shutdown | The bridge keeps forwarding at any temperature. Losing FLARM and radio data in flight is worse than running warm |
 | Warning level | 100 °C on the raw reading, before the offset, set by the owner to cover the sensor's offset: the assembled bridge read 72–80 °C open on a desk at 23 °C room temperature while the ESP32 stayed barely warm to the touch at 0.8 W input (S142) |
@@ -249,7 +249,7 @@ Bench check: `python tools/records_test.py <bridge address>` checks the status b
 
 ## Saved log
 
-Errors, warnings and one line per start, kept through power cuts ([plan](../../docs/project/roadmap.md#firmware-plan), step 3g). Open *saved log* at the bottom of the status page or the log page, or `http://<bridge address>/saved`. [`savedlog.h`](savedlog.h) holds the file handling and the page.
+Errors, warnings and one line per start, kept through power cuts ([plan](../../docs/project/roadmap.md#firmware-plan), step 3g). Open the *Saved* view of the [web log](#web-log) page (switch *Live* / *Saved*, shown when the saved log is available), the *saved log* link at the bottom of the status page, or `http://<bridge address>/log#saved`; `/saved` redirects there. [`savedlog.h`](savedlog.h) holds the file handling and the page.
 
 ![Saved log with demo data](../../docs/images/saved-page.png)
 
@@ -260,7 +260,7 @@ Errors, warnings and one line per start, kept through power cuts ([plan](../../d
 | Times | The clock time if the bridge knew it when the line was saved, otherwise seconds after that start (`+95.1s`) |
 | Flash writes | The status task appends new lines at most every 10 s, in one write; opening the page does not add a write, so the last few seconds may follow on the next reload. Lines written just before a crash or restart are still in RAM at the next start and are saved then. If more lines arrive than the RAM log holds before they are saved, a warning line says so |
 | Storage | LittleFS on the 128 kB `spiffs` partition, formatted on first use. File `/saved.log`; above 32 kB it becomes `/saved.old` and the older one is deleted, so both stay below about 64 kB. Survives OTA updates; a full flash erase over USB clears it |
-| Page | Lines grouped by start, errors red, warnings amber; *Reload*, *Save* as a text file. Read-only, no password |
+| Saved view | Lines grouped by start, errors red, warnings amber; *Reload*, *Save* as a text file. Read-only |
 | Clear | Settings page, *Records*, *Clear saved log* |
 
 `GET /api/saved` returns `# used <bytes> of <bytes>`, then one line each, oldest first, tab-separated: start number, clock time in Unix ms (0 = not known), ms since that start, level, source, message.
@@ -285,6 +285,7 @@ Build environment. Record the new versions here when the toolchain is upgraded. 
 | Libraries | Only those bundled with the board package |
 | Python for `tools/build_bridge.py` | 3.12 |
 | Bluetooth test sketches (`firmware/ble_*`) | Same, plus NimBLE-Arduino 2.5.2 |
+| ESP32-C6 (version 2, compile check only, S262) | FQBN `esp32:esp32:esp32c6:FlashSize=8M,PartitionScheme=default_8MB,CPUFreq=160`, riscv32-esp-elf-gcc 14.4.0 (esp-rv32 2610) from the same board package. `firmware/ble_two_id_test` also needs the build flags in its header |
 
 No credentials file is needed: every build carries the public [default logins](../../docs/manual/user-manual.md#logins) from [`config.h`](config.h) and no network. Set the network on the settings page after the first upload. For a bridge with its own OTA password, change `OTA_PASSWORD` in `config.h` locally before building and do not commit it.
 
@@ -294,8 +295,6 @@ python tools/build_bridge.py
 
 The script builds in `build/bridge/` at the repository root, outside the sketch, and prints toolchain, duration, image size and any sketch warnings. A build takes between 1 and 5 minutes (S104, S105).
 
-To test the hotspot fallback without switching off the network, build `python tools/build_bridge.py fallback-test` (in `build/bridge-fallback-test/`) and upload it. It joins a network that does not exist, so the hotspot opens after 15 s. Without an OTA upload it boots the previous image after 10 minutes, so it never stays installed by accident. The variant is selected by a generated `bridge_variant.h`, ignored by Git and removed after the build.
-
 For unattended bench tests, build `python tools/build_bridge.py bench-open` (in `build/bridge-bench-open/`) and upload it once. [`bench.h`](bench.h) holds the variant.
 
 | Part | Bench build |
@@ -303,9 +302,10 @@ For unattended bench tests, build `python tools/build_bridge.py bench-open` (in 
 | Marking | Version ends in `-BENCH`; every start logs a warning with the minutes left |
 | Revert | After 8 hours of operating time, counted in NVS across restarts and power cuts, it boots the image that ran before the upload. An OTA upload stops the countdown |
 | Revert after a bench build | A bench build installed over another bench build never reverts (the other slot would be a bench build too): upload a normal build. Normal builds clear the countdown record |
+| Diagnostics | Besides the rows above, a normal build differs only in the two routes below; a hung status task aborts (core dump) instead of restarting |
 | Heap sampler | `GET /api/heapdiag` returns the lowest free byte heap in each of the last 300 seconds, sampled every millisecond (S199) |
 | Core dump | `GET /api/coredump` returns the dump a panic or watchdog reset left in the coredump partition (404 if none). Decode with `esp-coredump info_corefile -t raw -c dump.bin build/bridge-bench-open/bridge.ino.elf` (needs `xtensa-esp32-elf-gdb` from the esp32 board package on the path); keep the ELF of the running build |
-| OTA | Uploads without password, so a test script can install builds |
+| OTA | Uploads without password, so a test script can install builds. |
 
 > [!WARNING]
 > Anyone on the bridge's Wi-Fi can change its settings or upload firmware while the bench build runs. Bench only; check that the version no longer ends in `-BENCH` before the bridge goes near the aircraft.

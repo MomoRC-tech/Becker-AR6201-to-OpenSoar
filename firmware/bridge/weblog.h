@@ -5,7 +5,8 @@
 // events. Each line is copied under a short spinlock; nothing blocks and
 // nothing goes to a UART. The buffers sit in .noinit RAM, so they survive a
 // restart, crash or watchdog reset (not a power cut): the next start continues
-// them. log_page.h serves them on /log.
+// them. log_page.h serves them on /log. Also holds what the status task's page handlers share:
+// one text buffer (statusScratch) and one line batch (logTake), so each costs RAM once.
 //
 // Clock: the bridge has no clock of its own. The log page sends the phone's
 // time with every request; the first one sets the ESP32 system time (kept
@@ -24,6 +25,13 @@
 #include <stdarg.h>
 
 enum LogSource : uint8_t { LOG_WIFI, LOG_PORTS, LOG_RADIO, LOG_SETTINGS, LOG_SYSTEM, LOG_SOURCES };
+
+#ifdef ESP32
+// One text buffer for every page handler of the status task (log, saved log, monitor). The status
+// task serves one request at a time and never calls one handler from inside another, so they share it.
+#define STATUS_SCRATCH_BYTES 1400
+static char statusScratch[STATUS_SCRATCH_BYTES];
+#endif
 
 #if defined(ESP32) && defined(WEB_LOG)
 
@@ -134,6 +142,31 @@ static void logWrite(char level, uint8_t src, const char* text, size_t len) {
     portEXIT_CRITICAL(&logLock);
 }
 
+// Lines after `cursor` up to `last`, oldest first, copied into logBatch (a few at a time, so the
+// lock is never held while sending or writing). Advances `cursor`; returns the count, LOG_BATCH
+// means there may be more. Without debug: only Error, Warning and Info. stopBoot >= 0: stop at
+// the first line of that start. Shared batch: the status task only, one user at a time.
+#define LOG_BATCH 12
+static LogLine logBatch[LOG_BATCH];
+
+static size_t logTake(uint32_t& cursor, uint32_t last, bool withDebug, int stopBoot) {
+    size_t count = 0;
+    portENTER_CRITICAL(&logLock);
+    while (count < LOG_BATCH) {
+        const LogLine* best = nullptr;
+        for (const LogLine& l : logStore.ev.line)
+            if (l.seq > cursor && l.seq <= last && (!best || l.seq < best->seq)) best = &l;
+        if (withDebug)
+            for (const LogLine& l : logStore.dbg.line)
+                if (l.seq > cursor && l.seq <= last && (!best || l.seq < best->seq)) best = &l;
+        if (!best || (stopBoot >= 0 && best->boot == stopBoot)) break;
+        logBatch[count++] = *best;
+        cursor = best->seq;
+    }
+    portEXIT_CRITICAL(&logLock);
+    return count;
+}
+
 static void logMsg(char level, uint8_t src, const char* fmt, ...) __attribute__((format(printf, 3, 4)));
 static void logMsg(char level, uint8_t src, const char* fmt, ...) {
     char buf[LOG_TEXT + 1];
@@ -242,6 +275,10 @@ static const char* resetText(esp_reset_reason_t r) {
     }
 }
 
+static inline bool resetIsBad(esp_reset_reason_t r) {  // a crash, watchdog or brownout: logged as a warning
+    return r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT || r == ESP_RST_BROWNOUT;
+}
+
 // Wi-Fi events from the core's event task.
 static void logWifiEvent(arduino_event_id_t event, arduino_event_info_t info) {
     static bool joined = false;
@@ -276,9 +313,7 @@ static void logStart() {
     esp_log_set_vprintf(logVprintf);
     WiFi.onEvent(logWifiEvent);
     const esp_reset_reason_t r = esp_reset_reason();
-    const bool bad = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ||
-                     r == ESP_RST_BROWNOUT;
-    logMsg(bad ? 'W' : 'I', LOG_SYSTEM, "Start, firmware %s, reset: %s", VERSION, resetText(r));
+    logMsg(resetIsBad(r) ? 'W' : 'I', LOG_SYSTEM, "Start, firmware %s, reset: %s", VERSION, resetText(r));
 }
 
 #else  // without the web log: the lines go to the debug output, as the upstream prints

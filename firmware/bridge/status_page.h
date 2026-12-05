@@ -161,12 +161,10 @@ a{color:inherit}
 <div class="trial" id="trial" hidden><span id="tt"></span> <a href="/settings">Keep or change</a></div>
 <div class="down" id="down" hidden>The bridge is not answering. Check that this phone is on the bridge's Wi-Fi.</div>
 <div id="ports"></div>
-<section class="set" id="bootTemps" hidden><details><summary>Chip temperature during startup</summary><table>
-<thead><tr><th>Time after boot</th><th id="bootHead">ESP32 reading</th></tr></thead><tbody id="bootRows"></tbody></table></details></section>
 <section id="sup" hidden><div class="row"><span class="dot"></span><h2>Supply voltage</h2><span class="st" id="sv"></span></div><div class="brief" id="sb"></div><svg id="sc" viewBox="0 0 600 270" role="img" aria-label="Supply voltage since the bridge was switched on"></svg><p class="key" id="sk" hidden>Each minute since the bridge was switched on, up to 12 hours: line = mean, band = lowest to highest, dashed = <span id="sl"></span> V warning level.</p></section>
 <section class="set" id="lt" hidden><details><summary>Lifetime record</summary><div class="grp" id="lr"></div><p class="key">Kept through power cuts; operating time is saved every 10 minutes. Reset on the <a href="/settings">settings page</a>.</p></details></section>
 <section class="set"><details><summary>All settings</summary><div id="set">Loading</div><p class="key"><a href="/settings">Change settings or restart the bridge</a></p></details></section>
-<footer><a href="/monitor">Data monitor</a>: see what passes the bridge. <a href="/log">Log</a>: what the bridge did; <a href="/saved">saved log</a>: errors and warnings kept through power cuts. Read-only. Refreshes every 2 seconds; settings apply when the bridge starts. Data: <a href="/api/status">status</a>, <a href="/api/settings">settings</a>, <a href="/api/supply">voltage</a>.</footer>
+<footer><a href="/monitor">Data monitor</a>: see what passes the bridge. <a href="/log">Log</a>: what the bridge did; <a href="/log#saved">saved log</a>: errors and warnings kept through power cuts. Read-only. Refreshes every 2 seconds; settings apply when the bridge starts. Data: <a href="/api/status">status</a>, <a href="/api/settings">settings</a>, <a href="/api/supply">voltage</a>.</footer>
 </main>
 <script>
 const $=i=>document.getElementById(i),last={},frame={};let built=false,unc='';
@@ -182,12 +180,9 @@ $('down').hidden=true;const w=d.wifi;
 const link=w.mode==='hotspot'?'<div>Hotspot <b>'+w.ip+'</b></div><div>'+(w.stations.length?w.stations.length+(w.stations.length>1?' phones, ':' phone, ')+'signal <b>'+w.stations.map(x=>x+' dBm').join(', ')+'</b>':'No phone connected')+'</div>':'<div>Network <b>'+w.ip+'</b></div><div>Signal <b>'+w.rssi_dbm+' dBm</b></div>'+(w.dial_to?'<div>Dials <b>'+esc(w.dial_to)+'</b> ('+esc(w.dial_source)+')</div>':'');
 const ct=d.chip_temp;unc=ct&&!ct.corrected?' <a class="chg" href="/settings">uncorrected</a>':'';
 const chip=ct?'<div>Chip temperature <b'+(ct.celsius!==null&&ct.celsius+ct.offset>=ct.warn_c?' class="bad"':'')+'>'+(ct.celsius===null?'no reading':Math.round(ct.celsius)+' °C')+'</b>'+unc+'</div>':'';
-const samples=ct?.boot_samples,first=samples?.[0];
+const first=ct?.boot;
 const degrees=c=>Number.isFinite(c)?c.toFixed(1)+' °C':'no reading';
 const boot=first?'<div>Chip before Wi-Fi <b>'+degrees(first.celsius)+'</b>'+unc+' · '+first.ms+' ms after boot</div>':'';
-$('bootHead').textContent='ESP32 reading'+(unc?' (uncorrected)':'');
-$('bootTemps').hidden=!first;
-if(first)$('bootRows').innerHTML=samples.map(s=>'<tr><td>'+(s.ms/1000).toFixed(3)+' s</td><td>'+degrees(s.celsius)+'</td></tr>').join('');
 $('meta').innerHTML='<div>Firmware <b>'+esc(d.firmware.replace('Wi-Fi bridge ',''))+'</b></div><div>Up <b>'+dur(d.uptime_s)+'</b></div>'+chip+boot+link;
 if(!built)build(d.ports);
 d.ports.forEach((p,n)=>{const on=p.last_data_ms_ago!==null&&p.last_data_ms_ago<5000,moved=last[n]!==undefined&&last[n]!==p.bytes_from_device;last[n]=p.bytes_from_device;
@@ -261,14 +256,12 @@ static String statusJson() {
         snprintf(part, sizeof(part), "\"wifi\":{\"mode\":\"network\",\"ip\":\"%s\",\"rssi_dbm\":%d",
                  WiFi.localIP().toString().c_str(), (int)WiFi.RSSI());
         out += part;
-#ifdef PROTOCOL_TCP
         if (const uint32_t to = dialNetTarget.load()) {  // step 4a increment 4: the phone the bridge dials
             static const char* const kSource[] = {"settings page", "last phone seen", "gateway"};
             snprintf(part, sizeof(part), ",\"dial_to\":\"%s\",\"dial_source\":\"%s\"", IPAddress(to).toString().c_str(),
                      kSource[dialNetSource.load() % 3]);
             out += part;
         }
-#endif
         out += "},";
     }
 
@@ -347,9 +340,7 @@ static String settingsJson() {
     if (settingsTrial) {
         const uint32_t left = millis() < SETTINGS_TRIAL_MS ? (SETTINGS_TRIAL_MS - millis()) / 1000 : 0;
         out += "\"trial\":{\"active\":true,\"seconds_left\":" + String(left);
-#ifdef STORED_SETTINGS
         out += ",\"starts_left\":" + String(settingsTrialStartsLeft());
-#endif
         out += "},\"items\":[";
     } else {
         out += "\"trial\":{\"active\":false},\"items\":[";
@@ -481,9 +472,7 @@ static void statusTask(void*) {
         selfCheckTick();
         statusBeat.store(millis() | 1u, std::memory_order_relaxed);
         settingsTrialCheck();
-#ifdef PROTOCOL_TCP
         lastPhonePersistTick();
-#endif
         logTick();
         supplyTick();
         chipTempTick();

@@ -37,7 +37,7 @@
 #include "config.h"
 #include "weblog.h"  // Project: web log (step 3c); before every module that logs
 
-#if defined(FALLBACK_TEST) || defined(BENCH_OPEN)  // Project: temporary test builds
+#ifdef BENCH_OPEN  // Project: bench build (bench.h)
 #include <esp_ota_ops.h>
 static bool otaStarted = false;
 #endif
@@ -47,9 +47,7 @@ static bool otaStarted = false;
 #include <ArduinoOTA.h>
 static_assert(sizeof(OTA_PASSWORD) - 1 >= 8, "OTA_PASSWORD needs at least 8 characters.");  // Project
 #endif
-#ifdef MODE_STA_AP
 static_assert(sizeof(HOTSPOT_PASSWORD) - 1 >= 8, "HOTSPOT_PASSWORD needs at least 8 characters (WPA2).");  // Project
-#endif
 
 #ifdef ESP32
 
@@ -108,7 +106,6 @@ static int closeServerApps(WiFiServer& srv, WiFiClient* clients, int count) {
     return closed;
 }
 
-#ifdef PROTOCOL_TCP
 // Project (step 4a, 0.5.20): the bridge also dials the app's "TCP port" on each phone
 // (dialAppsTick below). One entry per phone and port; a connected session sits in an
 // ordinary app slot of TCPClient and is closed with the others before a restart.
@@ -157,15 +154,12 @@ static void closeDialPending(int first, int last) {
         for (int k = 0; k < DIAL_TARGETS; k++)
             if (dialTargets[num][k].ip) dialDropPending(num, k);
 }
-#endif
 
 // Loop task only.
 static void closeNavApps() {
     if (navAppsClosed) return;
     int closed = 0;
-#ifdef PROTOCOL_TCP
     closeDialPending(0, NUM_COM - 1);
-#endif
     for (int num = 0; num < NUM_COM; num++) closed += closeServerApps(*server[num], TCPClient[num], MAX_NMEA_CLIENTS);
     navAppsClosedN = closed;
     navAppsClosed = true;
@@ -182,11 +176,13 @@ uint16_t i1[NUM_COM] = {0, 0, 0};
 uint16_t i1[NUM_COM] = {0, 0};
 #endif
 
+#ifdef BLUETOOTH
 uint8_t BTbuf[BUFFERSIZE];
 uint16_t iBT = 0;
+#endif
 
 #include "settings.h"     // Project: stored settings (step 3a)
-#if defined(ESP32) && defined(STATUS_PAGE) && defined(STORED_SETTINGS)
+#if defined(ESP32) && defined(STATUS_PAGE)
 #define NAV_DETECTION
 #include "nav_scan.h"
 #endif
@@ -202,7 +198,7 @@ static bool appKeepalive(WiFiClient& c) {
 }
 #endif
 
-#if defined(ESP32) && defined(PROTOCOL_TCP)
+#ifdef ESP32
 // 0.5.21: socket budget. lwIP has 16 sockets in all (fixed in the core libraries): 5 listening
 // ports, OTA, the web connection, the network self-check, one dial attempt and one socket to
 // refuse a surplus connection leave 6 for apps. With 13 app connections (the port limits) the
@@ -239,7 +235,7 @@ static void refuseOverBudget(const char* port, WiFiClient c) {
 static void lastPhonePersistTick();  // status task
 #endif
 
-#if defined(ESP32) && defined(PROTOCOL_TCP)
+#ifdef ESP32
 struct DialStatus {
     uint32_t ip;
     uint32_t attempts;
@@ -293,13 +289,11 @@ static void dialJson(String& out, int p) {
     }
     out += "]";
 }
-#else
-static void dialJson(String& out, int) { out += ",\"dial\":[]"; }
 #endif
 
 #include "status_page.h"  // Project: status page and counters (step 3)
 
-#if defined(ESP32) && defined(PROTOCOL_TCP)
+#ifdef ESP32
 // The Wi-Fi event task only marks a departed owner. The bridge loop owns sockets.
 static portMUX_TYPE radioStationLock = portMUX_INITIALIZER_UNLOCKED;
 static uint8_t radioStationMac[6];
@@ -330,7 +324,6 @@ struct AppQueue {
 // void*, since the sketch's generated prototypes come before the struct.
 static void* appQueues[NUM_COM][MAX_NMEA_CLIENTS];
 #define queueOf(num, cln) (*static_cast<AppQueue*>(appQueues[num][cln]))
-static const char* const appPortName[NUM_COM] = PORT_NAMES;
 
 // Gives a newly accepted app an empty queue. False when the heap has no room for one.
 static bool openAppQueue(int num, int cln) {
@@ -449,12 +442,12 @@ static void serviceNavApps(int num) {
         if (!appQueues[num][cln]) continue;
         int error = 0;
         if (!flushAppQueue(client, num, cln, error, memoryLow)) {
-            LOGI(LOG_PORTS, "%s: app %s connection lost (error %d), closed", appPortName[num],
+            LOGI(LOG_PORTS, "%s: app %s connection lost (error %d), closed", kPortName[num],
                  client.remoteIP().toString().c_str(), error);
             client.stop();
             freeAppQueue(num, cln);
         } else if (queueOf(num, cln).len > 0 && millis() - queueOf(num, cln).progressAt >= APP_STALL_CLOSE_MS) {
-            LOGW(LOG_PORTS, "%s: app %s took no data for %lu s, closed", appPortName[num],
+            LOGW(LOG_PORTS, "%s: app %s took no data for %lu s, closed", kPortName[num],
                  client.remoteIP().toString().c_str(), (unsigned long)(APP_STALL_CLOSE_MS / 1000));
             client.stop();
             freeAppQueue(num, cln);
@@ -496,7 +489,7 @@ static int freeAppSlot(int num) {
     return -1;
 }
 
-static const char* dialPortName(int p) { return p == DIAL_SUPPLY ? "Supply voltage" : appPortName[p]; }
+static const char* dialPortName(int p) { return p == DIAL_SUPPLY ? "Supply voltage" : kPortName[p]; }
 static uint16_t dialTcpPort(int p) { return p == DIAL_SUPPLY ? settings.supplyTcp : settings.port[p].tcpPort; }
 
 static int dialFreeSlot(int p) {
@@ -892,7 +885,7 @@ static void serviceRadioPort() {
         countNavAppSockets();
         const bool ready = radioOwnerReady();
         if (candidate.fd() >= 0 && ready && !appBudgetFree()) {
-            refuseOverBudget(appPortName[RADIO_COM], candidate);
+            refuseOverBudget(kPortName[RADIO_COM], candidate);
         } else if (candidate.fd() >= 0 && ready && appKeepalive(candidate)) {
             if (!adoptRadioOwner(candidate)) {
                 LOGW(LOG_RADIO, "App %s refused: no memory for its queue", candidate.remoteIP().toString().c_str());
@@ -955,7 +948,7 @@ static void serviceRadioPort() {
 }
 #endif
 
-#if defined(ESP32) && defined(MODE_STA_AP)
+#ifdef ESP32
 // Project (0.5.21): at most 16 Wi-Fi receive and 16 transmit buffers instead of the core's
 // 32 each (about 1.6 kB per buffer). Bursts of network traffic took the free heap to 0
 // (S199); with the cap the radio drops packets instead, which TCP resends.
@@ -977,50 +970,20 @@ static void wifiInitCapped() {
 }
 #endif
 
-#ifdef MODE_STA
-#if defined(ESP32)
-void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
-#endif
-#if defined(ESP8266)
-    WiFiEventHandler stationDisconnectedHandler;
-    void WiFiStationDisconnected(
-        const WiFiEventSoftAPModeStationDisconnected& evt) {
-#endif
-        debug.print("WiFi disconnected: ");
-#ifdef ESP32
-        debug.println(info.wifi_sta_disconnected.reason);
-#endif
-        debug.println("Trying to reconnect..");
-        WiFi.begin(SSID, PASSWD);
-        while (WiFi.status() != WL_CONNECTED) {
-            delay(500);
-            debug.print(".");
-        }
-        debug.println("connected");
-        debug.print("IP address: ");
-        debug.println(WiFi.localIP());
-    }
-#endif
-
     void setup() {
 #ifdef CHIP_TEMP
         chipTempCaptureBoot();
 #endif
         logStart();  // Project: web log (step 3c), before anything logs
-#ifdef CHIP_TEMP
-        chipTempStartBootSeries();
-#endif
         delay(500);
 
-#if defined(ESP32) && defined(PROTOCOL_TCP)
+#ifdef ESP32
         WiFi.onEvent(radioStationDisconnected, ARDUINO_EVENT_WIFI_AP_STADISCONNECTED);
 #endif
 
 #ifdef ESP32
         settingsLoad();  // Project: defaults from config.h, overridden by valid stored values (step 3a)
-#ifdef PROTOCOL_TCP
         lastPhoneLoad();  // increment 3: the phone to dial in network mode
-#endif
         for (int num = 0; num < NUM_COM; num++)  // Project: before begin()
             COM[num]->setRxBufferSize(UART_RX_BUFFER), statusAttachUart(num);
         COM[0]->begin(settings.port[0].baud, settingsFrameCode(0), SERIAL0_RXPIN, SERIAL0_TXPIN);  // Project: stored settings
@@ -1035,47 +998,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
         debug.print("\n\nWiFi serial bridge ");
         debug.println(VERSION);
 
-#ifdef MODE_AP
-        debug.println("Open ESP Access Point Mode");
-        WiFi.mode(WIFI_AP);
-        WiFi.softAP(SSID, PASSWD);  // configure SSID and password for softAP
-        delay(2000);            // VERY IMPORTANT
-        WiFi.softAPConfig(STATIC_IP, STATIC_IP,
-                          NETMASK);  // configure ip address for softAP
-#endif
-
-#ifdef MODE_STA
-        debug.println("Open ESP Station Mode");
-        WiFi.mode(WIFI_STA);
-#ifdef ESP32
-        WiFi.onEvent(WiFiStationDisconnected,
-                     ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
-#elif defined(ESP8266)
-    stationDisconnectedHandler =
-        WiFi.onSoftAPModeStationDisconnected(&WiFiStationDisconnected);
-#endif
-        WiFi.begin(SSID, PASSWD);
-        debug.print("Connecting to: ");
-        debug.print(SSID);
-        debug.print("..");
-        while (WiFi.status() != WL_CONNECTED) {
-            delay(500);
-            debug.print(".");
-        }
-        debug.println("connected");
-        debug.print("IP address: ");
-        debug.println(WiFi.localIP());
-
-        if (!MDNS.begin(HOSTNAME)) {
-            debug.println("Error starting mDNS");
-        } else {
-            debug.print("Started mDNS, discoverable as: ");
-            debug.println(HOSTNAME);
-            MDNS.addService("_telnet", "_tcp", SERIAL0_TCP_PORT);
-        }
-#endif
-
-#ifdef MODE_STA_AP  // Project: join the network for JOIN_TIMEOUT_MS, else open the hotspot (ADR-05, R12)
+        // Project: join the network for settings.joinSeconds, else open the hotspot (ADR-05, R12)
         WiFi.persistent(false);  // Project: the core keeps no second copy of the network password (step 3a)
         WiFi.setHostname(HOSTNAME);
         wifiInitCapped();  // 0.5.21
@@ -1100,7 +1023,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
                 delay(5000);
                 ESP.restart();
             }
-            delay(2000);  // as upstream MODE_AP before softAPConfig
+            delay(2000);  // let the access point finish starting before softAPConfig (upstream delay, kept)
             const IPAddress hotspotIp(settings.hotspotIp);
             WiFi.softAPConfig(hotspotIp, hotspotIp, NETMASK);
             {  // 0.5.21: the DHCP answers carry no router (default gateway). The hotspot has no
@@ -1138,7 +1061,6 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
         } else {
             LOGW(LOG_WIFI, "mDNS did not start; reach the bridge by its address");
         }
-#endif
 
 #ifdef OTA_HANDLER
         // Project: password and hostname (R13); messages go to the web log (step 3c)
@@ -1148,7 +1070,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
         ArduinoOTA.setPassword(OTA_PASSWORD);
 #endif
         ArduinoOTA.onStart([]() {
-#if defined(FALLBACK_TEST) || defined(BENCH_OPEN)
+#ifdef BENCH_OPEN
             otaStarted = true;
 #endif
             String type;
@@ -1156,16 +1078,11 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
                 type = "sketch";
             else  // U_SPIFFS
                 type = "filesystem";
-
-            // NOTE: if updating SPIFFS this would be the place to unmount
-            // SPIFFS using SPIFFS.end()
             LOGI(LOG_SYSTEM, "Firmware update started (%s)", type.c_str());
         });
         ArduinoOTA.onEnd([]() {
             LOGI(LOG_SYSTEM, "Firmware update received, restarting");
-#ifdef STORED_SETTINGS
             closeAppsBeforeRestart(true);  // loop task; apps reconnect to the new firmware by themselves
-#endif
         });
         ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
             static unsigned int reported = 0;  // quarters reported
@@ -1183,9 +1100,6 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
                                               : "unknown",
                  (unsigned)error);
         });
-        // if DNSServer is started with "*" for domain name, it will reply with
-        // provided IP to all DNS request
-
         ArduinoOTA.begin();
 #endif
 
@@ -1224,18 +1138,6 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 #endif
     }
 
-#ifdef FALLBACK_TEST
-    // Project: boot the other app slot (the previous image) if no OTA upload
-    // arrived, so the test build never stays installed by accident.
-    static void revertIfIdle() {
-        if (otaStarted || millis() < FALLBACK_REVERT_MS) return;
-        const esp_partition_t* previous = esp_ota_get_next_update_partition(nullptr);
-        if (previous != nullptr) esp_ota_set_boot_partition(previous);
-        delay(500);
-        ESP.restart();
-    }
-#endif
-
 #if defined(ESP32) && defined(STATUS_PAGE)
     // 0.5.21: loop-task watch on the status task (self-healing rule). A stuck status task also
     // stops the network self-check, so this check lives here. Normal build: planned restart.
@@ -1265,9 +1167,6 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
             delay(10);
             return;
         }
-#endif
-#ifdef FALLBACK_TEST
-        revertIfIdle();
 #endif
 #ifdef BENCH_OPEN
         benchLoop(otaStarted);
@@ -1305,7 +1204,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 #ifdef ESP32
             countNavAppSockets();
             if (server[num]->hasClient() && !appBudgetFree()) {
-                refuseOverBudget(appPortName[num], server[num]->accept());
+                refuseOverBudget(kPortName[num], server[num]->accept());
             } else
 #endif
             if (server[num]->hasClient()) {
@@ -1320,7 +1219,7 @@ void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info) {
                             if (openAppQueue(num, i)) {
                                 rememberPhone(TCPClient[num][i]);
                             } else {
-                                LOGW(LOG_PORTS, "%s: app refused, no memory for its queue", appPortName[num]);
+                                LOGW(LOG_PORTS, "%s: app refused, no memory for its queue", kPortName[num]);
                                 TCPClient[num][i].stop();
                             }
                         }

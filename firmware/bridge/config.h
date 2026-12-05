@@ -1,11 +1,10 @@
 /*********************************************************************************
  * config.h: build-time settings of the Wi-Fi bridge firmware
  *
- * Pins, baud rates, ports, Wi-Fi mode, features and the public default
- * logins. Lines marked "Project:" are this project's settings.
- * Project: with STORED_SETTINGS, baud rates, frames, ports, the network and
- * the hotspot set here are defaults; valid values stored on the ESP32
- * override them (settings.h, MODE_STA_AP only).
+ * Pins, baud rates, ports, features and the public default logins. Lines
+ * marked "Project:" are this project's settings.
+ * Project: baud rates, frames, ports, the network and the hotspot set here
+ * are defaults; valid values stored on the ESP32 override them (settings.h).
 *********************************************************************************/
 #ifndef CONFIG_H
 #define CONFIG_H
@@ -29,18 +28,11 @@
 #define HOTSPOT_PASSWORD "BridgeTom-setup"  // at least 8 characters (WPA2); changeable on the settings page
 #define OTA_PASSWORD "BridgeTom-ota"        // OTA upload (the settings page has no login since 0.5.17)
 
-// Project: tools/build_bridge.py fallback-test writes bridge_variant.h (ignored by Git).
-// FALLBACK_TEST joins a network that does not exist, so the hotspot opens; without an
-// OTA upload the bridge boots the previous app slot after FALLBACK_REVERT_MS.
+// Project: tools/build_bridge.py bench-open writes bridge_variant.h (ignored by Git).
 #if __has_include("bridge_variant.h")
 #include "bridge_variant.h"
 #endif
-#ifdef FALLBACK_TEST
-#undef WIFI_SSID
-#define WIFI_SSID "bridgetom-no-such-network"
-#define FALLBACK_REVERT_MS (10UL * 60UL * 1000UL)
-#endif
-// BENCH_OPEN (bench.h): settings without password; boots the previous image after
+// BENCH_OPEN (bench.h): OTA without password; boots the previous image after
 // BENCH_REVERT_MIN operating minutes, counted across restarts. Bench only.
 #ifdef BENCH_OPEN
 #define BENCH_REVERT_MIN (8UL * 60UL)
@@ -62,18 +54,17 @@
                              // incoming bytes while the loop waits on a UART write
 
 #ifdef ESP32
-#define VERSION "0.5.30-ESP32" BENCH_SUFFIX
+#define VERSION "0.5.31-ESP32" BENCH_SUFFIX
 #elif defined(ESP8266)
 #define VERSION "0.3b.1-ESP8266"
 #endif
 
-#define MODE_STA_AP            // MODE_STA, MODE_AP or MODE_STA_AP (Project: network, then hotspot; ESP32 only)
-#define PROTOCOL_TCP           // uncomment to enable TCP server
+#define MODE_STA_AP            // Project: the only Wi-Fi mode: join the network, then open the hotspot (ESP32 only)
+#define PROTOCOL_TCP           // TCP server; required, TCP is the only transport
 #define MAX_NMEA_CLIENTS 4     // max TCP clients
 #define APP_STALL_CLOSE_MS 60000UL  // Project: close a Zander/FLARM app that took no data for this long; until then it skips data (step 5)
 // Project: UDP (upstream PROTOCOL_UDP) is removed; the bridge serves TCP only
 #define STATUS_PAGE            // Project: read-only status page on port 80 and /api/status (ESP32 only)
-#define STORED_SETTINGS        // Project: settings stored on the ESP32 override the defaults here (step 3a, ESP32 only)
 #define WEB_LOG                // Project: event log on /log, kept across a restart (step 3c, weblog.h, needs STATUS_PAGE, ESP32 only)
 #define SUPPLY_SENSE           // Project: supply voltage on GPIO34, OpenVario port and chart (step 3d, supply.h, needs STATUS_PAGE, ESP32 only)
 #define CHIP_TEMP              // Project: ESP32 chip temperature on the status page and in the log, no shutdown (step 3e, chiptemp.h, needs STATUS_PAGE, ESP32 only)
@@ -84,8 +75,8 @@
 //#define BLUETOOTH 0          // uncomment to create a bluetooth serial bridge on the indicated serial port (ESP32 only)
 //#define BATTERY_SAVER        // uncomment to reduce wifi power
 
-#define STATIC_IP IPAddress( 10,  10,  10, 10)  // static IP for MODE_AP (Project: and the MODE_STA_AP hotspot)
-#define NETMASK   IPAddress(255, 255, 255, 0)  // netmask for MODE_AP
+#define STATIC_IP IPAddress( 10,  10,  10, 10)  // Project: static IP of the hotspot
+#define NETMASK   IPAddress(255, 255, 255, 0)  // netmask of the hotspot
 
 #ifdef ESP32
 #define NUM_COM   3    // 3 available on ESP32
@@ -129,11 +120,14 @@
 
 /**************************  DO NOT EDIT BELOW HERE **************************/
 // Project: build-time checks for the Wi-Fi mode and the radio port rules
-#if defined(MODE_STA) + defined(MODE_AP) + defined(MODE_STA_AP) != 1
-#error "Select exactly one of MODE_STA, MODE_AP and MODE_STA_AP."
+#if defined(MODE_STA) || defined(MODE_AP)
+#error "MODE_STA and MODE_AP are removed; the bridge always joins the network, then opens the hotspot."
 #endif
 #if defined(MODE_STA_AP) && !defined(ESP32)
 #error "MODE_STA_AP is ESP32 only."
+#endif
+#ifndef PROTOCOL_TCP
+#error "This firmware needs PROTOCOL_TCP (TCP is the only transport)."
 #endif
 #define RADIO_COM 2  // Becker radio on UART2
 #if defined(BLUETOOTH) && (BLUETOOTH == RADIO_COM)

@@ -101,7 +101,7 @@ flowchart LR
 | Bridge dials the app | The bridge connects to OpenSoar's *TCP port* entries so the app can replace a stale session after a power cut or Wi-Fi gap (S200, S204). [Setup](../manual/user-manual.md#connect-opensoar) · [Dial targets and retries](../../firmware/bridge/README.md#project-settings) |
 | Slow apps | Navigation apps skip data under backpressure and disconnect after 60 s without progress. Becker closes the session on overflow to preserve frame integrity. [Forwarding behavior](../../firmware/bridge/README.md#project-settings) |
 | Status page | Read-only page on port 80 plus `/api/status` as JSON ([R14](../design/requirements.md#requirements)): firmware version, uptime, Wi-Fi mode and phone signal ([R10](../design/requirements.md#requirements)), and per device the baud rate, bytes, time since last data, clients and errors. Served from its own low-priority task, so it cannot hold up forwarding. Open to everyone on the bridge's Wi-Fi while it is read-only |
-| Wi-Fi and OTA | The loader's start-up (network, then hotspot) is added as a third Wi-Fi mode next to the two upstream modes and is the project setting; OTA gets its password ([ADR-05](../design/architecture.md#adr-05)) |
+| Wi-Fi and OTA | The loader's start-up (network, then hotspot) is the only Wi-Fi mode; OTA gets its password ([ADR-05](../design/architecture.md#adr-05)) |
 | Log output | Upstream `DEBUG` switch off, because UART0 serves the Zander. Log lines and the ESP32 system messages go to the [web log](#web-log) instead, never to a UART |
 | Kept from upstream | Everything except UDP, which the owner removed. Every further removal needs the owner's answer first; [selections](#upstream-features) below |
 | Kept simple | Arduino-ESP32 core libraries only. Settings stored on the ESP32, saved warnings in LittleFS. Forwarded instrument data stays separate from the bridge voltage report ([ADR-07](../design/architecture.md#adr-07)) |
@@ -116,6 +116,7 @@ flowchart LR
 | Upstream feature | Selection |
 | --- | --- |
 | Transmit direction on the RS-232 ports | Keep for Zander and FLARM |
+| Network only / hotspot only (`MODE_STA`, `MODE_AP`) | Removed by the owner, 2026-12-05; the bridge always joins the network, then opens the hotspot ([ADR-05](../design/architecture.md#adr-05)) |
 | UDP | Not implemented: removed by the owner, 2026-11-17. OpenSoar connects by TCP; broadcast over Wi-Fi lost single datagrams on the bench (S112) |
 | Bluetooth | Classic Bluetooth stays disabled. The build refuses the radio port as its target. See the [BLE operating mode decision](#bluetooth-decision) |
 | ESP8266 support | Keep the upstream branches unchanged. Project additions (radio port rules, status page) are ESP32 only; the ESP8266 build is not tested |
@@ -177,7 +178,7 @@ Planning only. No additional hardware cost to use the existing sensor.
 
 ### 2.6 Planned RAM trim (step 6)
 
-Most RAM goes to the Wi-Fi and TCP stack; its packet buffers cause the short heap dips (S199). The bridge's own fixed buffers can shrink because the browser keeps the longer history while a page is open. Static RAM per buffer: S186; the monitor slots are taken only while the page is watched since 0.5.21.
+Most RAM goes to the Wi-Fi and TCP stack; its packet buffers cause the short heap dips (S199). The bridge's own fixed buffers can shrink because the browser keeps the longer history while a page is open. Static RAM per buffer: S186; 0.5.31 already shares the status task's scratch buffers (about 3.7 kB); the monitor slots are taken only while the page is watched since 0.5.21.
 
 | Part | Bridge RAM | Browser |
 | --- | --- | --- |
@@ -278,7 +279,7 @@ flowchart LR
 | # | Step | Needs | Done when |
 | :-: | --- | --- | --- |
 | 0 | **Version 1 back on the bridge.** Upload 0.5.30 over the air to the assembled bridge, which still runs the stage S test image. WP6 step 5 finishes on this bridge, independent of the migration | Assembled bridge, PC | The status page shows 0.5.30 |
-| V1 | ✅ **Board package.** Arduino-ESP32 3.3.13, stay on 3.x (S261). Supports the C6 (RISC-V compiler from the same package) | PC | Done for the original ESP32. The first C6 build adds its compiler version and FQBN to the [build environment](../../firmware/bridge/README.md#build) |
+| V1 | ✅ **Board package.** Arduino-ESP32 3.3.13, stay on 3.x (S261). Supports the C6 (RISC-V compiler from the same package) | PC | Done: the ESP32 builds, and the C6 compiles with the FQBN in the [build environment](../../firmware/bridge/README.md#build) (S262) |
 | V2 | **Gate: two identities on the C6** (stage S of [Bluetooth mode](#bluetooth-decision)). Adapt `firmware/ble_two_id_test` to two advertising sets running at the same time (it alternates one advertiser, as the original ESP32 needs), build for the C6, flash over USB. NimBLE-Arduino 2.5.2 does not list the C6 for extended advertising: check this first | C6 dev board, Pixel 4a, stock OpenSoar | The connection and bonding items of the [bench test](../research/bluetooth-board.md#bench-test) pass |
 | V3 | **Gate: third serial port.** The low-power UART sits on fixed GPIO4/5, which are strapping and JTAG pins (S260): the owner decides whether to use them and which device goes there. Test sketch with all three UARTs at the installed baud rates: two navigation inputs at once ([Uno fixture](../../firmware/uno_bench/README.md) plus a raw feed) and the Becker loop both ways, with flash writes and Bluetooth activity running | C6 dev board, Uno fixture, USB–RS-232 adapter, PC | Byte counts exact on all three ports for 10 min; the Becker transmit line stays idle through reset and start-up; result in sources.md |
 | V4 | **Pin plan.** Map the three serial ports, the Becker transmit enable if any, and the supply voltage divider to C6 pins: the low-power UART pins from V3, otherwise off strapping, USB and flash pins (C6 datasheet). Divider on an ADC1 pin with a checked attenuation range; a changed divider circuit is a separate owner decision ([voltage sense](../hardware/power.md#voltage-sense)). Owner decides the plan; record it in [modules](../hardware/modules.md#esp32-pinout) and [signal wiring](../hardware/wiring.md#overview) | Board drawing, datasheet | Owner approved the pin table |

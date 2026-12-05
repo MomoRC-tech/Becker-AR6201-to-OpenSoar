@@ -14,8 +14,8 @@
 // every shown, logged and recorded value; without one, each value is marked uncorrected.
 // The high-temperature warning stays on the raw reading (CHIP_TEMP_WARN_C).
 //
-// Save single readings at setup entry and at 10 s intervals through 120 s.
-// The status task separately maintains the live average.
+// One single reading at setup entry, before Wi-Fi heats the chip: the reference for
+// the calibration. The status task separately maintains the live average.
 // Included by status_page.h after supply.h.
 
 #pragma once
@@ -23,7 +23,6 @@
 #ifdef CHIP_TEMP
 
 #include <cmath>
-#include <atomic>
 #include <mutex>
 
 extern "C" uint8_t temprature_sens_read();  // Arduino core (esp32-hal-misc.c): raw degrees Fahrenheit
@@ -56,31 +55,10 @@ static ChipTempSample chipTempRead() {
     return {ms, static_cast<uint8_t>(working ? raw : 0)};
 }
 
-static constexpr unsigned CHIP_BOOT_COUNT = 13;
-static constexpr uint32_t CHIP_BOOT_INTERVAL_MS = 10000;
-static ChipTempSample chipBootSamples[CHIP_BOOT_COUNT];
-static std::atomic<unsigned> chipBootCount{0};  // slots are immutable once published
+// Written once in setup(), before the status task starts; read-only afterwards.
+static ChipTempSample chipBootSample;
 
-static void chipTempBootTask(void*) {
-    for (unsigned slot = 1; slot < CHIP_BOOT_COUNT; ++slot) {
-        const uint32_t due = slot * CHIP_BOOT_INTERVAL_MS;
-        const uint32_t now = millis();
-        if (due > now) vTaskDelay(pdMS_TO_TICKS(due - now));
-        chipBootSamples[slot] = chipTempRead();
-        chipBootCount.store(slot + 1, std::memory_order_release);
-    }
-    vTaskDelete(nullptr);
-}
-
-static void chipTempCaptureBoot() {
-    chipBootSamples[0] = chipTempRead();
-    chipBootCount.store(1, std::memory_order_release);
-}
-
-static void chipTempStartBootSeries() {
-    if (xTaskCreate(chipTempBootTask, "boot-temp", 3072, nullptr, 1, nullptr) != pdPASS)
-        LOGW(LOG_SYSTEM, "Cannot start boot temperature sampling");
-}
+static void chipTempCaptureBoot() { chipBootSample = chipTempRead(); }
 
 // Called from the status task loop every few milliseconds.
 static void chipTempTick() {
@@ -151,18 +129,11 @@ static void chipTempJson(String& out) {
     out += esp_reset_reason() == ESP_RST_POWERON ? "true" : "false";
     out += F(",\"warn_c\":");  // raw reading, before the offset
     out += CHIP_TEMP_WARN_C;
-    out += F(",\"boot_samples\":[");
-    const unsigned count = chipBootCount.load(std::memory_order_acquire);
-    for (unsigned i = 0; i < count; ++i) {
-        const ChipTempSample& sample = chipBootSamples[i];
-        if (i) out += ',';
-        out += F("{\"ms\":");
-        out += sample.ms;
-        out += F(",\"celsius\":");
-        out += sample.raw ? String((sample.raw - 32.0f) / 1.8f - chipTempOffsetC(), 1) : String("null");
-        out += '}';
-    }
-    out += F("]}");
+    out += F(",\"boot\":{\"ms\":");  // the reading before Wi-Fi, offset applied
+    out += chipBootSample.ms;
+    out += F(",\"celsius\":");
+    out += chipBootSample.raw ? String((chipBootSample.raw - 32.0f) / 1.8f - chipTempOffsetC(), 1) : String("null");
+    out += F("}}");
 }
 
 // For the Debug line every 60 s: "; chip 47 °C", "; chip 85 °C raw" without an offset

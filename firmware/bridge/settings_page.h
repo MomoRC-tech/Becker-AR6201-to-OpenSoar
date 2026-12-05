@@ -9,18 +9,12 @@
 // POST /api/lifetime/reset start a new lifetime record (lifetime.h)
 // POST /api/saved/clear   delete the saved log (savedlog.h)
 //
-// No login (owner decision, 0.5.17). The
-// active values come from the public /api/settings, which never sends passwords.
+// No login (owner decision, 0.5.17): anyone on the bridge's Wi-Fi can change settings;
+// firmware uploads (OTA) keep their password. The active values come from the public /api/settings, which never sends passwords.
 //
 // Included by status_page.h inside its ESP32 and STATUS_PAGE block.
 
 #pragma once
-
-#ifdef STORED_SETTINGS
-
-// Owner decision (0.5.17): no settings login on any build; anyone on the bridge's Wi-Fi
-// can change settings. Firmware uploads (OTA) keep their password.
-static bool settingsAuth() { return true; }
 
 // Before a planned restart: end every app connection with a FIN, so the apps see the
 // close and reconnect. Without it a phone that stays on the network keeps dead
@@ -50,7 +44,6 @@ static void restartSoon() {  // status task (web handlers)
 }
 
 static void handleNavScan() {
-    if (!settingsAuth()) return;
     statusServer.sendHeader("Cache-Control", "no-store");
     if (statusServer.method() == HTTP_POST) {
         if (statusServer.hasArg("cancel")) {
@@ -174,7 +167,6 @@ static void settingsStorageError() {
 }
 
 static void handleSettingsSave() {
-    if (!settingsAuth()) return;
     BridgeSettings cand = settings;  // fields not sent keep their active value
     String errors;
     for (size_t i = 0; i < kSettingCount; i++) {
@@ -221,12 +213,11 @@ static void calibrateRefuse(const char* text) {
 }
 
 static void handleChipCalibrate() {
-    if (!settingsAuth()) return;
     if (esp_reset_reason() != ESP_RST_POWERON)
         return calibrateRefuse("This start was not from power on. Switch the bridge off for at least 30 minutes, "
                                "switch it on, then calibrate.");
-    const ChipTempSample first = chipBootSamples[0];
-    if (chipBootCount.load(std::memory_order_acquire) == 0 || !first.raw)
+    const ChipTempSample first = chipBootSample;
+    if (!first.raw)
         return calibrateRefuse("The sensor gave no reading at this start; calibration is not possible.");
     if (statusServer.arg("cold") != "on")
         return calibrateRefuse("Confirm that the bridge was off for at least 30 minutes, in the same place as now.");
@@ -259,7 +250,6 @@ static void handleChipCalibrate() {
 #endif
 
 static void handleSettingsKeep() {
-    if (!settingsAuth()) return;
     if (!settingsKeep()) {
         settingsStorageError();
         return;
@@ -270,14 +260,12 @@ static void handleSettingsKeep() {
 // Restart only: nothing is written. During a trial the next start counts as one
 // of the SETTINGS_TRIAL_BOOTS starts and the 10-minute window begins again.
 static void handleRestart() {
-    if (!settingsAuth()) return;
     LOGI(LOG_SETTINGS, "Restart requested on the settings page");
     statusServer.send(200, "application/json", "{\"ok\":true}");
     restartSoon();
 }
 
 static void handleSettingsReset() {
-    if (!settingsAuth()) return;
     if (!settingsReset()) {
         settingsStorageError();
         return;
@@ -397,7 +385,7 @@ if(!s||!s.sensor||s.raw_volts===null||!(m>0)){$('cm').textContent=' Needs the se
 const f=m/s.raw_volts;$('cm').textContent=' The bridge reads '+s.raw_volts.toFixed(2)+' V uncalibrated.';
 if(f<0.9||f>1.1){$('cm').textContent+=' Factor '+f.toFixed(3)+' is outside 0.900 to 1.100: check the divider and the meter.';return}
 $('k_vc').value=f.toFixed(3);$('cm').textContent+=' Factor set; save to apply.'})}
-function ctc(){const b=$('ctc');b.hidden=false;b.textContent='Loading';fetch('/api/status',{cache:'no-store'}).then(r=>r.json()).then(d=>{const ct=d.chip_temp,f=ct&&ct.boot_samples&&ct.boot_samples[0];
+function ctc(){const b=$('ctc');b.hidden=false;b.textContent='Loading';fetch('/api/status',{cache:'no-store'}).then(r=>r.json()).then(d=>{const ct=d.chip_temp,f=ct&&ct.boot;
 if(!ct||!ct.power_on){b.innerHTML='<p class="def">Needs a start from power off. Switch the bridge off for at least 30 minutes, switch it on, then calibrate.</p>';return}
 if(!f||f.celsius===null){b.innerHTML='<p class="def">The sensor gave no reading at this start: calibration is not possible.</p>';return}
 b.innerHTML='<p class="def">Earliest reading of this start: <b>'+(f.celsius+ct.offset).toFixed(1)+' °C</b> uncorrected, '+(f.ms/1000).toFixed(2)+' s after power-on.</p>'+
@@ -406,7 +394,7 @@ b.innerHTML='<p class="def">Earliest reading of this start: <b>'+(f.celsius+ct.o
 '<p class="def">Offset = earliest reading − room temperature, accurate to about ±5 °C. Calibrating restarts the bridge.</p>'+
 '<button class="main" type="button" onclick="ctgo()">Calibrate and restart</button><div class="err" id="cte"></div>'}).catch(()=>{b.textContent='The bridge did not answer. Try again.'})}
 function ctgo(){const b=new URLSearchParams();b.append('room',$('room').value);if($('cold').checked)b.append('cold','on');$('cte').textContent='';
-post('/api/chip-temp/calibrate',b).then(async r=>{if(r.status===401)throw Error('Settings password required. Reopen this page and sign in.');const d=await r.json().catch(()=>({}));if(!d.ok)throw Error(d.message||'The bridge could not calibrate.');return d})
+post('/api/chip-temp/calibrate',b).then(async r=>{const d=await r.json().catch(()=>({}));if(!d.ok)throw Error(d.message||'The bridge could not calibrate.');return d})
 .then(d=>{$('fm').hidden=true;$('msg').textContent='Offset '+d.offset.toFixed(1)+' °C saved. '+(d.trial?'The bridge restarts now. Reconnect, open this page again and press Keep within 10 minutes.':'The bridge restarts now; the status page opens in 20 seconds.');if(!d.trial)setTimeout(()=>location.href='/',20000)})
 .catch(e=>{$('cte').textContent=e instanceof TypeError?'The bridge did not answer. Check the Wi-Fi connection and try again.':e.message})}
 function preset(n){const p=PROF[$('k_p'+n).value];if(p){$('k_b'+n).value=p.baud;$('k_f'+n).value=p.frame}ohints()}
@@ -467,7 +455,7 @@ function useScan(n){
     $('scan'+n).textContent+=' · Added to form. Save and restart to apply.';
 }
 async function settingsReply(r){
-    if(r.status===401)throw Error('Settings password required. Reopen this page and sign in.');
+
     const d=await r.json().catch(()=>({}));
     if((r.ok&&d.ok===true)||(r.status===400&&d.errors))return d;
     throw Error(d.message||'The bridge could not update settings.');
@@ -497,7 +485,6 @@ static void settingsRoutes() {
     statusServer.on("/api/nav-scan", HTTP_GET, handleNavScan);
     statusServer.on("/api/nav-scan", HTTP_POST, handleNavScan);
     statusServer.on("/settings", HTTP_GET, []() {
-        if (!settingsAuth()) return;
         statusServer.send_P(200, "text/html", kSettingsPage);
     });
     statusServer.on("/api/settings", HTTP_POST, handleSettingsSave);
@@ -509,23 +496,14 @@ static void settingsRoutes() {
 #endif
 #ifdef LIFETIME_RECORD
     statusServer.on("/api/lifetime/reset", HTTP_POST, []() {
-        if (!settingsAuth()) return;
         lifetimeReset();
         statusServer.send(200, "application/json", "{\"ok\":true}");
     });
 #endif
 #ifdef SAVED_LOG
     statusServer.on("/api/saved/clear", HTTP_POST, []() {
-        if (!settingsAuth()) return;
         savedClear();
         statusServer.send(200, "application/json", "{\"ok\":true}");
     });
 #endif
 }
-
-#else
-
-static inline void settingsRoutes() {}
-static inline void settingsTrialCheck() {}
-
-#endif

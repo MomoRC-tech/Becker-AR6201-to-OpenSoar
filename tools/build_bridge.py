@@ -1,20 +1,16 @@
 """Build the bridge firmware with arduino-cli.
 
     python tools/build_bridge.py                  # normal build
-    python tools/build_bridge.py fallback-test    # temporary hotspot fallback test build
-    python tools/build_bridge.py bench-open       # temporary bench build without settings login
+    python tools/build_bridge.py bench-open       # temporary bench build without OTA password
 
 Builds firmware/bridge/ for the ESP32 Dev Module with the same toolchain and
 partition scheme as the OTA loader, so the image can be uploaded over Wi-Fi.
 
 Variants:
     normal         build/bridge/
-    fallback-test  build/bridge-fallback-test/. Joins a network that does not
-                   exist, so the hotspot opens; without an OTA upload it boots
-                   the previous image after 10 minutes. Never leave it installed.
-    bench-open     build/bridge-bench-open/. Settings page and API without
-                   password, version ends in -BENCH; boots the previous image
-                   after 8 hours of operating time, counted across restarts.
+    bench-open     build/bridge-bench-open/. OTA upload without password,
+                   version ends in -BENCH; boots the previous image after
+                   8 hours of operating time, counted across restarts.
                    Bench only, for unattended tests.
 
 The variant is selected by a generated header, firmware/bridge/bridge_variant.h
@@ -44,7 +40,6 @@ FQBN = "esp32:esp32:esp32:PartitionScheme=min_spiffs,CPUFreq=160"  # 160 MHz: fe
 SKETCH_FILES = tuple(f.name for f in SKETCH.iterdir() if f.suffix in (".ino", ".h"))  # warnings from these are shown
 VARIANTS = {
     "normal": (ROOT / "build" / "bridge", None),
-    "fallback-test": (ROOT / "build" / "bridge-fallback-test", "FALLBACK_TEST"),
     "bench-open": (ROOT / "build" / "bridge-bench-open", "BENCH_OPEN"),
 }
 
