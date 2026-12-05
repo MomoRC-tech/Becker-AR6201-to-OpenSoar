@@ -1,0 +1,18 @@
+# Waveshare ESP32-C6-DEV-KIT-N8
+
+🏠 [Overview](../../../README.md) › 📚 [Documentation](../../../docs/README.md) › 📐 CAD › **Waveshare ESP32-C6-DEV-KIT-N8**
+
+Unmodified dimension drawing by **Waveshare**, from the official mechanical download [ESP32-C6-DEV-KIT-N8_20260204.zip](https://files.waveshare.com/wiki/ESP32-C6-DEV-KIT-N8/ESP32-C6-DEV-KIT-N8_20260204.zip).
+
+- [`ESP32-C6-DEV-KIT-N8_drawing-20260204.pdf`](ESP32-C6-DEV-KIT-N8_drawing-20260204.pdf): board outline, mounting holes and header pitch; renamed from the archive's PDF, content unchanged.
+- Not included: the STEP assembly and the DXF from the same archive. Download them from the link above; the STEP is used as a local board reference in Fusion.
+- Dimensions and suitability: [housing](../../../docs/hardware/housing.md#contents).
+- Provenance, checks and hashes: S264 in [sources](../../../docs/research/sources.md#source-register).
+
+## Attribution and reuse
+
+The archive contains no license file and no terms were checked. This is third-party content, not an original project design. Retain the Waveshare attribution and source link when sharing it. No license is asserted here.
+
+---
+
+<kbd>[🏠 Overview](../../../README.md)</kbd> <kbd>[📚 Documentation](../../../docs/README.md)</kbd>
