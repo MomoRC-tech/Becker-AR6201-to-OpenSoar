@@ -67,6 +67,35 @@ GPIO16/17 are free only on WROOM boards (WROVER boards use them for PSRAM). D0�
 
 </details>
 
+<a id="c6-pinout"></a>
+
+### 2.1 Version 2 pin plan (ESP32-C6)
+
+For the [version 2 migration](../project/roadmap.md#v2-migration); the assembled bridge keeps the table above until step V8. Board: Waveshare ESP32-C6-DEV-KIT-N8, header P1 = Espressif DevKitC-1 J1, counted from position 1 at `3V3` (S263). All bridge wires go to J1; on J3, only the `G` at J3-1 is used.
+
+| J1 | Label | Bridge use |
+| ---: | --- | --- |
+| 1 | `3V3` | **3.3 V to RS-232-mod2 R3, then mod1** |
+| 2 | `RST` | — |
+| 3 | `4` | **Zander RX** (low-power UART) |
+| 4 | `5` | Not connected (low-power UART TX) |
+| 5 | `6` | — (JTAG) |
+| 6 | `7` | — (JTAG) |
+| 7 | `0` | — |
+| 8 | `1` | — |
+| 9 | `8` | — (RGB LED, strapping) |
+| 10 | `10` | **Becker TX** (UART1), direct to MAX490 TXD |
+| 11 | `11` | **Becker RX** via R-B1 (UART1), R-B2 to J1-15 |
+| 12 | `2` | **FLARM RX** (UART0) |
+| 13 | `3` | **Supply voltage sense** via R-V1, R-V2 and C-V to J1-15 ([circuit](power.md#voltage-sense)) |
+| 14 | `5V` | **5 V from central 5V-J** |
+| 15 | `G` | **Ground: central GND-J, R-B2, R-V2, C-V** |
+| 16 | `NC` | — |
+
+- **J3-1 `G`:** ground for RS-232-mod2 R4, then mod1.
+- **Keep free:** GPIO16/17 (UART0 default pins, USB-serial chip; GPIO16 sends the boot messages), GPIO12/13 (USB), GPIO8, GPIO9 and GPIO15 (strapping), GPIO6/7 (JTAG). GPIO18–23 on J3 are spare.
+- **Voltage sense:** the same 100 kΩ / 10 kΩ divider; GPIO3 is on ADC1, and 2.36 V at 26 V input stays inside the C6's 0–3.3 V range at 12 dB attenuation (S263).
+
 ---
 
 <a id="rs232-module"></a>

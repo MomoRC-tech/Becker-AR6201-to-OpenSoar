@@ -67,6 +67,16 @@ UART0 is also the USB serial port. The firmware remaps its receive input to GPIO
 > [!IMPORTANT]
 > The firmware must switch the UART0 log console off when assigning UART0 to Zander reception. GPIO33 and the Zander return path are not wired.
 
+**Version 2 (ESP32-C6, planned):** the C6 has two full UARTs and one low-power UART, so the [migration](../project/roadmap.md#v2-migration) assigns them as below. Header positions: [C6 pin plan](modules.md#c6-pinout).
+
+| Device | UART | C6 RX | C6 TX |
+| --- | --- | --- | --- |
+| 📈 Zander ZS1 | Low-power UART (fixed pins) | GPIO4 | Not connected (GPIO5) |
+| 📡 FLARM | UART0, remapped | GPIO2 | Not connected |
+| 📻 Becker | UART1 | GPIO11, same 2.2 kΩ / 3.3 kΩ divider | GPIO10 |
+
+The console moves to the native USB port. Boot messages appear only on GPIO16, which goes to the USB-serial chip, so they never reach a device; the radio stays off UART0.
+
 ---
 
 <a id="zander"></a>
