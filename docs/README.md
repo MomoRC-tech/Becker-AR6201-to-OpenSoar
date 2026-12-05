@@ -67,6 +67,7 @@ Every page of the project, grouped by what you want to do.
 | [📚 Sources](research/sources.md) | Evidence |
 | [📻 Becker driver](research/becker-driver.md) | OpenSoar driver analysis |
 | [📶 Bridge firmware research](research/bridge-firmware.md) | Selected baseline and Bluetooth references |
+| [🔵 Bluetooth board](research/bluetooth-board.md) | ESP32 board options for Bluetooth mode |
 | [🗂️ Reviews](research/reviews) | Dated review records |
 
 Working on the repository? Read the [work instructions](../AGENTS.md) first.

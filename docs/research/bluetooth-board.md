@@ -1,0 +1,140 @@
+<a id="top"></a>
+
+# 🔵 Bluetooth board
+
+🏠 [Overview](../../README.md) › 🔬 Research › **Bluetooth board**
+
+Which ESP32 board can carry the NAV and RADIO Bluetooth links to one phone, and how to prove it on the bench.
+
+> [!NOTE]
+> **Status:** research only; no board selected, nothing bought. Stage S failed on the original ESP32 (S257). Next: the owner chooses a board ([open item 15](../project/open-items.md#software-and-acceptance)), then stage S is repeated on it before any housing change ([roadmap](../project/roadmap.md#bluetooth-decision)).
+
+<a href="#problem"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-1-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-1.svg" alt="1 · Why the current ESP32 is not enough" height="30"></picture></a> <a href="#options"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-2-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-2.svg" alt="2 · Options" height="30"></picture></a> <a href="#requirements"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-3-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-3.svg" alt="3 · Board requirements" height="30"></picture></a> <a href="#chips"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-4-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-4.svg" alt="4 · Chips" height="30"></picture></a> <a href="#candidates"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-5-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-5.svg" alt="5 · Boards against the requirements" height="30"></picture></a> <a href="#bench-test"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-6-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-6.svg" alt="6 · Bench test before any housing work" height="30"></picture></a> <!-- page-menu -->
+
+Related: 📶 [Bridge firmware research](bridge-firmware.md#ble-all-data) · 🧱 [Modules and parts](../hardware/modules.md) · 📚 [Sources](sources.md)
+
+---
+
+<a id="problem"></a>
+
+## 1. 🎯 Why the current ESP32 is not enough
+
+| Fact | Consequence | Source |
+| --- | --- | --- |
+| Stock OpenSoar runs one driver per Bluetooth device and clears a second entry with the same address | NAV (Zander, FLARM, voltage) and RADIO (Becker) need two devices with **different addresses** | S248 |
+| A random static address reconnects after a phone reboot only when bonded | RADIO is bonded; NAV uses the public address | S251 |
+| On the original ESP32, the second link fails (HCI 0x3E) until the phone changes its own address every 8–15 min | The controller ignores a second connection from a phone it is already connected to; firmware cannot fix this | S257 |
+| Bluetooth costs RAM: IRAM 91.5 % used, 8-bit heap minimum 5 kB in network mode | Any solution must leave more RAM than today | S250, S255 |
+| Bluetooth mode draws about 40 mA at 12 V against about 79 mA in the hotspot | The energy saving is the reason for Bluetooth mode | S256 |
+
+---
+
+<a id="options"></a>
+
+## 2. 🔀 Options
+
+| Option | Hardware | Assessment |
+| --- | --- | --- |
+| A. Two BLE identities on the current ESP32 | None | ❌ Failed (S257) |
+| B. NAV over BLE, RADIO over Classic Bluetooth (one Bluedroid host) on the current ESP32 | None | Untested. Classic alone overflowed static RAM on 0.5.8 (S166). Inference: Classic and BLE share the ESP32's public address, so NAV would need the bonded random address to pass OpenSoar's same-address check. Not possible on S3 or C6 (BLE only) |
+| C. NAV over BLE, RADIO over Wi-Fi | None | Wi-Fi stays on: no energy saving, and the phone's mobile internet conflict remains |
+| D. One BLE link carrying both streams | None | Needs an OpenSoar change; out of scope for stock OpenSoar |
+| E. Second BLE module for RADIO | Extra part | No spare UART pair on the current ESP32; wiring the module straight to the radio bypasses the bridge's frame checks; second firmware |
+| **F. Bluetooth 5 board with two advertising sets** | New board | **Preferred direction.** Espressif's dual-identity example connects two identities from one phone at once; the original ESP32 is excluded (S258) |
+
+> [!TIP]
+> **Direction:** option F, decided by a stage S bench test on a dev board. Option B stays a fallback that keeps the current board.
+
+---
+
+<a id="requirements"></a>
+
+## 3. 📋 Board requirements
+
+**Must have**
+
+| Requirement | Value |
+| --- | --- |
+| Bluetooth | Bluetooth 5 LE, two connectable advertising sets at once |
+| Wi-Fi | 2.4 GHz on the same chip (Wi-Fi mode, start window, OTA) |
+| UARTs | 3: Zander RX, FLARM RX, Becker RX and TX |
+| Pins | 5 usable: 4 UART pins and 1 analog pin that works with Wi-Fi on; no strapping, USB, JTAG, flash or PSRAM pins without owner exception |
+| Becker TX | Does not pull the MAX490 input low while the ESP32 is in reset ([bench step 5](../hardware/wiring.md#bring-up)) |
+| Logic and supply | 3.3 V I/O; 3V3 pin feeds both RS-232 modules; 5 V input from the UBEC |
+| Flash | At least 4 MB (Bluetooth build 1.42 MB in a 1.97 MB slot, S250); 8 MB preferred |
+| Temperature | At least 65 °C ambient; 85 °C preferred ([R21](../design/requirements.md#requirements)) |
+| Recovery | A USB port and reachable BOOT and reset buttons; native USB is enough |
+| Software | arduino-esp32 3.3.x with NimBLE-Arduino 2.5.2; runs at 80 or 160 MHz |
+| Antenna | Any type, with a non-metal path to the phone |
+
+**Should have:** PSRAM or more free internal RAM than today · published pinout and dimensions · small enough for the housing (inside about 87 × 60 × 20 mm) · no battery charger or other always-on extras · in production, two boards (bench and spare).
+
+**Not required:** header pins, a separate USB-UART chip, an on-board antenna, Classic Bluetooth.
+
+---
+
+<a id="chips"></a>
+
+## 4. 🧠 Chips
+
+| Chip | Bluetooth | UARTs | Internal RAM | PSRAM | Fit |
+| --- | --- | --- | --- | --- | --- |
+| ESP32 (current) | 4.2 and Classic; no extended advertising | 3 | 520 kB, 64 kB set aside when Bluetooth is on | Optional | ❌ Fails two links |
+| **ESP32-S3** | 5 LE only, multiple advertising sets | 3 | 512 kB, one shared code/data pool | Optional: R2 parts 85 °C, R8/R16V parts 65 °C | ✅ First choice |
+| ESP32-C6 | 5.3 LE only | 2 + 1 low-power UART on fixed GPIO4/5 (strapping/JTAG pins, 16-byte FIFO) | 512 kB | None | ⚠️ Candidate if the low-power UART passes, or with a UART expander |
+| ESP32-C3 | 5 LE | 2 | 400 kB | None | ❌ Too few UARTs |
+| ESP32-H2 | 5 LE | 2 | — | None | ❌ No Wi-Fi |
+
+- **Controller:** the S3 runs the ESP32-C3 controller code, on which Espressif verified two identities from one phone (S258). The C6 is a supported target of the same example.
+- **Stack:** NimBLE-Arduino 2.5.2 supports up to 4 advertising sets on C3, S3 and H2, each with its own address and legacy advertising packets; its documentation does not list the C6. Bluedroid is not needed. NimBLE keys bonds by phone address, so only RADIO bonds (S258).
+- **RAM:** Espressif's example figures (not bridge builds) leave about 201 / 267 / 370 kB free with BLE on ESP32 / S3 / C6, and 140 / 189 / 259 kB with Wi-Fi and BLE together. Arduino puts Wi-Fi buffers and allocations above 4 kB in PSRAM when present (S258, S260).
+- **Power:** in Espressif's Wi-Fi modem-sleep example at 160 MHz the C6 draws 27.1 mA against 38.7 mA on the S3; not a bridge measurement (S260).
+
+---
+
+<a id="candidates"></a>
+
+## 5. 🧾 Boards against the requirements
+
+✅ meets · ⚠️ meets with a limit or still to be checked · ❌ fails · ❓ not documented. Every board must also pass the Becker TX reset check and the analog-pin check on the bench.
+
+| Board | Two BLE links | 3 UARTs | 5 V input | Flash | Rating (85 °C preferred) | USB recovery | RAM | Size (mm) | No extras | In production | Result |
+| --- | :-: | :-: | --- | --- | --- | :-: | --- | --- | :-: | :-: | --- |
+| AZ-Delivery ESP32 DevKitC V4 (today) | ❌ S257 | ✅ | ✅ 5V pin | ✅ 4 MB | — | ✅ | ⚠️ tight | 48.5 × 28.5 | ✅ | ✅ | ❌ Fails two links |
+| **Waveshare ESP32-S3-Zero** (SKU 25081, 25517 with pins) | ✅ S3 | ✅ | ⚠️ pad 3.7–6 V, shares USB VBUS | ⚠️ 4 MB | ✅ 85 °C (chip) | ✅ native | ✅ 2 MB PSRAM | ✅ 23.5 × 18 | ✅ | ✅ | ✅ **Meets all** |
+| Espressif ESP32-S3-DevKitC-1-N16R8 | ✅ S3 | ✅ | ✅ 5V pin | ✅ 16 MB | ⚠️ 65 °C | ✅ native + USB-UART | ✅ 8 MB PSRAM | ⚠️ 62.7 × 25.4 | ✅ | ✅ | ✅ Meets all |
+| DevKitC-1 copy with WROOM-1-N8R2 / N16R2 (e.g. YD-ESP32-S3) | ✅ S3 | ✅ | ✅ 5V pin | ✅ 8–16 MB | ✅ 85 °C (module) | ✅ | ✅ 2 MB PSRAM | ⚠️ DevKitC size | ✅ | ⚠️ copies vary | ✅ Meets all; check the delivered board |
+| Espressif ESP32-S3-DevKitC-1-N8 / -N8R2 / -N16 | ✅ S3 | ✅ | ✅ 5V pin | ✅ 8–16 MB | ✅ 85 °C (module) | ✅ | ⚠️ PSRAM only on N8R2 | ⚠️ 62.7 × 25.4 | ✅ | ❌ obsolete | ❌ Not available |
+| Seeed XIAO ESP32S3 | ✅ S3 | ✅ | ⚠️ 5V pad | ✅ 8 MB | ⚠️ −20 to 65 °C | ✅ native | ✅ 8 MB PSRAM | ✅ 21 × 17.8 | ✅ | ✅ | ✅ Meets all; external antenna |
+| Adafruit ESP32-S3 Feather 5477 | ✅ S3 | ✅ | ❌ no 5 V input documented | ✅ 4 MB | ❓ | ✅ native | ✅ 2 MB PSRAM | ✅ 52.3 × 22.7 | ❌ charger | ✅ | ❌ No 5 V input |
+| Olimex ESP32-S3-DevKit-Lipo | ✅ S3 | ✅ | ❓ | ✅ 8 MB | ⚠️ 65 °C | ✅ | ✅ 8 MB PSRAM | ❓ | ❌ charger | ✅ | ⚠️ Charger, no benefit |
+| Espressif ESP32-C6-DevKitC-1-N8 | ⚠️ C6, NimBLE-Arduino docs silent | ⚠️ 2 + low-power UART | ✅ 5V pin | ✅ 8 MB | ✅ 85 °C (module) | ✅ native + USB-UART | ⚠️ no PSRAM, more free RAM | ⚠️ 52 × 25 | ✅ | ✅ | ⚠️ Low-power UART and NimBLE to prove |
+| Waveshare ESP32-C6-Zero (FH8) | ⚠️ as above | ⚠️ as above | ⚠️ 5V pad | ✅ 8 MB | ❓ | ✅ native | ⚠️ as above | ✅ 23.5 × 18 | ✅ | ✅ | ⚠️ As C6-DevKitC |
+| Waveshare ESP32-C6-Zero-B (SKU 34981, 34919 with pins) | ⚠️ as above | ⚠️ as above | ✅ 5–36 V buck | ✅ 8 MB | ❓ | ✅ native | ⚠️ as above | ✅ 25 × 18 | ✅ | ✅ | ⚠️ As C6-DevKitC; UBEC stays for the MAX490 |
+
+Sources: S258, S259, S260; current board S40, S250, S255, S257. The LOLIN S3 Mini could not be checked (page not reachable).
+
+**Recommendation (not a selection):** Waveshare ESP32-S3-Zero. It is the only board that meets every requirement, reaches the preferred 85 °C and fits the housing without lengthening it. Second choice: Espressif ESP32-S3-DevKitC-1-N16R8, if flash, RAM and a separate USB-UART matter more than temperature and size. The C6 boards follow only if the S3 fails the bench test.
+
+- **Housing:** every board needs a new ESP32 holder; DevKitC-size boards are about 15 mm longer than today's. The housing stays unchanged until a board passes the bench test.
+- **Zero boards:** with USB plugged in while the UBEC feeds the 5V pad, both sources drive one line. Either never plug in USB while 12 V is on, or add a Schottky diode in the UBEC feed (circuit decision for the owner).
+
+---
+
+<a id="bench-test"></a>
+
+## 6. 🧪 Bench test before any housing work
+
+Test image on the chosen dev board, flashed over USB (the current firmware cannot update an S3 or C6 over the air). Keep the radio and aircraft equipment disconnected.
+
+- [ ] **Image:** NimBLE-Arduino 2.5.2 with `CONFIG_BT_NIMBLE_EXT_ADV` and 2 advertising sets; set 0 NAV on the public address, set 1 RADIO on the bonded static random address; both connectable, legacy advertising packets, advertising at the same time.
+- [ ] **Two links:** Pixel 4a, stock OpenSoar devices A and B: both connect within 30 s in both orders, 10 rounds each, without HCI 0x3E runs.
+- [ ] **Reconnect:** each link reconnects by itself while the other keeps streaming; traffic stays separate; the RADIO bond survives a phone reboot.
+- [ ] **RAM:** lowest free internal heap and largest block with both links streaming and in the Wi-Fi start window; compare with the current ESP32 ([RAM in Bluetooth mode](../project/roadmap.md#ble-ram)).
+- [ ] **Serial:** all three UARTs at once at the installed baud rates; on a C6, the low-power UART during flash writes and radio activity.
+- [ ] **Pins:** Becker TX idles high with the ESP32 in reset; the analog pin reads with Wi-Fi on.
+- [ ] **Current:** whole-bridge input current at 12 V at 80 and 160 MHz ([energy check](../project/roadmap.md#ble-energy)).
+
+---
+
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

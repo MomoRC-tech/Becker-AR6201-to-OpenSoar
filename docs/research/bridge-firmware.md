@@ -11,7 +11,7 @@ References for the selected ESP32 serial bridge and possible Bluetooth operation
 
 <a href="#firmware-requirements"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-1-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-1.svg" alt="1 · Requirements for any firmware" height="30"></picture></a> <a href="#candidates"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-2-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-2.svg" alt="2 · Candidates" height="30"></picture></a> <a href="#alternatives"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-3-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-3.svg" alt="3 · Alternatives" height="30"></picture></a> <a href="#softrf"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-4-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-4.svg" alt="4 · SoftRF Bluetooth" height="30"></picture></a> <!-- page-menu -->
 
-Related: 📻 [Becker driver](becker-driver.md) · 📚 [Sources](sources.md) · [ESP32 board and Bluetooth options (2026-12-05)](reviews/2026-12-05-esp32-bluetooth-options.md)
+Related: 📻 [Becker driver](becker-driver.md) · 🔵 [Bluetooth board](bluetooth-board.md) · 📚 [Sources](sources.md)
 
 ---
 
@@ -76,22 +76,16 @@ Starting one stack at a time avoids simultaneous runtime heap use. A single imag
 
 Stock OpenSoar opens one serial stream per Bluetooth device, gives each entry one driver, and clears a second entry with the same Bluetooth address (S248). Zander, FLARM and supply voltage fit on one Zander / SDI entry (S217). The Becker radio needs the AR62xx driver on its own entry, so the bridge must appear as **two BLE devices with different addresses**.
 
-| Option | Hardware | Assessment |
-| --- | --- | --- |
-| **A. Two BLE identities on the current ESP32:** NAV on the public address, RADIO on a random static address | None | Stage S failed: second link depends on phone address rotation (S257); bonding solved single-link reboot recovery (S251) |
-| B. Classic Bluetooth for the radio, BLE for navigation | None | Candidate for a minimal Bluedroid dual-mode test; Classic alone overflowed static RAM on 0.5.8 (S166). RAM trim is proposed in the roadmap |
-| C. Navigation data over BLE, Becker over Wi-Fi | None | Works, but Wi-Fi stays on |
-| D. ESP32-S3 or C6 with several advertising sets | New board | BLE 5 dual-identity candidates (S258); C6 LP UART and pinned NimBLE compatibility need testing |
-| E. Separate BLE module with its own public address for the radio | Extra part | Removes the random-address risk. Owner hardware decision; housing space |
+The original ESP32 cannot hold both links to one phone (S257). The options and the board choice are on the [Bluetooth board](bluetooth-board.md) page.
 
-Historical proof-of-concept behaviour for option A (stage S failed):
+Link design, independent of the board:
 
 | Item | Handling |
 | --- | --- |
 | Service | Nordic UART: receive characteristic with write and write-without-response, transmit characteristic with notify (S248) |
 | NAV | Zander, FLARM and LK8EX1 merged as complete sentences, split into notifications; OpenSoar reassembles lines. Phone writes dropped |
 | RADIO | Becker frames only, both ways. Only whole frames with a valid CRC reach the radio; the RADIO connection is the one radio owner |
-| Advertising | One identity at a time (ESP32 BLE 4.2): only the missing one while the other is connected |
+| Advertising | Bluetooth 5 board: one advertising set per identity, legacy advertising packets. The original ESP32 could only alternate one set (S257) |
 | Readback | OpenSoar does not display frequencies received from the radio; check the radio direction byte-exactly at the bridge with the [paired-channel vectors](becker-driver.md#protocol-details) |
 
 The proof-of-concept plan with stages and gates is tracked in [issue #6](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6). **Stage 0 fit:** the bridge with NimBLE-Arduino 2.5.2 and the two-identity code linked builds at 72 % of the OTA slot (gate 85 %), with 10 kB more static RAM and IRAM at 91.5 % (S250). The known AR62xx send faults ([Becker driver](becker-driver.md#opensoar-driver)) apply on any link.
