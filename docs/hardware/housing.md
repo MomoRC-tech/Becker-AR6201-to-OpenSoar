@@ -212,6 +212,7 @@ Sizes from owner measurements, seller listings or datasheets; see the source col
 | Part | Qty | Size (mm) | Source | Notes |
 | --- | :-: | --- | --- | --- |
 | ESP32 board (AZ-Delivery, DevKitC V4 layout) | 1 | 48.5 × 28.5 base PCB, excluding antenna | S40 | Antenna end free; Micro-USB at the other end |
+| ESP32-C6 board (Waveshare ESP32-C6-DEV-KIT-N8), version 2 | 1 | 55 × 25.4 × 1.6 PCB; 4 holes Ø2.0, centres 1.77 from each edge (51.46 × 21.81 apart) | S264 | Waveshare drawing and STEP; check on the delivered board. PCB antenna at one end |
 | RS-232 module (Hailege H-1-0290) | 2 | 9.2 × 15.6 | S38 | Edge pads, soldered wires |
 | RS-422 board (MAX490) | 1 | 50 × 27 | S34 | Screw terminals A/B/Y/Z on one edge, header on the other |
 | UBEC (Hobbywing 3A) | 1 | PCB and cover dimensions in the [measured model notes](../../cad/reference/ubec-hobbywing-3a/README.md) | Owner measurements | Allow extra space for the jumper and leads. |
