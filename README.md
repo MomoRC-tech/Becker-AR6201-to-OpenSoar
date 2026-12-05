@@ -8,6 +8,15 @@
 
 A small ESP32 box in the glider collects data from the cockpit instruments and sends it over Wi-Fi to OpenSoar on a phone or tablet. No cables run to the phone.
 
+<a id="versions"></a>
+
+> [!IMPORTANT]
+> **Version 1: ESP32 Wi-Fi bridge (firmware 0.5.30, housing v19)** is finished and frozen with its own documentation and software. Use these links to build or run it:
+>
+> 📘 [Version 1 documentation](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/README.md) · 📖 [User manual](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/manual/user-manual.md) · 🔧 [Build guide](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/hardware/build-guide.md) · 📦 [Firmware image, build environment and release notes](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final)
+>
+> This page and `main` describe **version 2** in development: an ESP32-C6 board with Bluetooth.
+
 <p align="center">
 <a href="docs/manual/user-manual.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-use-dark.svg"><img src="docs/images/nav/card-use.svg" alt="Use the bridge: connect, pages, behaviour" width="32%"></picture></a>
 <a href="docs/hardware/build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-build-dark.svg"><img src="docs/images/nav/card-build.svg" alt="Build one: parts to bench check" width="32%"></picture></a>
@@ -39,7 +48,7 @@ Check and set it up from the phone's browser: live status per device, settings, 
 ## 2. 🚦 Status
 
 > [!NOTE]
-> **Status:** bench hardware bring-up is complete. Firmware 0.5.29 passed the hotspot phone reconnect, Becker loop and one-hour forwarding checks. The original ESP32 design (firmware 0.5.30, housing v19) is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final); the second iteration with an ESP32-C6 board and Bluetooth runs on `main`. [Remaining bench checks](docs/project/roadmap.md#firmware-plan)
+> **Status:** bench hardware bring-up is complete. Firmware 0.5.29 passed the hotspot phone reconnect, Becker loop and one-hour forwarding checks. Version 1 is frozen ([links](#versions)); version 2 with an ESP32-C6 board and Bluetooth runs on `main`. [Remaining bench checks](docs/project/roadmap.md#firmware-plan)
 
 ---
 
