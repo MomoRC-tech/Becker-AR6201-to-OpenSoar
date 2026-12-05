@@ -7,9 +7,9 @@
 The single work queue: which work package comes next and what finishes it.
 
 > [!NOTE]
-> **Status:** WP3 bench hardware is complete (S175). **Current focus:** finish WP6 step 5 with the mobile-internet check on the hotspot. The 0.5.29 hotspot phone reconnect, Becker loop and one-hour forwarding checks passed (S233–S236); on 0.5.30 stalled clients are closed (S254) and the bench PC recovers in network mode (S255). The original ESP32 design is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final); the second iteration (ESP32-C6, [Bluetooth mode](#bluetooth-decision)) runs on `main`.
+> **Status:** WP3 bench hardware is complete (S175). **Current focus:** the [version 2 migration](#v2-migration) to the ESP32-C6 dev board, software track first; WP6 step 5 (mobile-internet check on the hotspot) finishes on the original bridge. The 0.5.29 hotspot phone reconnect, Becker loop and one-hour forwarding checks passed (S233–S236); on 0.5.30 stalled clients are closed (S254) and the bench PC recovers in network mode (S255). The original ESP32 design is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final); the second iteration (ESP32-C6, [Bluetooth mode](#bluetooth-decision)) runs on `main`.
 
-<a href="#work-packages"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-1-dark.svg"><img src="../images/nav/menu-project-roadmap-1.svg" alt="1 · Work packages" height="30"></picture></a> <a href="#firmware-plan"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-2-dark.svg"><img src="../images/nav/menu-project-roadmap-2.svg" alt="2 · Bridge firmware plan" height="30"></picture></a> <a href="#milestones"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-3-dark.svg"><img src="../images/nav/menu-project-roadmap-3.svg" alt="3 · Milestones" height="30"></picture></a> <a href="#test-coverage"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-4-dark.svg"><img src="../images/nav/menu-project-roadmap-4.svg" alt="4 · Test coverage for the software phase" height="30"></picture></a> <!-- page-menu -->
+<a href="#work-packages"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-1-dark.svg"><img src="../images/nav/menu-project-roadmap-1.svg" alt="1 · Work packages" height="30"></picture></a> <a href="#firmware-plan"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-2-dark.svg"><img src="../images/nav/menu-project-roadmap-2.svg" alt="2 · Bridge firmware plan" height="30"></picture></a> <a href="#milestones"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-3-dark.svg"><img src="../images/nav/menu-project-roadmap-3.svg" alt="3 · Milestones" height="30"></picture></a> <a href="#v2-migration"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-4-dark.svg"><img src="../images/nav/menu-project-roadmap-4.svg" alt="4 · Version 2 migration (ESP32-C6)" height="30"></picture></a> <a href="#test-coverage"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-5-dark.svg"><img src="../images/nav/menu-project-roadmap-5.svg" alt="5 · Test coverage for the software phase" height="30"></picture></a> <!-- page-menu -->
 
 Related: ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requirements.md)
 
@@ -21,7 +21,8 @@ Related: ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requir
 
 | Package | Status | Next step | Done when |
 | --- | --- | --- | --- |
-| **WP6 Bridge firmware** | 🟡 **Current focus** | Check mobile internet on the hotspot. See [step 5](#firmware-plan) | Automatic recovery and simultaneous wired forwarding are verified in the required modes |
+| **WP10 Version 2 board** | 🟡 **Current focus** | Stage S on the C6 dev board. See [migration](#v2-migration) step V2 | [V10](#v2-migration) release published |
+| WP6 Bridge firmware | 🟡 Open | Check mobile internet on the hotspot. See [step 5](#firmware-plan) | Automatic recovery and simultaneous wired forwarding are verified in the required modes |
 | WP1 Installed equipment | 🟡 Photos and equipment report reviewed ([review](../research/reviews/2026-11-09-installation-claims.md)) | Get the [installed-equipment facts](open-items.md#installed-equipment) from Tom | Inventory, connector map and navigation baseline complete |
 | WP0 Documentation | ✅ Done — [user manual](../manual/user-manual.md), [build guide](../hardware/build-guide.md) and [documentation index](../README.md) with generated navigation graphics (`tools/nav_graphics.py`) | — | — |
 | WP3 Hardware | ✅ Done — replacement roof-grille hood CAD and slice checked (S205), [physical comparison pending](open-items.md#housing). Original [housing](../hardware/housing.md) accepted for the bench prototype (S93, S156); bench bridge built and all [bench checks](../hardware/wiring.md#bring-up) 1–13 passed or closed by the owner (S141–S161, S175) | — | Wiring design complete, bench bridge built and all bench checks passed |
@@ -200,7 +201,7 @@ Planning only: implement after the owner releases the step.
 | M1 | Installed equipment and interfaces are understood | ⬜ Open |
 | M2 | Hardware design and driver plan are selected | 🟡 Housing and wiring validated on the bench (WP3). Fuse and F1 holder are [open](open-items.md#bench-hardware) |
 | M3 | Bench ESP32 updatable over Wi-Fi: OTA loader flashed over USB, joins the configured network or opens its hotspot, and accepts an OTA upload in both modes ([ADR-05](../design/architecture.md#adr-05), [bring-up](../hardware/wiring.md#bring-up) step 3) | ✅ Done (S97–S99); hotspot OTA accepted on the fallback test and a phone join, without an upload over the hotspot |
-| M4 | Software verified | ⬜ Open. Acceptance of the three-port Wi-Fi bridge in WP6 step 5 triggers the [Bluetooth decision](#bluetooth-decision). |
+| M4 | Software verified | ⬜ Open. Closes with the Wi-Fi bridge accepted in WP6 step 5. |
 
 <a id="bluetooth-decision"></a>
 
@@ -216,7 +217,7 @@ Planning only: implement after the owner releases the step.
 > - **Self-healing per mode.** Checks that need Wi-Fi run only in Wi-Fi mode. Bluetooth mode gets its own heartbeat and a bounded restart. If Bluetooth fails to start, or several starts fail in a row, the bridge stays in Wi-Fi mode until the next power-on and logs it.
 > - **Two Bluetooth identities in Bluetooth mode.** **NAV**, a public address, carries Zander, FLARM and LK8EX1 voltage. **RADIO**, a bonded random static address, carries Becker AR62xx ([link design](../research/bridge-firmware.md#ble-all-data), S248). Needs a Bluetooth 5 board with two advertising sets ([Bluetooth board](../research/bluetooth-board.md), S257). RADIO accepts writes only over the encrypted link of the bonded phone. Without bonding, a random address does not reconnect after a phone reboot (S251).
 
-**Order:** finish WP6 step 5 on `main` first. Then run the two cheap risk checks E0 and S before any firmware integration. Stage S failed on the original ESP32 (S257); stages R to 4 wait for stage S on the Waveshare ESP32-C6 dev board ([Bluetooth board](../research/bluetooth-board.md)). Bluetooth work runs on `main`; the bridge firmware keeps building for the original ESP32 until the C6 is adopted. To go back, restore from the release `esp32-original-final`. The [stage details](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6) are in issue #6. M4 can close with Wi-Fi only.
+**Order:** the two cheap risk checks E0 and S come before any firmware integration. Stage S failed on the original ESP32 (S257); the stages continue on the Waveshare ESP32-C6 dev board in the order of the [version 2 migration](#v2-migration). The [stage details](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/6) are in issue #6. M4 can close with Wi-Fi only.
 
 | Stage | Work | Exit check |
 | --- | --- | --- |
@@ -225,11 +226,11 @@ Planning only: implement after the owner releases the step.
 | ✅ **E0. Energy spot check** | Bridge input current on the lab supply: 0.5.30 in the hotspot with the phone connected, against the stage 1a test image connected over Bluetooth (S256) | About 79 mA in the hotspot, about 40 mA over Bluetooth at 12 V: about 0.47 W (49 %) less. The owner selected the integration |
 | ❌ **S. Two identities** | Test image with OTA window: NAV and RADIO with synthetic data on one controller. Advertise both in turn while neither is connected, then only the missing one | Failed on the original ESP32 (S257): with one link up, the second identity connects only after the phone changes its own address (every 8–15 min). Next: stage S on the Waveshare ESP32-C6 dev board ([Bluetooth board](../research/bluetooth-board.md#bench-test)) |
 | ⬜ **R. RAM baseline** | See [RAM in Bluetooth mode](#ble-ram) | Numeric limits per mode recorded |
-| ⬜ **M. Mode framework** | Update the branch from `main`, then in separate increments, each with its own check: (1) mode setting and switch; (2) start window per the design above; (3) Wi-Fi off and Bluetooth on, releasing the unused radio's memory; (4) self-healing per mode; (5) settings, status and log pages, with the four page screenshots. Bluetooth still sends test data | Switching both ways without flashing. OTA in the window, also with an upload started near the deadline and one interrupted. A software restart goes straight to Bluetooth. Wi-Fi mode passes its regression checks unchanged. Within the RAM limits |
+| ⬜ **M. Mode framework** | In separate increments on `main`, each with its own check: (1) mode setting and switch; (2) start window per the design above; (3) Wi-Fi off and Bluetooth on, releasing the unused radio's memory; (4) self-healing per mode; (5) settings, status and log pages, with the four page screenshots. Bluetooth still sends test data | Switching both ways without flashing. OTA in the window, also with an upload started near the deadline and one interrupted. A software restart goes straight to Bluetooth. Wi-Fi mode passes its regression checks unchanged. Within the RAM limits |
 | ⬜ **1b. Real data** | NAV and RADIO with real data. OpenSoar shows GPS, traffic, a changing Zander value and supply voltage. NAV rejects writes | Reconnect by itself after phone reboot, bridge power-on, software restart, app restart, Bluetooth off/on and range loss. Times measured from restored availability (target 30 s) and, separately, the data gap from power-on. Bonding: first pairing, re-pairing, bond loss on either side, phone replacement. The phone does not stay on the start window hotspot |
 | ⬜ **2. Wired bench** | Both serial sources and the Becker DE-9 loop for one hour, at MTU 23 and the negotiated MTU (two 19,200-baud feeds need about 190 notifications per second at 20 bytes). Sequence gaps, back-pressure, a slow subscriber, RADIO disconnect mid-frame. Radio safety: no corrupt, incomplete, misrouted or stale frame reaches the radio UART | As stage 1b, under load, within the RAM limits. The radio check on the loop is byte-exact; tuning the real radio is a separate acceptance, after the OpenSoar AR62xx fix (S253) |
 | ⬜ **3. Energy check** | Short [energy check](#ble-energy) with real data | Bluetooth value and the saving against Wi-Fi on the power page |
-| ⬜ **4. Adoption** | User manual for both modes, including OpenSoar setup and pairing. The owner approves Bluetooth mode as an addition to the transparent TCP path of [ADR-01](../design/architecture.md#adr-01) | Owner decides whether the mode goes to `main` |
+| ⬜ **4. Adoption** | User manual for both modes, including OpenSoar setup and pairing. The owner approves Bluetooth mode as an addition to the transparent TCP path of [ADR-01](../design/architecture.md#adr-01) | Owner approves the release |
 
 <a id="ble-ram"></a>
 
@@ -255,9 +256,46 @@ Planning only: implement after the owner releases the step.
 
 ---
 
+<a id="v2-migration"></a>
+
+## 4. 🔁 Version 2 migration (ESP32-C6)
+
+> [!TIP]
+> **Selected:** the Waveshare ESP32-C6-DEV-KIT-N8 replaces the original ESP32 ([Bluetooth board](../research/bluetooth-board.md#candidates)). It goes into the printed housing on a glued-in mounting adapter; clipping off the old ESP32 holders is the second choice. Version 1 stays restorable from [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final).
+
+Two tracks. The software track starts now on a bare C6 board over USB, with radio and aircraft equipment disconnected. The mechanical track waits for the test bench box design (Codex and owner). The gates V2 and V3 decide whether the C6 stays the board; on a failure the owner chooses the fallback ([S3 boards](../research/bluetooth-board.md#candidates) or a UART expander).
+
+```mermaid
+flowchart LR
+    V1[✅ V1 Board package] --> V2[V2 Two identities] --> V3[V3 Third serial port]
+    V3 --> V4[V4 Pin plan] --> V5[V5 Wi-Fi bridge on the C6] --> V6[V6 RAM baseline]
+    TB[Test bench box finished] --> V7[V7 Mounting adapter]
+    V6 --> V7
+    V7 --> V8[V8 Rebuild the bridge]
+    V8 --> V9[V9 Bluetooth stages M to 3] --> V10[V10 Adoption]
+```
+
+| # | Step | Needs | Done when |
+| :-: | --- | --- | --- |
+| 0 | **Version 1 back on the bridge.** Upload 0.5.30 over the air to the assembled bridge, which still runs the stage S test image. WP6 step 5 finishes on this bridge, independent of the migration | Assembled bridge, PC | The status page shows 0.5.30 |
+| V1 | ✅ **Board package.** Arduino-ESP32 3.3.13, stay on 3.x (S261). Supports the C6 (RISC-V compiler from the same package) | PC | Done for the original ESP32. The first C6 build adds its compiler version and FQBN to the [build environment](../../firmware/bridge/README.md#build) |
+| V2 | **Gate: two identities on the C6** (stage S of [Bluetooth mode](#bluetooth-decision)). Adapt `firmware/ble_two_id_test` to two advertising sets running at the same time (it alternates one advertiser, as the original ESP32 needs), build for the C6, flash over USB. NimBLE-Arduino 2.5.2 does not list the C6 for extended advertising: check this first | C6 dev board, Pixel 4a, stock OpenSoar | The connection and bonding items of the [bench test](../research/bluetooth-board.md#bench-test) pass |
+| V3 | **Gate: third serial port.** The low-power UART sits on fixed GPIO4/5, which are strapping and JTAG pins (S260): the owner decides whether to use them and which device goes there. Test sketch with all three UARTs at the installed baud rates: two navigation inputs at once ([Uno fixture](../../firmware/uno_bench/README.md) plus a raw feed) and the Becker loop both ways, with flash writes and Bluetooth activity running | C6 dev board, Uno fixture, USB–RS-232 adapter, PC | Byte counts exact on all three ports for 10 min; the Becker transmit line stays idle through reset and start-up; result in sources.md |
+| V4 | **Pin plan.** Map the three serial ports, the Becker transmit enable if any, and the supply voltage divider to C6 pins: the low-power UART pins from V3, otherwise off strapping, USB and flash pins (C6 datasheet). Divider on an ADC1 pin with a checked attenuation range; a changed divider circuit is a separate owner decision ([voltage sense](../hardware/power.md#voltage-sense)). Owner decides the plan; record it in [modules](../hardware/modules.md#esp32-pinout) and [signal wiring](../hardware/wiring.md#overview) | Board drawing, datasheet | Owner approved the pin table |
+| V5 | **Wi-Fi bridge on the C6.** Port the bridge firmware so one source builds for both boards: board option in `tools/build_bridge.py`, pins per board in `config.h`, the low-power UART, ADC and temperature sensor, a partition layout for 8 MB flash with two OTA slots, 160 MHz, a board suffix in the version. Keep a USB recovery image. Flash over USB once, then OTA. Bluetooth stays off. The original ESP32 build keeps building | C6 dev board on a breadboard with the divider, Uno fixture, PC, phone | WP6 regression on the C6: loop and feed tests byte-exact, OTA in both Wi-Fi modes, settings survive restart and OTA, voltage at the [step 3d](#firmware-plan) meter points after calibration, new page screenshots. The ESP32 build still passes |
+| V6 | **RAM baseline on the C6** (stage R, [RAM in Bluetooth mode](#ble-ram)) with a test image that runs Bluetooth with both links streaming and the Wi-Fi start window; input current at 80 and 160 MHz ([bench test](../research/bluetooth-board.md#bench-test)) | As V5, phone | Numeric limits per mode recorded for the C6; current values recorded. Last gate before any housing change |
+| V7 | **Mounting adapter.** Starts after the test bench box design and V6. Glued-in adapter that holds the C6 board by its mounting holes (measure them on the board), keeps USB-C reachable and the antenna end clear. Replaces what the old ESP32 USB socket and shield carry today: the support of the removable USB clamp with both RS-232 boards. Clipping off old holders only with the owner's approval. Waveshare 3D model as a board reference in the Fusion design (check its licence before committing it). Follow the [housing rules](../hardware/housing.md#rules) and the Fusion skill | Fusion, printer | Fit print checked on the printed base: board, clamp, hood clearance over the header wires, USB cable plugs in. Owner accepts the adapter; [housing](../hardware/housing.md) updated |
+| V8 | **Rebuild the bridge on the C6.** Owner decides: rebuild the assembled bridge or build a second unit. Rewire to the V4 pin plan, then the [bench checks](../hardware/wiring.md#bring-up) for the changed parts | Adapter, wired modules, bench supply | Bench checks passed on the C6 bridge; WP6 regression repeated in the housing; heat check logged |
+| V9 | **Bluetooth stages M, 1b, 2 and 3** of [Bluetooth mode](#bluetooth-decision) on the C6 bridge | C6 bridge, phone, bench PC | Exit checks of those stages |
+| V10 | **Adoption** (stage 4). Owner adopts the C6 as version 2. Update user manual, build guide, modules, wiring, power and housing; README; release with image and [toolchain record](../../firmware/bridge/README.md#build). Owner decides whether the original ESP32 build is kept | — | Release published; docs show version 2 |
+
+Owner decisions on the way, each asked separately with a recommendation: device on the low-power UART (V3), pin plan (V4), rebuild or second unit (V8), fallback if a gate fails, original ESP32 build after adoption (V10).
+
+---
+
 <a id="test-coverage"></a>
 
-## 4. ✅ Test coverage for the software phase
+## 5. ✅ Test coverage for the software phase
 
 | Layer | Tests |
 | --- | --- |
