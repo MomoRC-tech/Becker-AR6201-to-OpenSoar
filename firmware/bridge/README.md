@@ -273,12 +273,13 @@ Bench check: `python tools/records_test.py <bridge address>` also checks the sav
 
 Same toolchain and partition scheme as the [OTA loader](../ota-loader/README.md#build): Arduino-ESP32 3.3.x, board **ESP32 Dev Module**, Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**, CPU Frequency **160MHz (WiFi/BT)** (fewer heap dips than 80 MHz, S199; 240 MHz runs too hot, S187).
 
-Tested build environment (0.5.30). Record the new versions here when the toolchain is upgraded; the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final) keeps this set with its image (`TOOLCHAIN.md`).
+Build environment. Record the new versions here when the toolchain is upgraded. The 0.5.30 bench tests ran on board package 3.3.12 (ESP-IDF v5.5.5, gcc 14.2.0); the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final) keeps that set with its image (`TOOLCHAIN.md`).
 
 | Requirement | Version or setting |
 | --- | --- |
 | Arduino CLI | 1.6.0 |
-| Board package `esp32:esp32` | 3.3.12, with ESP-IDF v5.5.5 and xtensa-esp-elf-gcc 14.2.0 |
+| Board package `esp32:esp32` | 3.3.13, with ESP-IDF release/v5.5 (`a45de8c`, after v5.5.6) and xtensa-esp-elf-gcc 14.4.0. Stay on 3.x: 4.x fails the bridge's Wi-Fi buffer limit at start (S261) |
+| Board manager URL | `https://espressif.github.io/arduino-esp32/package_esp32_index.json`; without it arduino-cli does not offer new versions |
 | esptool, OTA upload | esptool 5.3.1 and `espota.py` from the board package |
 | FQBN | `esp32:esp32:esp32:PartitionScheme=min_spiffs,CPUFreq=160` |
 | Libraries | Only those bundled with the board package |
