@@ -65,6 +65,7 @@ Fit and assembly of the bench build passed (S156).
 | :-: | --- | --- | --- |
 | 1 | Internal harness retention | Check the [floor retainers](../hardware/housing.md#floor-guide), the [ferrite cradle](../hardware/housing.md#ferrite-cradle) and support at the DE-9 breakout, signal runs and board branches against [R11](../design/requirements.md#requirements): movement, chafing and continuity after representative vibration, and cradle retention at the expected loaded temperature | Physical vibration and heat checks |
 | 2 | Ground path rating | Rate the full ground path through the [GND-J splice](../hardware/housing.md#internal-routing) for the documented fault currents | Owner check against the [power page](../hardware/power.md) |
+| 3 | [ESP32-C6 adapter](../../cad/housing/c6-adapter/README.md) fit | On the delivered board: hole positions, J1 side, header tail length. Fit print: sled on the cut pad, deck bridge, three M2 screws, clamp with USB-C pocket, hood over the header wires | Roadmap V7 fit print; owner accepts |
 
 ---
 
