@@ -39,7 +39,7 @@ Check and set it up from the phone's browser: live status per device, settings, 
 ## 2. 🚦 Status
 
 > [!NOTE]
-> **Status:** bench hardware bring-up is complete. Firmware 0.5.29 passed the hotspot phone reconnect, Becker loop and one-hour forwarding checks. [Remaining bench checks](docs/project/roadmap.md#firmware-plan)
+> **Status:** bench hardware bring-up is complete. Firmware 0.5.29 passed the hotspot phone reconnect, Becker loop and one-hour forwarding checks. The original ESP32 design (firmware 0.5.30, housing v19) is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final); the second iteration with an ESP32-C6 board and Bluetooth runs on `main`. [Remaining bench checks](docs/project/roadmap.md#firmware-plan)
 
 ---
 
