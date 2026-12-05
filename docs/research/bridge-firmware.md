@@ -11,7 +11,7 @@ References for the selected ESP32 serial bridge and possible Bluetooth operation
 
 <a href="#firmware-requirements"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-1-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-1.svg" alt="1 · Requirements for any firmware" height="30"></picture></a> <a href="#candidates"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-2-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-2.svg" alt="2 · Candidates" height="30"></picture></a> <a href="#alternatives"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-3-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-3.svg" alt="3 · Alternatives" height="30"></picture></a> <a href="#softrf"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bridge-firmware-4-dark.svg"><img src="../images/nav/menu-research-bridge-firmware-4.svg" alt="4 · SoftRF Bluetooth" height="30"></picture></a> <!-- page-menu -->
 
-Related: 📻 [Becker driver](becker-driver.md) · 📚 [Sources](sources.md)
+Related: 📻 [Becker driver](becker-driver.md) · 📚 [Sources](sources.md) · [ESP32 board and Bluetooth options (2026-12-05)](reviews/2026-12-05-esp32-bluetooth-options.md)
 
 ---
 
@@ -78,13 +78,13 @@ Stock OpenSoar opens one serial stream per Bluetooth device, gives each entry on
 
 | Option | Hardware | Assessment |
 | --- | --- | --- |
-| **A. Two BLE identities on the current ESP32:** NAV on the public address, RADIO on a random static address | None | Candidate. Main risk: Android reconnecting to a random address after a phone reboot; bonding RADIO may fix it |
-| B. Classic Bluetooth for the radio, BLE for navigation | None | Unlikely: needs Bluedroid dual mode; Classic alone overflowed static RAM on 0.5.8 (S166) |
+| **A. Two BLE identities on the current ESP32:** NAV on the public address, RADIO on a random static address | None | Stage S failed: second link depends on phone address rotation (S257); bonding solved single-link reboot recovery (S251) |
+| B. Classic Bluetooth for the radio, BLE for navigation | None | Candidate for a minimal Bluedroid dual-mode test; Classic alone overflowed static RAM on 0.5.8 (S166). RAM trim is proposed in the roadmap |
 | C. Navigation data over BLE, Becker over Wi-Fi | None | Works, but Wi-Fi stays on |
-| D. ESP32-S3 with several advertising sets | New board | Fixes advertising scheduling only; extra identities are still random addresses |
+| D. ESP32-S3 or C6 with several advertising sets | New board | BLE 5 dual-identity candidates (S258); C6 LP UART and pinned NimBLE compatibility need testing |
 | E. Separate BLE module with its own public address for the radio | Extra part | Removes the random-address risk. Owner hardware decision; housing space |
 
-Bridge behaviour for option A:
+Historical proof-of-concept behaviour for option A (stage S failed):
 
 | Item | Handling |
 | --- | --- |
