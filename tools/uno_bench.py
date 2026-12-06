@@ -1,4 +1,4 @@
-"""Feed the Uno bench fixture, request a timed bridge power cut, or hold the bridge BOOT pin low."""
+"""Feed the Uno bench fixture and request a timed bridge power cut."""
 
 import argparse
 from pathlib import Path
@@ -97,9 +97,6 @@ def main(argv=None) -> int:
     parser.add_argument("port", help="Uno USB serial port, for example COM4")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--cycle", action="store_true", help="request one five-second cut")
-    mode.add_argument("--boot-low", action="store_true",
-                      help="pull the bridge BOOT pin low for 15 s, then exit (run esptool next)")
-    mode.add_argument("--boot-release", action="store_true", help="release the bridge BOOT pin now")
     mode.add_argument("--replay", type=Path, help="repeat the bytes of a short file each second")
     parser.add_argument("--cycle-after", type=int, metavar="SECONDS",
                         help="request one cut after this many seconds of replay")
@@ -115,11 +112,6 @@ def main(argv=None) -> int:
                 parser.error(f"replay file must contain 1–{MAX_REPLAY} bytes")
 
         with UnoBench(args.port) as uno:
-            if args.boot_low or args.boot_release:
-                uno._request(b"BOOTL" if args.boot_low else b"BOOTR",
-                             b"BOOT LOW" if args.boot_low else b"BOOT RELEASED")
-                print("Uno: bridge BOOT pin " + ("low for 15 s" if args.boot_low else "released"), flush=True)
-                return 0
             started = next_replay = time.monotonic()
             cycle_at = started if args.cycle else (
                 started + args.cycle_after if args.cycle_after is not None else None)
