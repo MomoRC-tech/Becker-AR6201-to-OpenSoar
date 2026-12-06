@@ -27,11 +27,11 @@ Glued-in sled that holds the Waveshare ESP32-C6-DEV-KIT-N8 by its mounting holes
 
 ### Install
 
-1. Cut the old antenna-end frame of the base flush with its 2.6 mm pad. New base prints from [housing-body-v1](../housing-body-v1/README.md) already have it cut.
+1. Cut the old antenna-end frame of the base flush with its 2.6 mm pad. New base prints from [housing body v2](../housing-body-v2/README.md) already have it cut.
 2. Screw the C6 board onto the sled with three M2 × 6 screws (button head Ø3.5 preferred) into the pilot holes.
 3. Seat the sled: prongs around the USB ledge, PCB end against the end stops, deck on the pad. Check the fit dry.
 4. Glue the sled to the floor and the pad.
-5. Fit the reprinted [RS-232 clamp](../housing-body-v1/rs232-clamp.3mf) with its USB-C pocket, using the existing M2.5 screw. The USB-C socket is not reachable with the clamp fitted.
+5. Fit the reprinted [RS-232 clamp](../housing-body-v2/rs232-clamp.3mf) with its USB-C pocket, using the existing M2.5 screw. The USB-C socket is not reachable with the clamp fitted.
 
 Check before gluing: hole positions and the J1 side on the delivered board, header tail length, and hood clearance ([open items](../../../docs/project/open-items.md#housing)).
 
