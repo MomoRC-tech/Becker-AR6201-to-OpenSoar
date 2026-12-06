@@ -1,13 +1,28 @@
+<a id="top"></a>
+
 <a href="../../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-home-dark.svg"><img src="../../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-use-dark.svg"><img src="../../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-build-on-dark.svg"><img src="../../../docs/images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-fw-dark.svg"><img src="../../../docs/images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-project-dark.svg"><img src="../../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# Connector panel
+# 📐 Connector panel
 
 Connector wall section with the DE-9 and the XT30, built on the fit-test results in [housing § 2.3](../../../docs/hardware/housing.md#fit-test). Built in Autodesk Fusion through MCP, 2026-11-12, from the earlier front-plate coupon; these exports are the repository copies.
+
+> [!NOTE]
+> **Status:** reference files; current work is tracked in the [roadmap](../../../docs/project/roadmap.md#work-packages).
+
+<a id="files"></a>
+
+## 1. 📁 Files
 
 | File | Use |
 | --- | --- |
 | `connector-panel.3mf` | Print-ready mesh (high refinement) |
 | `connector-panel.step` | Solid model for checking dimensions or re-slicing |
+
+---
+
+<a id="dimensions"></a>
+
+## 2. 📏 Dimensions
 
 - Units: millimetres; Z is the print direction. Print flat, front face down, as placed, without supports; about 6.2 cm³.
 - Panel 86 × 25 × 3.0 mm; Z = 0 is the outside face.
@@ -23,4 +38,4 @@ Connector wall section with the DE-9 and the XT30, built on the fit-test results
 
 ---
 
-<kbd>[🏠 Overview](../../../README.md)</kbd> <kbd>[📚 Documentation](../../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../../README.md)</kbd>

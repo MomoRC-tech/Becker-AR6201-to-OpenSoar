@@ -37,6 +37,8 @@ A small box behind the instrument panel reads the glider's instruments and sends
 
 ## 2. 🚀 Get started
 
+<p align="center"><a href="docs/hardware/build-guide.md"><img src="docs/images/becker-bridge-exploded.gif" width="420" alt="Exploded-view loop of the bridge housing: the hood lifts off, then the RS-232 boards, ESP32, UBEC converter and MAX490 board rise out of the base tray and settle back"></a></p>
+
 <p align="center">
 <a href="docs/hardware/build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-build-dark.svg"><img src="docs/images/nav/card-build.svg" alt="Build one: parts to bench check" width="32%"></picture></a>
 <a href="docs/manual/user-manual.md#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-setup-dark.svg"><img src="docs/images/nav/card-setup.svg" alt="Set it up: Wi-Fi and OpenSoar in 4 steps" width="32%"></picture></a>

@@ -17,9 +17,7 @@ Every page of the project, grouped by what you want to do.
 
 ## 1. 📖 Use
 
-| Page | What you find there |
-| --- | --- |
-| [📖 User manual](manual/user-manual.md) | Connect OpenSoar, how the bridge behaves, web pages, troubleshooting |
+<a href="manual/user-manual.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-manual-user-manual-dark.svg"><img src="images/nav/idx-manual-user-manual.svg" alt="User manual: Connect, behaviour, pages, fixes" width="32%"></picture></a> <!-- index-use -->
 
 ---
 
@@ -27,16 +25,7 @@ Every page of the project, grouped by what you want to do.
 
 ## 2. 🔧 Build
 
-| Page | What you find there |
-| --- | --- |
-| [🛠️ Build guide](hardware/build-guide.md) | The build order, step by step |
-| [🔌 Signal wiring](hardware/wiring.md) | Instrument plug, pinout and bench bring-up |
-| [⚡ Power and grounding](hardware/power.md) | Supply, ground loops and currents |
-| [🧾 Schematic](hardware/schematic.md) | All boards and connections on one KiCad sheet |
-| [🧱 Modules and parts](hardware/modules.md) | Module details, parts list |
-| [📦 Housing](hardware/housing.md) | Mechanical design |
-| [🪛 Wire installation](hardware/wire-installation.md) | Assembling the harness step by step |
-| [📐 CAD downloads and credits](../cad/reference/README.md) | Reference models, original sources and reuse terms |
+<a href="hardware/build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-build-guide-dark.svg"><img src="images/nav/idx-hardware-build-guide.svg" alt="Build guide: The build order, step by step" width="32%"></picture></a> <a href="hardware/modules.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-modules-dark.svg"><img src="images/nav/idx-hardware-modules.svg" alt="Modules and parts: Module details, parts list" width="32%"></picture></a> <a href="hardware/housing.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-housing-dark.svg"><img src="images/nav/idx-hardware-housing.svg" alt="Housing: Mechanical design, print values" width="32%"></picture></a> <a href="hardware/wiring.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-wiring-dark.svg"><img src="images/nav/idx-hardware-wiring.svg" alt="Signal wiring: Plug, pinout, bench bring-up" width="32%"></picture></a> <a href="hardware/wire-installation.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-wire-installation-dark.svg"><img src="images/nav/idx-hardware-wire-installation.svg" alt="Wire installation: Assembling the harness" width="32%"></picture></a> <a href="hardware/power.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-power-dark.svg"><img src="images/nav/idx-hardware-power.svg" alt="Power and grounding: Supply, ground loops, currents" width="32%"></picture></a> <a href="hardware/schematic.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-hardware-schematic-dark.svg"><img src="images/nav/idx-hardware-schematic.svg" alt="Schematic: All boards on one KiCad sheet" width="32%"></picture></a> <a href="../cad/reference/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-cad-reference-dark.svg"><img src="images/nav/idx-cad-reference.svg" alt="CAD downloads: Reference models and credits" width="32%"></picture></a> <!-- index-build -->
 
 ---
 
@@ -44,11 +33,7 @@ Every page of the project, grouped by what you want to do.
 
 ## 3. 💾 Firmware
 
-| Page | What you find there |
-| --- | --- |
-| [💻 Bridge firmware](../firmware/bridge/README.md) | Reference: settings, web pages and APIs, build, upload and bench tools |
-| [📶 OTA loader](../firmware/ota-loader/README.md) | Loader for the first USB flash, variants and build |
-| [📦 Ready-made loader image](../firmware/ota-loader/bin/README.md) | Hotspot-only image for the first flash |
+<a href="../firmware/bridge/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-firmware-bridge-dark.svg"><img src="images/nav/idx-firmware-bridge.svg" alt="Bridge firmware: Settings, APIs, build, upload" width="32%"></picture></a> <a href="../firmware/ota-loader/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-firmware-ota-loader-dark.svg"><img src="images/nav/idx-firmware-ota-loader.svg" alt="OTA loader: First USB flash, variants" width="32%"></picture></a> <a href="../firmware/ota-loader/bin/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-firmware-ota-loader-bin-dark.svg"><img src="images/nav/idx-firmware-ota-loader-bin.svg" alt="Loader image: Hotspot-only image to flash" width="32%"></picture></a> <a href="../firmware/uno_bench/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-firmware-uno_bench-dark.svg"><img src="images/nav/idx-firmware-uno_bench.svg" alt="Uno bench fixture: RS-232 test feeds, power cut" width="32%"></picture></a> <!-- index-fw -->
 
 ---
 
@@ -56,19 +41,7 @@ Every page of the project, grouped by what you want to do.
 
 ## 4. 🧭 Project
 
-| Page | What you find there |
-| --- | --- |
-| [🗺️ Roadmap](project/roadmap.md) | Work plan and current focus |
-| [❓ Open items](project/open-items.md) | Everything still missing |
-| [🏗️ Architecture](design/architecture.md) | How the bridge is built and why |
-| [🎯 Requirements](design/requirements.md) | Requirements, assumptions, risks |
-| [💶 Hardware cost](project/cost.md) | Cost breakdown for one bridge |
-| [🛩️ Existing installation](project/existing-installation.md) | The bridge already in the aircraft |
-| [📚 Sources](research/sources.md) | Evidence |
-| [📻 Becker driver](research/becker-driver.md) | OpenSoar driver analysis |
-| [📶 Bridge firmware research](research/bridge-firmware.md) | Selected baseline and Bluetooth references |
-| [🔵 Bluetooth board](research/bluetooth-board.md) | ESP32 board options for Bluetooth mode |
-| [🗂️ Reviews](research/reviews) | Dated review records |
+<a href="project/roadmap.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-project-roadmap-dark.svg"><img src="images/nav/idx-project-roadmap.svg" alt="Roadmap: Work plan and current focus" width="32%"></picture></a> <a href="project/open-items.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-project-open-items-dark.svg"><img src="images/nav/idx-project-open-items.svg" alt="Open items: Everything still missing" width="32%"></picture></a> <a href="design/architecture.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-design-architecture-dark.svg"><img src="images/nav/idx-design-architecture.svg" alt="Architecture: How it is built and why" width="32%"></picture></a> <a href="design/requirements.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-design-requirements-dark.svg"><img src="images/nav/idx-design-requirements.svg" alt="Requirements: Requirements, assumptions, risks" width="32%"></picture></a> <a href="project/cost.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-project-cost-dark.svg"><img src="images/nav/idx-project-cost.svg" alt="Hardware cost: Cost for one bridge" width="32%"></picture></a> <a href="project/existing-installation.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-project-existing-installation-dark.svg"><img src="images/nav/idx-project-existing-installation.svg" alt="Existing installation: The unit already in the aircraft" width="32%"></picture></a> <a href="research/sources.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-research-sources-dark.svg"><img src="images/nav/idx-research-sources.svg" alt="Sources: Evidence register" width="32%"></picture></a> <a href="research/becker-driver.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-research-becker-driver-dark.svg"><img src="images/nav/idx-research-becker-driver.svg" alt="Becker driver: OpenSoar driver analysis" width="32%"></picture></a> <a href="research/bridge-firmware.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-research-bridge-firmware-dark.svg"><img src="images/nav/idx-research-bridge-firmware.svg" alt="Firmware research: Baseline, Bluetooth references" width="32%"></picture></a> <a href="research/bluetooth-board.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-research-bluetooth-board-dark.svg"><img src="images/nav/idx-research-bluetooth-board.svg" alt="Bluetooth board: Board options for Bluetooth" width="32%"></picture></a> <a href="research/reviews"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/idx-research-reviews-dark.svg"><img src="images/nav/idx-research-reviews.svg" alt="Reviews: Dated review records" width="32%"></picture></a> <!-- index-project -->
 
 Working on the repository? Read the [work instructions](../AGENTS.md) first.
 

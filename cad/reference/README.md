@@ -1,8 +1,17 @@
+<a id="top"></a>
+
 <a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-home-dark.svg"><img src="../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-use-dark.svg"><img src="../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-build-on-dark.svg"><img src="../../docs/images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-fw-dark.svg"><img src="../../docs/images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-project-dark.svg"><img src="../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# CAD downloads and credits
+# 📚 CAD downloads and credits
 
 Download the component models and check their original sources and reuse terms before sharing them.
+
+> [!NOTE]
+> **Status:** reference files; current work is tracked in the [roadmap](../../docs/project/roadmap.md#work-packages).
+
+<a id="models"></a>
+
+## 1. 📥 Models
 
 | Model | Creator or supplier and original source | Reuse |
 | --- | --- | --- |
@@ -16,8 +25,14 @@ Download the component models and check their original sources and reuse terms b
 | [Waveshare ESP32-C6-DEV-KIT-N8 drawing](waveshare-esp32-c6-dev-kit-n8/README.md) | Waveshare · [official download](https://files.waveshare.com/wiki/ESP32-C6-DEV-KIT-N8/ESP32-C6-DEV-KIT-N8_20260204.zip) | No license stated; attribution retained |
 | [MAX490 RS-422 module](rs422-to-ttl-max490/README.md) | Project model based on reference photos | See the model notes for its intended use |
 
+---
+
+<a id="reuse"></a>
+
+## 2. ⚖️ Reuse
+
 For non-commercial public sharing, GrabCAD asks you to credit the creator and link to the original model. Commercial use requires the creator’s explicit permission. [GrabCAD sharing guidance](https://help.grabcad.com/article/246-how-can-models-be-used-and-shared)
 
 ---
 
-<kbd>[🏠 Overview](../../README.md)</kbd> <kbd>[📚 Documentation](../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

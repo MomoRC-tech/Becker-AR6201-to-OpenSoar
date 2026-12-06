@@ -1,10 +1,19 @@
+<a id="top"></a>
+
 <a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-home-dark.svg"><img src="../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-use-dark.svg"><img src="../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-build-dark.svg"><img src="../../docs/images/nav/top-build.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-fw-on-dark.svg"><img src="../../docs/images/nav/top-fw-on.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-project-dark.svg"><img src="../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# Bridge firmware
+# 💾 Bridge firmware
 
-ESP32 firmware for Zander, FLARM, Becker and supply voltage over TCP. The [roadmap](../../docs/project/roadmap.md#work-packages) tracks current acceptance. Bench evidence and firmware revisions are in the [source register](../../docs/research/sources.md#source-register).
+ESP32 firmware for Zander, FLARM, Becker and supply voltage over TCP.
 
-## Origin and license
+> [!NOTE]
+> **Status:** acceptance is tracked in the [roadmap](../../docs/project/roadmap.md#work-packages); bench evidence and firmware revisions are in the [source register](../../docs/research/sources.md#source-register).
+
+<a href="#origin-and-license"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-1-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-1.svg" alt="1 · Origin and license" height="30"></picture></a> <a href="#project-settings"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-2-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-2.svg" alt="2 · Project settings" height="30"></picture></a> <a href="#status-page"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-3-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-3.svg" alt="3 · Status page" height="30"></picture></a> <a href="#settings-page"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-4-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-4.svg" alt="4 · Settings page" height="30"></picture></a> <a href="#data-monitor"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-5-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-5.svg" alt="5 · Data monitor" height="30"></picture></a> <a href="#web-log"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-6-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-6.svg" alt="6 · Web log" height="30"></picture></a> <a href="#supply-voltage"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-7-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-7.svg" alt="7 · Supply voltage" height="30"></picture></a> <a href="#chip-temperature"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-8-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-8.svg" alt="8 · Chip temperature" height="30"></picture></a> <a href="#lifetime-record"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-9-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-9.svg" alt="9 · Lifetime record" height="30"></picture></a> <a href="#saved-log"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-10-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-10.svg" alt="10 · Saved log" height="30"></picture></a> <a href="#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-11-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-11.svg" alt="11 · Build" height="30"></picture></a> <a href="#upload-over-wi-fi"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-12-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-12.svg" alt="12 · Upload over Wi-Fi" height="30"></picture></a> <a href="#loop-check"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-13-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-13.svg" alt="13 · Loop check (step 2)" height="30"></picture></a> <a href="#slow-app-check"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-bridge-README-14-dark.svg"><img src="../../docs/images/nav/menu-firmware-bridge-README-14.svg" alt="14 · Slow-app check (step 5)" height="30"></picture></a> <!-- page-menu -->
+
+<a id="origin-and-license"></a>
+
+## 1. 📜 Origin and license
 
 | Item | Value |
 | --- | --- |
@@ -14,9 +23,11 @@ ESP32 firmware for Zander, FLARM, Becker and supply voltage over TCP. The [roadm
 | License | MIT, see [`LICENSE`](LICENSE); keep the notice with every copy |
 | Line endings | CRLF as at the import; [`.gitattributes`](.gitattributes) keeps them, so `git diff 56d1b23 -- firmware/bridge` shows every project change. Each change is marked `// Project:` |
 
+---
+
 <a id="project-settings"></a>
 
-## Project settings
+## 2. ⚙️ Project settings
 
 Set in `config.h`; everything else is upstream.
 
@@ -52,9 +63,11 @@ Set in `config.h`; everything else is upstream.
 | Lifetime record | `LIFETIME_RECORD`: starts, operating time and extremes kept in NVS through power cuts; see [below](#lifetime-record) |
 | Saved log | `SAVED_LOG`: errors, warnings and each start kept in LittleFS through power cuts, *Saved* view of the [web log](#web-log) page; see [below](#saved-log) |
 
+---
+
 <a id="status-page"></a>
 
-## Status page
+## 3. 📊 Status page
 
 Open `http://<bridge address>/` (10.10.10.10 in hotspot mode) in a browser. Android hotspot tips (S152): [user manual](../../docs/manual/user-manual.md#troubleshooting). TCP apps reach the bridge either way (S151). [`status_page.h`](status_page.h) holds the page; the forwarding loop only adds to counters, and a task at idle priority on the other CPU core serves it, so a slow request cannot starve the idle task and trip the task watchdog (S181). The page refreshes its values every 2 s in place, so opened sections stay open. Light or dark follows the phone.
 
@@ -82,9 +95,11 @@ Open `http://<bridge address>/` (10.10.10.10 in hotspot mode) in a browser. Andr
 
 After any change to the status, settings, monitor or log page, take new screenshots from the running bridge and commit them with the change: `python tools/status_screenshot.py <bridge address>`. It masks the network name, shows hotspot mode and uses demo data for the monitor and the log, since the repository is public.
 
+---
+
 <a id="settings-page"></a>
 
-## Settings page
+## 4. 🛠️ Settings page
 
 Open *Change settings* under *All settings*, or `http://<bridge address>/settings`. No login (owner decision, 0.5.17): whoever is on the bridge's Wi-Fi can change settings; the hotspot password protects it ([logins](../../docs/manual/user-manual.md#logins)). [`settings_page.h`](settings_page.h) holds the page and its handlers; [`settings.h`](settings.h) checks and stores the values.
 
@@ -118,9 +133,11 @@ Open *Change settings* under *All settings*, or `http://<bridge address>/setting
 
 Use `python tools/settings_test.py <bridge address> [--revert]` on a spare bridge in network mode. The script ends with a factory reset. For a configured bench bridge, compare its settings and origins before and after OTA, then let a temporary change on an unused TCP port revert and verify that the original settings and listener return.
 
+---
+
 <a id="data-monitor"></a>
 
-## Data monitor
+## 5. 📈 Data monitor
 
 Open *Data monitor* at the bottom of the status page, *Show data* in a device's details, or `http://<bridge address>/monitor`. No password, like the status page: any client on the bridge's Wi-Fi can already read the TCP ports. [`monitor.h`](monitor.h) holds the page and the buffers.
 
@@ -134,9 +151,11 @@ Open *Data monitor* at the bottom of the status page, *Show data* in a device's 
 
 Bench check: `python tools/monitor_test.py <bridge address>` with the step 2 jumpers.
 
+---
+
 <a id="web-log"></a>
 
-## Web log
+## 6. 📝 Web log
 
 Open *Log* at the bottom of the status page, or `http://<bridge address>/log`. No password, like the status page. [`weblog.h`](weblog.h) keeps the lines; [`log_page.h`](log_page.h) holds the page.
 
@@ -161,9 +180,11 @@ Open *Log* at the bottom of the status page, or `http://<bridge address>/log`. N
 
 Bench check: `python tools/log_test.py <bridge address>`, and after an OTA upload `--kept` to check that the lines from before the restart remain.
 
+---
+
 <a id="supply-voltage"></a>
 
-## Supply voltage
+## 7. ⚡ Supply voltage
 
 The bridge measures its 12 V input through the [divider](../../docs/hardware/power.md#voltage-sense) on GPIO34 and sends it to OpenSoar ([ADR-07](../../docs/design/architecture.md#adr-07), [plan](../../docs/project/roadmap.md#supply-voltage)). [`supply.h`](supply.h) holds the measurement, the OpenVario port and the chart data. Everything runs in the status task; the forwarding loop is not touched. Value and chart are on the [status page](#status-page) (screenshot with demo data).
 
@@ -181,9 +202,11 @@ The bridge measures its 12 V input through the [divider](../../docs/hardware/pow
 
 Bench check: `python tools/supply_test.py <bridge address>` checks the status block, the sentences and their checksum, that data from an app is dropped without closing it, and the chart data. With the sensor switched off: `--expect-off`. Accuracy against a multimeter: [bring-up step 13](../../docs/hardware/wiring.md#bring-up).
 
+---
+
 <a id="chip-temperature"></a>
 
-## Chip temperature
+## 8. 🌡️ Chip temperature
 
 The ESP32 reads its own internal temperature sensor ([plan](../../docs/project/roadmap.md#firmware-plan), step 3e). [`chiptemp.h`](chiptemp.h) runs in the status task; the forwarding loop is not touched.
 
@@ -203,7 +226,7 @@ The ESP32 reads its own internal temperature sensor ([plan](../../docs/project/r
 
 <a id="thermal-bench"></a>
 
-### Two-hour FLARM load and cold-start reference
+### 8.1 Two-hour FLARM load and cold-start reference
 
 | Bench observation | Result on this ESP32 |
 | --- | --- |
@@ -219,9 +242,11 @@ The ESP32 reads its own internal temperature sensor ([plan](../../docs/project/r
 
 The chart shows the sensor readings. Enclosure, regulator and clamp temperatures require the separate [housing heat check](../../docs/project/open-items.md#housing). [Bench evidence and thermal references](../../docs/research/sources.md#thermal-bench-evidence)
 
+---
+
 <a id="lifetime-record"></a>
 
-## Lifetime record
+## 9. 🔢 Lifetime record
 
 A few values kept through power cuts ([plan](../../docs/project/roadmap.md#firmware-plan), step 3f). [`lifetime.h`](lifetime.h) runs in the status task; the forwarding loop never writes to the flash.
 
@@ -245,9 +270,11 @@ A few values kept through power cuts ([plan](../../docs/project/roadmap.md#firmw
 
 Bench check: `python tools/records_test.py <bridge address>` checks the status block, the reset, and that the record survives a restart with one more start. It resets the record of that board. Survival of a power cut needs the USB cable pulled by hand.
 
+---
+
 <a id="saved-log"></a>
 
-## Saved log
+## 10. 💾 Saved log
 
 Errors, warnings and one line per start, kept through power cuts ([plan](../../docs/project/roadmap.md#firmware-plan), step 3g). Open the *Saved* view of the [web log](#web-log) page (switch *Live* / *Saved*, shown when the saved log is available), the *saved log* link at the bottom of the status page, or `http://<bridge address>/log#saved`; `/saved` redirects there. [`savedlog.h`](savedlog.h) holds the file handling and the page.
 
@@ -267,9 +294,11 @@ Errors, warnings and one line per start, kept through power cuts ([plan](../../d
 
 Bench check: `python tools/records_test.py <bridge address>` also checks the saved log: this start's line, a warning saved within 10 s, both kept through a restart, and clearing. `--write-load 120` adds a warning every 2 s during the acceptance test.
 
+---
+
 <a id="build"></a>
 
-## Build
+## 11. 🔨 Build
 
 Same toolchain and partition scheme as the [OTA loader](../ota-loader/README.md#build): Arduino-ESP32 3.3.x, board **ESP32 Dev Module**, Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**, CPU Frequency **160MHz (WiFi/BT)** (fewer heap dips than 80 MHz, S199; 240 MHz runs too hot, S187).
 
@@ -312,7 +341,11 @@ For unattended bench tests, build `python tools/build_bridge.py bench-open` (in 
 
 Without a rebuild: save a network name that does not exist on the settings page. The change runs on [trial](../../docs/manual/user-manual.md#trial), so the old name comes back by itself, or set it back over the hotspot and press *Keep*. A second USB Wi-Fi adapter on the PC can join the hotspot while the first keeps the internet connection; give the second adapter a higher interface metric (for example 100), so Windows keeps internet traffic on the first.
 
-## Upload over Wi-Fi
+---
+
+<a id="upload-over-wi-fi"></a>
+
+## 12. 📶 Upload over Wi-Fi
 
 The board must run an image with an OTA receiver (OTA loader or this firmware). Arduino IDE: network port `wifi-bridgetom`. Command line, with `espota.py` from the esp32 board package:
 
@@ -324,9 +357,11 @@ Shortcut: `python tools/ota_upload.py build/bridge/bridge.ino.bin [bridge addres
 
 There is no serial log; see the [web log](#web-log). Use `wifi-bridgetom.local`, or find the address in the router (name `wifi-bridgetom`); in hotspot mode it is 10.10.10.10.
 
+---
+
 <a id="loop-check"></a>
 
-## Loop check (step 2)
+## 13. 🔁 Loop check (step 2)
 
 Fit jumper wires on the bare board (positions in [modules](../../docs/hardware/modules.md#esp32-pinout)): J2-8 IO33 → J2-10 IO26, J2-11 IO27 → J2-7 IO32, J3-11 IO17 → J3-12 IO16. Then, from a PC on the same network:
 
@@ -340,9 +375,11 @@ Add `--radio-owner` for step 4. It checks that a second radio client is refused,
 
 Since 0.5.29, both incoming and dialed Becker sessions wait for any previous UART transmission to finish, allow one UART character time for the echo, then clear buffered receive data before assigning the next owner. The forwarding loop continues servicing the other ports during this wait. Delayed replies from a real radio have their own [acceptance check](../../docs/project/open-items.md#software-and-acceptance) (S227).
 
+---
+
 <a id="slow-app-check"></a>
 
-## Slow-app check (step 5)
+## 14. 🐢 Slow-app check (step 5)
 
 Normal 0.5.29 passed hotspot phone reconnect, Becker loop handover and one hour of simultaneous forwarding for both navigation inputs, the Becker loop and supply telemetry. On 0.5.30 the 60 s stall rule closed a stalled client (S254), and the bench PC recovered in network mode (S255). For network mode, `python tools/network_recovery_test.py --bridge <bridge address> --restart-at 30 --seconds 120` plays the app on the PC; `--pause-at`/`--pause-for` close and reopen it. See the [acceptance checklist](../../docs/project/open-items.md#software-and-acceptance).
 
@@ -376,4 +413,4 @@ wsl -e python3 tools/stalled_client.py <bridge address> 10110 100
 
 ---
 
-<kbd>[🏠 Overview](../../README.md)</kbd> <kbd>[📚 Documentation](../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

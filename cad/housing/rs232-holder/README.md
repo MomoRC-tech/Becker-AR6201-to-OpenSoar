@@ -1,8 +1,19 @@
+<a id="top"></a>
+
 <a href="../../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-home-dark.svg"><img src="../../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-use-dark.svg"><img src="../../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-build-on-dark.svg"><img src="../../../docs/images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-fw-dark.svg"><img src="../../../docs/images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-project-dark.svg"><img src="../../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# RS-232 holder
+# 📦 RS-232 holder
 
 Holds one RS-232 module: the board slides in flat between two grooved rails and is held by friction, only on its long edges beside the chip feet. Rules: [housing § 2](../../../docs/hardware/housing.md#rules); fit result: [§ 2.3](../../../docs/hardware/housing.md#fit-test). Built in Autodesk Fusion through MCP, 2026-11-12; tested and selected.
+
+> [!NOTE]
+> **Status:** reference files; current work is tracked in the [roadmap](../../../docs/project/roadmap.md#work-packages).
+
+<a href="#files"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-rs232-holder-README-1-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-rs232-holder-README-1.svg" alt="1 · Files" height="30"></picture></a> <a href="#print-and-size"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-rs232-holder-README-2-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-rs232-holder-README-2.svg" alt="2 · Print and size" height="30"></picture></a> <a href="#slot-dimensions"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-rs232-holder-README-3-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-rs232-holder-README-3.svg" alt="3 · Slot dimensions" height="30"></picture></a> <!-- page-menu -->
+
+<a id="files"></a>
+
+## 1. 📁 Files
 
 | File | Use |
 | --- | --- |
@@ -10,8 +21,20 @@ Holds one RS-232 module: the board slides in flat between two grooved rails and 
 | `rs232-holder.step` | Solid model for checking dimensions or other CAD tools |
 | `rs232-holder.3mf` | Print-ready mesh (high refinement), one holder in print orientation |
 
+---
+
+<a id="print-and-size"></a>
+
+## 2. 🖨️ Print and size
+
 - Units: millimetres; Z is the print direction. Print **standing** as placed (on one rail end, grooves vertical), without supports; about 0.35 cm³ each, two needed. The slot height then comes from X/Y accuracy, not from the 0.2 mm layer steps. Use a brim if the 12.55 × 6.2 footprint does not stick.
 - Size 12.55 × 6.2 × 9.0. The two notches on one outer rail face identify the 1.25 slot.
+
+---
+
+<a id="slot-dimensions"></a>
+
+## 3. 📏 Slot dimensions
 
 Board 9.2 × 15.6 measured, PCB 1.15 (S38):
 
@@ -27,4 +50,4 @@ Board 9.2 × 15.6 measured, PCB 1.15 (S38):
 
 ---
 
-<kbd>[🏠 Overview](../../../README.md)</kbd> <kbd>[📚 Documentation](../../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../../README.md)</kbd>

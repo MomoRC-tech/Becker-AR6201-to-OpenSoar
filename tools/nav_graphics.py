@@ -431,6 +431,57 @@ def sync_pages():
             f.write("\n".join(lines))
 
 
+# Documentation index (docs/README.md): one card per page, grouped by area. Each group is one
+# line ending in "<!-- index-<area> -->". Paths are relative to docs/.
+INDEX = {
+    "use": [("manual/user-manual.md", "User manual", "Connect, behaviour, pages, fixes")],
+    "build": [("hardware/build-guide.md", "Build guide", "The build order, step by step"),
+              ("hardware/modules.md", "Modules and parts", "Module details, parts list"),
+              ("hardware/housing.md", "Housing", "Mechanical design, print values"),
+              ("hardware/wiring.md", "Signal wiring", "Plug, pinout, bench bring-up"),
+              ("hardware/wire-installation.md", "Wire installation", "Assembling the harness"),
+              ("hardware/power.md", "Power and grounding", "Supply, ground loops, currents"),
+              ("hardware/schematic.md", "Schematic", "All boards on one KiCad sheet"),
+              ("../cad/reference/README.md", "CAD downloads", "Reference models and credits")],
+    "fw": [("../firmware/bridge/README.md", "Bridge firmware", "Settings, APIs, build, upload"),
+           ("../firmware/ota-loader/README.md", "OTA loader", "First USB flash, variants"),
+           ("../firmware/ota-loader/bin/README.md", "Loader image", "Hotspot-only image to flash"),
+           ("../firmware/uno_bench/README.md", "Uno bench fixture", "RS-232 test feeds, power cut")],
+    "project": [("project/roadmap.md", "Roadmap", "Work plan and current focus"),
+                ("project/open-items.md", "Open items", "Everything still missing"),
+                ("design/architecture.md", "Architecture", "How it is built and why"),
+                ("design/requirements.md", "Requirements", "Requirements, assumptions, risks"),
+                ("project/cost.md", "Hardware cost", "Cost for one bridge"),
+                ("project/existing-installation.md", "Existing installation", "The unit already in the aircraft"),
+                ("research/sources.md", "Sources", "Evidence register"),
+                ("research/becker-driver.md", "Becker driver", "OpenSoar driver analysis"),
+                ("research/bridge-firmware.md", "Firmware research", "Baseline, Bluetooth references"),
+                ("research/bluetooth-board.md", "Bluetooth board", "Board options for Bluetooth"),
+                ("research/reviews", "Reviews", "Dated review records")],
+}
+
+
+def sync_index():
+    """Generate the index cards and rewrite the card lines in docs/README.md."""
+    path = os.path.join(ROOT, "docs", "README.md")
+    lines = open(path, encoding="utf-8").read().replace("\r\n", "\n").split("\n")
+    for area, pages in INDEX.items():
+        kind, tone = AREAS[area][:2]
+        cells = []
+        for target, title, sub in pages:
+            name = "idx-" + target.replace("../", "").replace("/README.md", "").replace(".md", "").replace("/", "-")
+            card(name, kind, tone, title, sub)
+            cells.append(f'<a href="{target}">{picture(name, f"{title}: {sub}", "images/nav", width="32%")}</a>')
+        mark = f"<!-- index-{area} -->"
+        idx = [n for n, l in enumerate(lines) if l.endswith(mark)]
+        if idx:
+            lines[idx[0]] = " ".join(cells) + " " + mark
+        else:
+            print(f"no index line: {area}")
+    with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+        f.write("\n".join(lines))
+
+
 # Step strips: strip key -> (tone, [(label, anchor), ...]); pills joined by chevrons.
 STEPS = {
     "use": ("use", [("Power on", "power-on"), ("Join the Wi-Fi", "join-wifi"),
@@ -463,9 +514,10 @@ if __name__ == "__main__":
              card("card-dev-firmware", "code", "ref", "Firmware and tools", "Build, upload, bench tests")]
     features = [feature_card(n, k, tone, title, sub, badge) for n, k, tone, title, sub, badge, _, _ in FEATURES]
     for old in os.listdir(OUT):  # navigation is regenerated from the pages; drop stale graphics
-        if old.startswith(("menu-", "top-", "foot-")):
+        if old.startswith(("menu-", "top-", "foot-", "idx-")):
             os.remove(os.path.join(OUT, old))
     sync_pages()
+    sync_index()
     strips = {k: [pill(f"step-{k}-{i}", i, l, tone, chevron=(i < len(items))) for i, (l, _) in enumerate(items, 1)]
               for k, (tone, items) in STEPS.items()}
     states = [wifi_startup(), settings_trial()]

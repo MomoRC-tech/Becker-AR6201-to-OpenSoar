@@ -1,10 +1,19 @@
+<a id="top"></a>
+
 <a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-home-dark.svg"><img src="../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-use-dark.svg"><img src="../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-build-dark.svg"><img src="../../docs/images/nav/top-build.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-fw-on-dark.svg"><img src="../../docs/images/nav/top-fw-on.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-project-dark.svg"><img src="../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# Uno bench feed and power cut
+# 🔌 Uno bench feed and power cut
 
 Bench fixture for [issue #2](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/2) and [WP6 phone acceptance](../../docs/project/roadmap.md#firmware-plan). The current setup forwards PC-selected bytes to one bridge RS-232 input at 19,200 baud, 8N1.
 
-## Bench equipment
+> [!NOTE]
+> **Status:** in use for the bench serial checks of the [firmware plan](../../docs/project/roadmap.md#firmware-plan).
+
+<a href="#bench-equipment"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-1-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-1.svg" alt="1 · Bench equipment" height="30"></picture></a> <a href="#feed-only-setup"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-2-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-2.svg" alt="2 · Feed-only setup" height="30"></picture></a> <a href="#optional-relay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-3-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-3.svg" alt="3 · Optional relay" height="30"></picture></a> <a href="#usb-protocol"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-4-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-4.svg" alt="4 · USB protocol" height="30"></picture></a> <!-- page-menu -->
+
+<a id="bench-equipment"></a>
+
+## 1. 🧰 Bench equipment
 
 | Source | PC test option |
 | --- | --- |
@@ -13,7 +22,11 @@ Bench fixture for [issue #2](https://github.com/MomoRC-tech/Becker-AR6201-to-Ope
 
 The harness accepts two raw feeds or one framed Uno feed paired with a raw feed on the other input. The relay is prepared for later use and remains uninstalled.
 
-## Feed-only setup
+---
+
+<a id="feed-only-setup"></a>
+
+## 2. 🔌 Feed-only setup
 
 With the Uno unplugged, remove the RESET-to-GND jumper and move the MAX3232 **TTL input** lead from **D0 to D9**. Leave D8 and D7 open. Keep the existing [MAX3232 power and DE-9 connections](../../docs/hardware/wiring.md#bus-test).
 
@@ -35,7 +48,11 @@ The replay command sends a synthetic NMEA clip once per second until Ctrl+C. Use
 python tools/uno_bench.py COM4 --replay clip.nmea
 ```
 
-## Optional relay
+---
+
+<a id="optional-relay"></a>
+
+## 3. 🔁 Optional relay
 
 The sketch also supports a five-second power cut. Leave the relay disconnected in the feed-only setup. Before adding it, confirm the module, trigger polarity, and wiring. The sketch defaults to active high. Verify the relay input stays inactive when D7 is high-impedance, including while the Uno boots or is unplugged.
 
@@ -53,7 +70,11 @@ python tools/uno_bench.py COM4 --cycle
 
 Confirm the off and on states independently at the bridge’s 5 V rail with RS-232 connected. The replies report the Uno’s GPIO commands. Use the [phone acceptance checklist](../../docs/project/open-items.md#software-and-acceptance) to record socket reconnection and fresh data separately.
 
-## USB protocol
+---
+
+<a id="usb-protocol"></a>
+
+## 4. 📡 USB protocol
 
 The USB link runs at 115,200 baud. Requests start and end with `C0` and use SLIP escapes `DB DC` for `C0` and `DB DD` for `DB`. The host sends one request at a time. The device replies with CR/LF-delimited lines.
 
@@ -62,3 +83,7 @@ The USB link runs at 115,200 baud. Requests start and end with `C0` and use SLIP
 | `UNO/1` | `UNO/1 READY` |
 | `D` followed by 1–64 bytes | `QUEUED` once all payload bytes are queued for RS-232 TX |
 | `CYCLE` | `CUT` when the pin is driven, then `RESTORED` after five seconds. A second request during the cut returns `BUSY` |
+
+---
+
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

@@ -1,8 +1,19 @@
+<a id="top"></a>
+
 <a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-home-dark.svg"><img src="../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-use-dark.svg"><img src="../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-build-dark.svg"><img src="../../docs/images/nav/top-build.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-fw-on-dark.svg"><img src="../../docs/images/nav/top-fw-on.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-project-dark.svg"><img src="../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# OTA loader
+# 📶 OTA loader
 
 Bench loader for the Wi-Fi bridge ESP32: flash it once over USB, then upload all later firmware over Wi-Fi. Design and rules: [ADR-05](../../docs/design/architecture.md#adr-05). Bench test: [bring-up step 3](../../docs/hardware/wiring.md#bring-up).
+
+> [!NOTE]
+> **Status:** in use on the bench bridge since [milestone M3](../../docs/project/roadmap.md#milestones) (S97–S99).
+
+<a href="#behaviour"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-ota-loader-README-1-dark.svg"><img src="../../docs/images/nav/menu-firmware-ota-loader-README-1.svg" alt="1 · Behaviour" height="30"></picture></a> <a href="#variants"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-ota-loader-README-2-dark.svg"><img src="../../docs/images/nav/menu-firmware-ota-loader-README-2.svg" alt="2 · Variants" height="30"></picture></a> <a href="#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-ota-loader-README-3-dark.svg"><img src="../../docs/images/nav/menu-firmware-ota-loader-README-3.svg" alt="3 · Build" height="30"></picture></a> <a href="#flash-usb"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-ota-loader-README-4-dark.svg"><img src="../../docs/images/nav/menu-firmware-ota-loader-README-4.svg" alt="4 · Flash over USB (once)" height="30"></picture></a> <a href="#upload-over-wi-fi-every-later-image"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-ota-loader-README-5-dark.svg"><img src="../../docs/images/nav/menu-firmware-ota-loader-README-5.svg" alt="5 · Upload over Wi-Fi (every later image)" height="30"></picture></a> <!-- page-menu -->
+
+<a id="behaviour"></a>
+
+## 1. ⚙️ Behaviour
 
 | Behaviour | Value |
 | --- | --- |
@@ -11,9 +22,11 @@ Bench loader for the Wi-Fi bridge ESP32: flash it once over USB, then upload all
 | OTA | ArduinoOTA, password-protected, hostname `wifi-bridgetom`; available in both modes until the next restart |
 | Pins | No GPIO or instrument UART configured; boot log on UART0 TX (GPIO1) only |
 
+---
+
 <a id="variants"></a>
 
-## Variants
+## 2. 🧬 Variants
 
 | Variant | Define in `ota_variant.h` | Wi-Fi | Passwords | Where |
 | --- | --- | --- | --- | --- |
@@ -26,9 +39,11 @@ Bench loader for the Wi-Fi bridge ESP32: flash it once over USB, then upload all
 
 The fallback test build boots the previously installed image after 5 minutes without an OTA upload, so it never stays installed by accident.
 
+---
+
 <a id="build"></a>
 
-## Build
+## 3. 🔨 Build
 
 Arduino-ESP32 board package 3.3.4 or later 3.x, board **ESP32 Dev Module**, Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**. For the private and test builds, copy `credentials.example.h` to `credentials.h` and fill in your network and two passwords of at least 8 characters each. `credentials.h` is ignored by Git; never commit it.
 
@@ -39,9 +54,11 @@ python tools/build_ota_loader.py fallback-test    # one variant
 
 The script builds one variant at a time and prints its duration. It selects the variant by writing `ota_variant.h` (ignored by Git, removed after the build) and builds in `build/ota-loader/<variant>/` at the repository root. Do not pass the variant as a compiler flag and do not build inside the sketch folder: both make arduino-cli recompile the whole core. The first build in a new folder takes about 4 minutes; a repeat build after a sketch change takes under a minute. It copies the public images and a [`manifest.json`](bin/manifest.json) with board package version and SHA-256 to `bin/`; commit the three files together.
 
+---
+
 <a id="flash-usb"></a>
 
-## Flash over USB (once)
+## 4. 🔌 Flash over USB (once)
 
 UBEC and all instruments unplugged ([power rules](../../docs/hardware/power.md#supply)).
 
@@ -68,7 +85,11 @@ For a private build, flash `build/ota-loader/private/ota-loader.ino.merged.bin` 
 
 In hotspot mode the serial log also reports each client that joins, leaves (with reason code) or gets an IP address.
 
-## Upload over Wi-Fi (every later image)
+---
+
+<a id="upload-over-wi-fi-every-later-image"></a>
+
+## 5. 📶 Upload over Wi-Fi (every later image)
 
 In the Arduino IDE, pick the network port `wifi-bridgetom` and upload as usual; it asks for the OTA password. Without mDNS, use the IP address shown in the serial log (192.168.4.1 in hotspot mode):
 
@@ -80,4 +101,4 @@ python espota.py -i 192.168.4.1 -a "<OTA password>" -f firmware.bin
 
 ---
 
-<kbd>[🏠 Overview](../../README.md)</kbd> <kbd>[📚 Documentation](../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

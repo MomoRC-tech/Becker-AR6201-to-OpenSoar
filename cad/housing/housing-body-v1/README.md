@@ -1,11 +1,19 @@
+<a id="top"></a>
+
 <a href="../../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-home-dark.svg"><img src="../../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-use-dark.svg"><img src="../../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-build-on-dark.svg"><img src="../../../docs/images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-fw-dark.svg"><img src="../../../docs/images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-project-dark.svg"><img src="../../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# Housing body v1 (original ESP32)
+# 📦 Housing body v1 (original ESP32)
+
+The enclosure fit revision uses [layout v4](../layout-v4/README.md) with a restored floor datum, revised connector wall, rounded corners around the front insert seats, an integral ESP32 antenna holder and the hood. The [standalone archive](housing-enclosure-fit.f3d) is Fusion v20 of the former master `Housing body - Wire Generator harness` (S205); that cloud history no longer exists, and the master continues as `Housing body - prototype v2`. Fusion v20 uses the existing base interface, with four rear vents and more material around the ESP32-side rear screw (S203, S205). [Housing v18](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/housing-v18) has corrected male DE-9 pin markings and a male front-view reference (S173). See the [design rules](../../../docs/hardware/housing.md#rules) and [physical fit checks](../../../docs/project/open-items.md#housing).
 
 > [!NOTE]
 > **Status:** frozen. Version 1 with the original ESP32, as in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final); this is the housing of the assembled bridge until roadmap V8. Current CAD: [housing body v2](../housing-body-v2/README.md).
 
-The enclosure fit revision uses [layout v4](../layout-v4/README.md) with a restored floor datum, revised connector wall, rounded corners around the front insert seats, an integral ESP32 antenna holder and the hood. The [standalone archive](housing-enclosure-fit.f3d) is Fusion v20 of the former master `Housing body - Wire Generator harness` (S205); that cloud history no longer exists, and the master continues as `Housing body - prototype v2`. Fusion v20 uses the existing base interface, with four rear vents and more material around the ESP32-side rear screw (S203, S205). [Housing v18](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/housing-v18) has corrected male DE-9 pin markings and a male front-view reference (S173). See the [design rules](../../../docs/hardware/housing.md#rules) and [physical fit checks](../../../docs/project/open-items.md#housing).
+<a href="#previews"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-1-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-1.svg" alt="1 · Previews" height="30"></picture></a> <a href="#files"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-2-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-2.svg" alt="2 · Files" height="30"></picture></a> <a href="#dimensions"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-3-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-3.svg" alt="3 · Dimensions" height="30"></picture></a> <a href="#notes"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-4-dark.svg"><img src="../../../docs/images/nav/menu-cad-housing-housing-body-v1-README-4.svg" alt="4 · Notes" height="30"></picture></a> <!-- page-menu -->
+
+<a id="previews"></a>
+
+## 1. 🖼️ Previews
 
 [Roof-down P1S PETG slice — grille webs, side and rear bridges and two-colour alignment](hood-grille-toolpaths.png) (S205).
 
@@ -33,6 +41,12 @@ The enclosure fit revision uses [layout v4](../layout-v4/README.md) with a resto
 
 </details>
 
+---
+
+<a id="files"></a>
+
+## 2. 📁 Files
+
 | File | Use |
 | --- | --- |
 | [housing-enclosure-fit.f3d](housing-enclosure-fit.f3d) | Standalone housing v16 assembly with the selected Wire Generator harness, continuous schematic ferrite leads, saved wire colours and RS-422 pair bands (S93), embedded board references, the integral ESP32 antenna holder, the [reinforced floor guides](../../../docs/hardware/housing.md#floor-guide), the single-tie ferrite cradle, the provisional DE-9 stops, the module ground J3-1 → mod2 R4 as a native sweep (S101), the shield-supported RS-232 clamp and revised base (S102), and the supply voltage sense: R-V1 at the XT30, the grey wire to J2-5, R-V2 and C-V beside the J2 header (S128), with the documented colours restored on seven combined conductors (S129) and C-V as a ceramic disc against the side wall (S130), and the module receive wires on the R1 pads (S136). Open with *File › Open › Open from my computer* |
@@ -45,6 +59,12 @@ The enclosure fit revision uses [layout v4](../layout-v4/README.md) with a resto
 | [routing-study.json](routing-study.json) | Housing v16 CAD lengths, reference waypoints and [harness cutting table](../../../docs/hardware/housing.md#harness-cutting) inputs |
 | [routing-verification.json](routing-verification.json) | Native geometry and export checks for S64 and S87 |
 
+---
+
+<a id="dimensions"></a>
+
+## 3. 📏 Dimensions
+
 | Part | Main dimensions (mm) |
 | --- | --- |
 | Base tray | Outside 92 × 70 (78 wide over the tie loops), floor 2.5, side walls to Y 10 plus a 1.75 mm seam lip (inner 0.9). Connector wall 3.0 thick to Y 20. The hood seats on the post tops, the wall shoulder and the connector-wall and corner tops |
@@ -56,6 +76,12 @@ The enclosure fit revision uses [layout v4](../layout-v4/README.md) with a resto
 | Logo | Green emblem 35.7 × 35.4 on the solid central roof strip, with WIFI Bridge below it. Emblem and lettering sit flush in matching 0.6-deep recesses, readable from the connector end |
 | Vents | Side and rear intakes at Y 12.5–15.5. Rear slot centres Z −16, −7.5, 1.0 and 9.5. The first seven roof slot pairs have 8.8 mm pitch and the last pair sits 6.8 mm farther back. Slot lengths follow the space around the green emblem. See [slot dimensions and open areas](../../../docs/hardware/housing.md#rules) |
 | Tie loops | 4 × rounded pads on the long side walls, centres X 14 and 78: 12 long × 4 out, floor underside to Y 8.5 (half-round top R6), outer edges R1.5, wall blend R1.5; vertical tunnel 5.4 × 1.9 against the wall face, open top and bottom, corners R0.5, entries rounded R0.6 (top) and R0.5 (bed side), for 4.8 mm ties |
+
+---
+
+<a id="notes"></a>
+
+## 4. 📝 Notes
 
 - Colours in the Fusion assembly (S171): deep blue hood (`#162E59`) with logo and text in the base's dark green (`#1E5F34`). The hood and logo part archives use the same colours. The open-base and early prototype views show previous revisions.
 - The visible DE-9 model shows the male mating face. The hidden female clearance reference preserves the rear envelope used for the harness (S43, S173).
@@ -85,4 +111,4 @@ The enclosure fit revision uses [layout v4](../layout-v4/README.md) with a resto
 
 ---
 
-<kbd>[🏠 Overview](../../../README.md)</kbd> <kbd>[📚 Documentation](../../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../../README.md)</kbd>

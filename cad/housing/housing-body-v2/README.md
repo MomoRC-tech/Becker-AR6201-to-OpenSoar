@@ -1,12 +1,21 @@
+<a id="top"></a>
+
 <a href="../../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-home-dark.svg"><img src="../../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-use-dark.svg"><img src="../../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-build-on-dark.svg"><img src="../../../docs/images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-fw-dark.svg"><img src="../../../docs/images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-project-dark.svg"><img src="../../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# Housing body v2 (ESP32-C6)
+# 📦 Housing body v2 (ESP32-C6)
 
 Version 2 of the housing: [housing body v1](../housing-body-v1/README.md) with the ESP32-C6 board on the [glued C6 adapter](../c6-adapter/README.md) in place of the original ESP32 (roadmap [V7](../../../docs/project/roadmap.md#v2-migration)). Fusion master: `Housing body - prototype v2`, version 2 (S265, S266). This folder holds a complete set of print and model files for version 2. See the [design rules](../../../docs/hardware/housing.md#rules) and [physical fit checks](../../../docs/project/open-items.md#housing).
 
+> [!NOTE]
+> **Status:** reference files; current work is tracked in the [roadmap](../../../docs/project/roadmap.md#work-packages).
+
+<a id="changes-and-files"></a>
+
+## 1. 📦 Changes and files
+
 <img src="hood-grille-assembled.png" width="560" alt="Deep-blue hood on the green base, with eight pairs of variable-length roof slots and the WIFI Bridge title below the emblem">
 
-### Changes from v1
+### 1.1 Changes from v1
 
 | Part | Change |
 | --- | --- |
@@ -17,7 +26,7 @@ Version 2 of the housing: [housing body v1](../housing-body-v1/README.md) with t
 | Hood, logo insert, connector wall, MAX490/UBEC stack, ferrite cradle | Unchanged; files identical to v1 |
 | Harness | Still the v1 harness to the old ESP32 headers; reworked at roadmap V8. Route data: [v1 routing study](../housing-body-v1/routing-study.json) |
 
-### Files
+### 1.2 Files
 
 | File | Use |
 | --- | --- |
@@ -34,4 +43,4 @@ Version 2 of the housing: [housing body v1](../housing-body-v1/README.md) with t
 
 ---
 
-<kbd>[🏠 Overview](../../../README.md)</kbd> <kbd>[📚 Documentation](../../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../../README.md)</kbd>

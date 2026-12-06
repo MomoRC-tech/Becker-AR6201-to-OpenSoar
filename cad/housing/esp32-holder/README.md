@@ -1,14 +1,29 @@
+<a id="top"></a>
+
 <a href="../../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-home-dark.svg"><img src="../../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-use-dark.svg"><img src="../../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-build-on-dark.svg"><img src="../../../docs/images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-fw-dark.svg"><img src="../../../docs/images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/nav/top-project-dark.svg"><img src="../../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-# ESP32 holder
+# 📦 ESP32 holder
 
 Holds the ESP32 at its short ends: two end blocks glued onto the housing floor, a USB cap with one screw, and a gluing jig. Rules: [housing § 2](../../../docs/hardware/housing.md#rules); checks: [§ 2.3](../../../docs/hardware/housing.md#fit-test). Built in Autodesk Fusion through MCP, 2026-11-12, and tested as a standalone holder. The [current housing base](../housing-body-v1/README.md) integrates both ESP32 end supports.
+
+> [!NOTE]
+> **Status:** reference files; current work is tracked in the [roadmap](../../../docs/project/roadmap.md#work-packages).
+
+<a id="files"></a>
+
+## 1. 📁 Files
 
 | File | Use |
 | --- | --- |
 | `esp32-holder.f3d` | Editable Fusion archive with the full timeline; open with *File › Open › Open from my computer* |
 | `esp32-holder.3mf` | Print-ready mesh (high refinement), four pieces in print orientation |
 | `esp32-holder.step` | Solid model for checking dimensions or re-slicing |
+
+---
+
+<a id="pieces-and-dimensions"></a>
+
+## 2. 📏 Pieces and dimensions
 
 - Units: millimetres; Z is the print direction. Print every piece as placed, without supports; about 4.6 cm³.
 - Heights below are above the housing floor; PCB underside 4.5 mm (clears the header solder tails).
@@ -24,4 +39,4 @@ Values from the CAD model: shield top 3.2 mm and USB socket top 3.74 mm above th
 
 ---
 
-<kbd>[🏠 Overview](../../../README.md)</kbd> <kbd>[📚 Documentation](../../../docs/README.md)</kbd>
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../../README.md)</kbd>
