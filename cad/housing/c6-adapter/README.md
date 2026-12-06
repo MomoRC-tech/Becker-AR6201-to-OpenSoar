@@ -2,7 +2,7 @@
 
 🏠 [Overview](../../../README.md) › 📚 [Documentation](../../../docs/README.md) › 📐 CAD › **ESP32-C6 adapter (glued sled)**
 
-Glued-in sled that holds the Waveshare ESP32-C6-DEV-KIT-N8 by its mounting holes in the printed housing (roadmap [V7](../../../docs/project/roadmap.md#v2-migration)). It replaces the old antenna-end frame and keeps the removable USB clamp with both RS-232 boards. Built in the Fusion master `Housing body - Wire Generator harness` v2 (S265) from the Waveshare board model (S264). Rules: [housing § 5](../../../docs/hardware/housing.md#layout).
+Glued-in sled that holds the Waveshare ESP32-C6-DEV-KIT-N8 by its mounting holes in the printed housing (roadmap [V7](../../../docs/project/roadmap.md#v2-migration)). It replaces the old antenna-end frame and keeps the removable USB clamp with both RS-232 boards. Built in the Fusion master `Housing body - prototype v2`, version 2 (S265, S266) from the Waveshare board model (S264). Rules: [housing § 5](../../../docs/hardware/housing.md#layout).
 
 | File | Use |
 | --- | --- |
