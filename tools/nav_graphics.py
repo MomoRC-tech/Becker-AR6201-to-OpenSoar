@@ -63,6 +63,9 @@ def icon(kind, cx, cy, color):
         "phone": [f'M{cx - 6} {cy - 10} H{cx + 6} V{cy + 10} H{cx - 6} Z', f'M{cx - 2} {cy + 6.5} H{cx + 2}'],
         "battery": [f'M{cx - 9} {cy - 5} H{cx + 7} V{cy + 5} H{cx - 9} Z', f'M{cx + 9.5} {cy - 2} V{cy + 2}',
                     f'M{cx - 5.5} {cy - 1.5} V{cy + 1.5} M{cx - 1} {cy - 1.5} V{cy + 1.5} M{cx + 3.5} {cy - 1.5} V{cy + 1.5}'],
+        "map": [f'M{cx - 10} {cy - 7} L{cx - 3} {cy - 9} L{cx + 3} {cy - 7} L{cx + 10} {cy - 9} V{cy + 7} L{cx + 3} {cy + 9} L{cx - 3} {cy + 7} L{cx - 10} {cy + 9} Z',
+                f'M{cx - 3} {cy - 9} V{cy + 7} M{cx + 3} {cy - 7} V{cy + 9}'],
+        "code": [f'M{cx - 4} {cy - 6} L{cx - 10} {cy} L{cx - 4} {cy + 6}', f'M{cx + 4} {cy - 6} L{cx + 10} {cy} L{cx + 4} {cy + 6}', f'M{cx + 2} {cy - 8} L{cx - 2} {cy + 8}'],
         "bluetooth": [f'M{cx - 6} {cy - 5} L{cx + 6} {cy + 5} L{cx} {cy + 10} V{cy - 10} L{cx + 6} {cy - 5} L{cx - 6} {cy + 5}'],
     }[kind]
     o += [f'<path d="{d}" {st}/>' for d in p]
@@ -282,7 +285,8 @@ def page_menus():
     """Yield (path, tone, [(label, anchor)]) for docs pages that need a section menu."""
     import glob
     import re
-    for path in sorted(glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True)):
+    pages = [os.path.join(ROOT, "README.md")] + sorted(glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True))
+    for path in pages:
         rel = os.path.relpath(path, ROOT).replace("\\", "/")
         if rel.startswith(("docs/research/reviews/", "docs/agents/")):
             continue
@@ -291,7 +295,7 @@ def page_menus():
                  for anchor, title in re.findall(r'<a id="([^"]+)"></a>\s*\n## \d+\. (.+)$', text, re.M)]
         if len(items) < 3:
             continue
-        tone = next((t for k, t in CATEGORY_TONE.items() if f"› {k} ›" in text), "ref")
+        tone = "use" if rel == "README.md" else next((t for k, t in CATEGORY_TONE.items() if f"› {k} ›" in text), "ref")
         yield path, tone, items
 
 
@@ -299,7 +303,7 @@ def sync_menus():
     """Generate the pills and rewrite each page's menu line."""
     for path, tone, items in page_menus():
         key = os.path.splitext(os.path.relpath(path, os.path.join(ROOT, "docs")))[0].replace("\\", "-").replace("/", "-")
-        key = "index" if key == "README" else key
+        key = {"README": "index", "..-README": "readme"}.get(key, key)
         for i, (label, _) in enumerate(items, 1):
             pill(f"menu-{key}-{i}", i, label, tone)
         rel = os.path.relpath(OUT, os.path.dirname(path)).replace("\\", "/")
@@ -337,9 +341,13 @@ def links(prefix, items, rel):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    cards = [card("card-use", "book", "use", "Use the bridge", "Connect, pages, behaviour"),
-             card("card-build", "chip", "build", "Build one", "Parts to bench check"),
-             card("card-reference", "list", "ref", "Reference", "Design, project, research")]
+    # README: three user paths, then three developer cards
+    cards = [card("card-build", "chip", "build", "Build one", "Parts to bench check"),
+             card("card-setup", "wifi", "use", "Set it up", "Wi-Fi and OpenSoar in 4 steps"),
+             card("card-use", "book", "use", "Use and fix", "Pages, behaviour, troubleshooting"),
+             card("card-dev-roadmap", "map", "ref", "Roadmap and status", "Current focus, next steps"),
+             card("card-dev-docs", "list", "ref", "All documentation", "Design, research, sources"),
+             card("card-dev-firmware", "code", "ref", "Firmware and tools", "Build, upload, bench tests")]
     features = [feature_card(n, k, tone, title, sub, badge) for n, k, tone, title, sub, badge, _, _ in FEATURES]
     for old in os.listdir(OUT):  # menus are regenerated from the pages; drop stale pills
         if old.startswith("menu-"):

@@ -6,22 +6,9 @@
   <a href="docs/images/product-teaser.png"><img src="docs/images/product-teaser.png" width="100%" alt="Your glider instruments. On your phone. Illustrated glider cockpit with a compact Wi-Fi Bridge tucked behind the instrument panel and a clearly labelled enlarged product view. Wi-Fi connects it to OpenSoar on a phone. Features: Classic FLARM traffic and position, Zander ZS1 flight and navigation data, planned Becker AR6201 radio standby tuning, and browser setup and monitoring."></a>
 </p>
 
-A small ESP32 box in the glider collects data from the cockpit instruments and sends it over Wi-Fi to OpenSoar on a phone or tablet. No cables run to the phone.
+A small box behind the instrument panel reads the glider's instruments and sends their data over Wi-Fi to OpenSoar on a phone or tablet. No cable runs to the phone.
 
-<a id="versions"></a>
-
-> [!IMPORTANT]
-> **Version 1: ESP32 Wi-Fi bridge (firmware 0.5.30, housing v19)** is finished and frozen with its own documentation and software. Use these links to build or run it:
->
-> 📘 [Version 1 documentation](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/README.md) · 📖 [User manual](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/manual/user-manual.md) · 🔧 [Build guide](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/hardware/build-guide.md) · 📦 [Firmware image, build environment and release notes](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final)
->
-> This page and `main` describe **version 2** in development: an ESP32-C6 board with Bluetooth.
-
-<p align="center">
-<a href="docs/manual/user-manual.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-use-dark.svg"><img src="docs/images/nav/card-use.svg" alt="Use the bridge: connect, pages, behaviour" width="32%"></picture></a>
-<a href="docs/hardware/build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-build-dark.svg"><img src="docs/images/nav/card-build.svg" alt="Build one: parts to bench check" width="32%"></picture></a>
-<a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-reference-dark.svg"><img src="docs/images/nav/card-reference.svg" alt="Reference: design, project, research" width="32%"></picture></a>
-</p>
+<a href="#features"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/menu-readme-1-dark.svg"><img src="docs/images/nav/menu-readme-1.svg" alt="1 · Features" height="30"></picture></a> <a href="#get-started"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/menu-readme-2-dark.svg"><img src="docs/images/nav/menu-readme-2.svg" alt="2 · Get started" height="30"></picture></a> <a href="#developers"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/menu-readme-3-dark.svg"><img src="docs/images/nav/menu-readme-3.svg" alt="3 · For developers" height="30"></picture></a> <!-- page-menu -->
 
 ---
 
@@ -46,23 +33,42 @@ A small ESP32 box in the glider collects data from the cockpit instruments and s
 
 ---
 
-<a id="status"></a>
+<a id="get-started"></a>
 
-## 2. 🚦 Status
+## 2. 🚀 Get started
 
-> [!NOTE]
-> **Status:** bench hardware bring-up is complete. Firmware 0.5.29 passed the hotspot phone reconnect, Becker loop and one-hour forwarding checks. Version 1 is frozen ([links](#versions)); version 2 with an ESP32-C6 board and Bluetooth runs on `main`. [Remaining bench checks](docs/project/roadmap.md#firmware-plan)
+<p align="center">
+<a href="docs/hardware/build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-build-dark.svg"><img src="docs/images/nav/card-build.svg" alt="Build one: parts to bench check" width="32%"></picture></a>
+<a href="docs/manual/user-manual.md#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-setup-dark.svg"><img src="docs/images/nav/card-setup.svg" alt="Set it up: Wi-Fi and OpenSoar in 4 steps" width="32%"></picture></a>
+<a href="docs/manual/user-manual.md#behaviour"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-use-dark.svg"><img src="docs/images/nav/card-use.svg" alt="Use and fix: pages, behaviour, troubleshooting" width="32%"></picture></a>
+</p>
+
+> [!TIP]
+> **Version 1** (ESP32, Wi-Fi) is complete and ready to build, with its own documentation and firmware:
+>
+> 📘 [Version 1 documentation](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/README.md) · 📖 [User manual](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/manual/user-manual.md) · 🔧 [Build guide](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/hardware/build-guide.md) · 📦 [Firmware image, build environment and release notes](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final)
+>
+> **Version 2** adds Bluetooth on an ESP32-C6 and is in development; the pages in this repository follow it.
+
+> [!WARNING]
+> Keep aircraft equipment disconnected during bench checks. Connecting the bridge in the aircraft needs separate approval and a check of the installed wiring and radio revision. Leave the existing installation in place as a backup.
 
 ---
 
-<a id="safety"></a>
+<a id="developers"></a>
 
-## 3. ⚠️ Safety
+## 3. 🧭 For developers
 
-> [!WARNING]
-> Keep aircraft equipment disconnected during bench checks. Aircraft connection requires separate approval and verification of the installed wiring and radio revision. The existing installation stays untouched as a backup.
+<p align="center">
+<a href="docs/project/roadmap.md#work-packages"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-dev-roadmap-dark.svg"><img src="docs/images/nav/card-dev-roadmap.svg" alt="Roadmap and status: current focus, next steps" width="32%"></picture></a>
+<a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-dev-docs-dark.svg"><img src="docs/images/nav/card-dev-docs.svg" alt="All documentation: design, research, sources" width="32%"></picture></a>
+<a href="firmware/bridge/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-dev-firmware-dark.svg"><img src="docs/images/nav/card-dev-firmware.svg" alt="Firmware and tools: build, upload, bench tests" width="32%"></picture></a>
+</p>
 
-Working on the repository? Read the [work instructions](AGENTS.md) first.
+> [!NOTE]
+> **Status:** version 1 is frozen; version 2 (ESP32-C6, Bluetooth) is in development. Current focus and remaining checks: [roadmap](docs/project/roadmap.md#work-packages).
+
+Contributing, or working as a coding agent? Start with the [work instructions](AGENTS.md).
 
 ---
 

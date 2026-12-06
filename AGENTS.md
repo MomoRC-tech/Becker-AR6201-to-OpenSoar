@@ -56,7 +56,7 @@ Write for a person building the bridge, not for an auditor.
 - Use warning boxes only for things that can damage hardware or affect flight safety, one box per hazard.
 - Each fact has one owning page; elsewhere, link to it instead of restating it.
 - No decision narratives or chronology of owner choices; record the current selection.
-- README: goal, scope, status and where to start.
+- README: the user-facing entry point. What the bridge is, its features, and how to build, set up and use it; development material (roadmap, status, documentation index, firmware, work instructions) sits behind the prominent *For developers* section.
 
 ## Page layout
 
