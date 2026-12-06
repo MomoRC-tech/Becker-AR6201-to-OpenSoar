@@ -138,8 +138,8 @@ FEATURES = [
     ("health", "battery", "use", "Health at a glance", ("Supply voltage in OpenSoar,", "chart, temperature, records"), None,
      "Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes.",
      "docs/manual/user-manual.md#web-pages"),
-    ("bluetooth", "bluetooth", "busy", "Bluetooth mode", ("Wi-Fi off, Bluetooth LE on:", "about half the power at 12 V"), "Version 2",
-     "Version 2 on an ESP32-C6: Bluetooth LE instead of Wi-Fi, about 40 mA instead of 79 mA at 12 V.",
+    ("bluetooth", "bluetooth", "busy", "Bluetooth mode", ("Wi-Fi off, Bluetooth on:", "less power at 12 V"), "Version 2",
+     "Version 2 on the same ESP32: Bluetooth instead of Wi-Fi, for less power at 12 V.",
      "docs/project/roadmap.md#bluetooth-decision"),
 ]
 
