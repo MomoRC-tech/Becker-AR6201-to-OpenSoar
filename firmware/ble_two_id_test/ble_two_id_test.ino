@@ -66,7 +66,7 @@
 #error "two advertising sets needed: CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=2"
 #endif
 
-#define TEST_VERSION "ble-two-id-test S.3"
+#define TEST_VERSION "ble-two-id-test S.4"
 #define OTA_WINDOW_MS 120000UL
 #define ADV_SLOT_MS 500UL  // turn length while both identities are advertised
 // As the bridge (firmware/bridge/config.h)
@@ -504,6 +504,29 @@ class RxCallbacks : public NimBLECharacteristicCallbacks {
     }
 };
 
+// Security diagnostics: NimBLE host status codes of pairing and encryption (0 = ok;
+// 0x3xx = we aborted with SMP reason xx, 0x4xx = the peer did; 13 = timeout).
+static ble_gap_event_listener gapListener;
+static int onGapEvent(struct ble_gap_event* e, void*) {
+    switch (e->type) {
+        case BLE_GAP_EVENT_ENC_CHANGE:
+            event("gap enc_change h=%u status=0x%x", e->enc_change.conn_handle, e->enc_change.status);
+            break;
+        case BLE_GAP_EVENT_PARING_COMPLETE:
+            event("gap pairing_complete h=%u status=0x%x", e->pairing_complete.conn_handle, e->pairing_complete.status);
+            break;
+        case BLE_GAP_EVENT_PASSKEY_ACTION:
+            event("gap passkey action=%u h=%u", e->passkey.params.action, e->passkey.conn_handle);
+            break;
+        case BLE_GAP_EVENT_REPEAT_PAIRING:
+            event("gap repeat pairing h=%u", e->repeat_pairing.conn_handle);
+            break;
+        default:
+            break;
+    }
+    return 0;
+}
+
 static ServerCallbacks serverCallbacks;
 static TxCallbacks txCallbacks;
 static RxCallbacks rxCallbacks;
@@ -555,6 +578,7 @@ static void command(String line) {
 static void startBle() {
     loadRandomAddress();
     NimBLEDevice::init("BridgeTom");
+    ble_gap_event_listener_register(&gapListener, onGapEvent, nullptr);
     NimBLEDevice::setMTU(247);
     NimBLEDevice::setOwnAddr(randomAddr);  // RADIO; NAV uses the public address
     NimBLEDevice::setSecurityAuth(true, false, true);  // bonding, Just Works, LE Secure Connections; only RADIO asks
