@@ -37,9 +37,9 @@ Related: 📶 [Bridge firmware research](bridge-firmware.md#ble-all-data) · �
 | Option | Hardware | Assessment |
 | --- | --- | --- |
 | A. Two BLE identities on the current ESP32 | None | ❌ Failed (S257) |
-| B. NAV over BLE, RADIO over Classic Bluetooth (one Bluedroid host) on the current ESP32 | None | Untested. Classic alone overflowed static RAM on 0.5.8 (S166). Inference: Classic and BLE share the ESP32's public address, so NAV would need the bonded random address to pass OpenSoar's same-address check. Not possible on S3 or C6 (BLE only) |
+| B. NAV over BLE, RADIO over Classic Bluetooth (one Bluedroid host) on the current ESP32 | None | Untested. Classic alone overflowed static RAM on 0.5.8 (S166). OpenSoar keeps a BLE and a Classic entry with the same address (S271). Not possible on S3 or C6 (BLE only) |
 | C. NAV over BLE, RADIO over Wi-Fi | None | Wi-Fi stays on: no energy saving, and the phone's mobile internet conflict remains |
-| D. One BLE link carrying both streams | None | Needs an OpenSoar change; out of scope for stock OpenSoar |
+| D. One BLE link carrying both streams | None | Needs an OpenSoar change (S271): a BLE channel setting per device entry, about 100–150 lines in about nine files, drivers unchanged; the same code is in XCSoar, which takes outside pull requests. Works on the C6 with one identity |
 | E. Second BLE module for RADIO | Extra part | No spare UART pair on the current ESP32; wiring the module straight to the radio bypasses the bridge's frame checks; second firmware |
 | F. Bluetooth 5 board with two advertising sets | New board | ❌ On the ESP32-C6 the second link to one phone is not bounded (S267, S269, S270); RADIO pairing works (S270). S3 unverified. A link layer that checks both identities, such as Zephyr's, avoids the wait (S268, S269) |
 
