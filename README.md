@@ -25,21 +25,24 @@ A small ESP32 box in the glider collects data from the cockpit instruments and s
 
 ---
 
-<a id="what-it-does"></a>
+<a id="features"></a>
 
-## 1. 🎯 What it does
+## 1. ✨ Features
 
-| Device | What you get in OpenSoar |
-| --- | --- |
-| 📈 Glider computer: Zander ZS1 | Flight and navigation data |
-| 📡 Collision warning: Classic FLARM | Traffic and position |
-| 📻 Radio: Becker AR6201 | Dedicated TCP port, verified with a bench loop. The stock OpenSoar driver is selected for the [remaining radio checks](docs/project/open-items.md#software-and-acceptance) |
+<p align="center">
+<a href="docs/manual/user-manual.md#connect-opensoar" title="Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-instruments-dark.svg"><img src="docs/images/nav/feature-instruments.svg" alt="Instruments on your phone: Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi." width="24%"></picture></a>
+<a href="docs/manual/user-manual.md#connect-opensoar" title="The Becker AR6201 gets its own port; OpenSoar controls it with its built-in AR62xx driver."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-radio-dark.svg"><img src="docs/images/nav/feature-radio.svg" alt="Radio from OpenSoar: The Becker AR6201 gets its own port; OpenSoar controls it with its built-in AR62xx driver." width="24%"></picture></a>
+<a href="docs/manual/user-manual.md#join-wifi" title="The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-internet-dark.svg"><img src="docs/images/nav/feature-internet.svg" alt="Phone keeps its internet: The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking." width="24%"></picture></a>
+<a href="docs/manual/user-manual.md#behaviour" title="After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-reconnect-dark.svg"><img src="docs/images/nav/feature-reconnect.svg" alt="Reconnects by itself: After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone." width="24%"></picture></a>
+</p>
+<p align="center">
+<a href="docs/manual/user-manual.md#restart" title="Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-recovery-dark.svg"><img src="docs/images/nav/feature-recovery.svg" alt="Recovers from faults: Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep." width="24%"></picture></a>
+<a href="docs/manual/user-manual.md#web-pages" title="Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-browser-dark.svg"><img src="docs/images/nav/feature-browser.svg" alt="Setup in the browser: Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate." width="24%"></picture></a>
+<a href="docs/manual/user-manual.md#web-pages" title="Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-health-dark.svg"><img src="docs/images/nav/feature-health.svg" alt="Health at a glance: Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes." width="24%"></picture></a>
+<a href="docs/project/roadmap.md#bluetooth-decision" title="Version 2 on an ESP32-C6: Bluetooth LE instead of Wi-Fi, about 40 mA instead of 79 mA at 12 V."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-bluetooth-dark.svg"><img src="docs/images/nav/feature-bluetooth.svg" alt="Bluetooth mode: Version 2 on an ESP32-C6: Bluetooth LE instead of Wi-Fi, about 40 mA instead of 79 mA at 12 V." width="24%"></picture></a>
+</p>
 
-<a href="docs/manual/user-manual.md#web-pages"><img src="docs/images/status-start.png" width="220" align="right" alt="Status page on a phone: Zander, FLARM and Becker receiving, one app connected to each"></a>
-
-Check and set it up from the phone's browser: live status per device, settings, a data monitor and a log ([web pages](docs/manual/user-manual.md#web-pages)).
-
-<br clear="right">
+<p align="center"><sub>Hover a card for details, click it for the manual.</sub></p>
 
 ---
 

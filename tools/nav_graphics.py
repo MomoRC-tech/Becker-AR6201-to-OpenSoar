@@ -1,4 +1,4 @@
-"""Generate the documentation's navigation graphics: menu cards, pills and state strips.
+"""Generate the documentation's navigation graphics: menu cards, feature cards, pills and state strips.
 
 Usage (from the repository root):  python tools/nav_graphics.py [--preview out.html] [--snippets]
 Writes light and dark SVGs into docs/images/nav. Pages show them with <picture>, so
@@ -52,6 +52,18 @@ def icon(kind, cx, cy, color):
         "list": [f'M{cx - 4} {cy - 6} H{cx + 9} M{cx - 4} {cy} H{cx + 9} M{cx - 4} {cy + 6} H{cx + 6}',
                  f'M{cx - 9} {cy - 6} h0.5 M{cx - 9} {cy} h0.5 M{cx - 9} {cy + 6} h0.5'],
         "wifi": [f'M{cx - 10} {cy - 2} A14 14 0 0 1 {cx + 10} {cy - 2}', f'M{cx - 6} {cy + 2} A8.5 8.5 0 0 1 {cx + 6} {cy + 2}'],
+        "gauge": [f'M{cx - 9} {cy + 5} A10 10 0 1 1 {cx + 9} {cy + 5}', f'M{cx} {cy + 2} L{cx + 5} {cy - 5}'],
+        "radio": [f'M{cx - 9} {cy - 3} H{cx + 9} V{cy + 9} H{cx - 9} Z', f'M{cx - 6} {cy - 3} L{cx + 5} {cy - 10}',
+                  f'M{cx - 5} {cy + 3} h0.5 M{cx + 1} {cy + 1} H{cx + 6} M{cx + 1} {cy + 5} H{cx + 6}'],
+        "globe": [f'M{cx - 9} {cy} A9 9 0 1 1 {cx + 9} {cy} A9 9 0 1 1 {cx - 9} {cy} Z', f'M{cx} {cy - 9} C{cx - 5} {cy - 4} {cx - 5} {cy + 4} {cx} {cy + 9}',
+                  f'M{cx} {cy - 9} C{cx + 5} {cy - 4} {cx + 5} {cy + 4} {cx} {cy + 9}', f'M{cx - 9} {cy} H{cx + 9}'],
+        "refresh": [f'M{cx + 8} {cy - 3} A8.5 8.5 0 1 0 {cx + 7} {cy + 5}', f'M{cx + 9} {cy - 10} V{cy - 3} H{cx + 2}'],
+        "shield": [f'M{cx} {cy - 10} L{cx + 8} {cy - 6} V{cy + 1} C{cx + 8} {cy + 6} {cx + 4} {cy + 9} {cx} {cy + 11} C{cx - 4} {cy + 9} {cx - 8} {cy + 6} {cx - 8} {cy + 1} V{cy - 6} Z',
+                   f'M{cx - 4} {cy} L{cx - 1} {cy + 3} L{cx + 4} {cy - 3}'],
+        "phone": [f'M{cx - 6} {cy - 10} H{cx + 6} V{cy + 10} H{cx - 6} Z', f'M{cx - 2} {cy + 6.5} H{cx + 2}'],
+        "battery": [f'M{cx - 9} {cy - 5} H{cx + 7} V{cy + 5} H{cx - 9} Z', f'M{cx + 9.5} {cy - 2} V{cy + 2}',
+                    f'M{cx - 5.5} {cy - 1.5} V{cy + 1.5} M{cx - 1} {cy - 1.5} V{cy + 1.5} M{cx + 3.5} {cy - 1.5} V{cy + 1.5}'],
+        "bluetooth": [f'M{cx - 6} {cy - 5} L{cx + 6} {cy + 5} L{cx} {cy + 10} V{cy - 10} L{cx + 6} {cy - 5} L{cx - 6} {cy + 5}'],
     }[kind]
     o += [f'<path d="{d}" {st}/>' for d in p]
     if kind == "wifi":
@@ -95,6 +107,63 @@ def card(name, kind, tone, title, sub, w=300, h=72):
                 txt(68, h / 2 + 17, sub, 13, th["sub"]),
                 f'<path d="M{w - 26} {h / 2 - 6} L{w - 20} {h / 2} L{w - 26} {h / 2 + 6}" fill="none" stroke="{th["arrow"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>']
     return save(name, w, h, draw, f"{title}: {sub}")
+
+
+# --------------------------------------------------------------- feature cards
+# README feature grid: (name, icon, tone, title, two subtitle lines, badge, hover text, link).
+FEATURES = [
+    ("instruments", "gauge", "use", "Instruments on your phone", ("Zander ZS1 and Classic FLARM", "in stock OpenSoar, no cable"), None,
+     "Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi.",
+     "docs/manual/user-manual.md#connect-opensoar"),
+    ("radio", "radio", "use", "Radio from OpenSoar", ("Becker AR6201 through the", "built-in AR62xx driver"), None,
+     "The Becker AR6201 gets its own port; OpenSoar controls it with its built-in AR62xx driver.",
+     "docs/manual/user-manual.md#connect-opensoar"),
+    ("internet", "globe", "use", "Phone keeps its internet", ("Mobile data stays on while", "the phone is on the hotspot"), None,
+     "The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking.",
+     "docs/manual/user-manual.md#join-wifi"),
+    ("reconnect", "refresh", "use", "Reconnects by itself", ("After a power cut, restart", "or Wi-Fi gap: nothing to press"), None,
+     "After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone.",
+     "docs/manual/user-manual.md#behaviour"),
+    ("recovery", "shield", "use", "Recovers from faults", ("Restarts itself if it hangs;", "unkept settings roll back"), None,
+     "Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep.",
+     "docs/manual/user-manual.md#restart"),
+    ("browser", "phone", "use", "Setup in the browser", ("Status, settings, data monitor,", "log and baud-rate Detect"), None,
+     "Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate.",
+     "docs/manual/user-manual.md#web-pages"),
+    ("health", "battery", "use", "Health at a glance", ("Supply voltage in OpenSoar,", "chart, temperature, records"), None,
+     "Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes.",
+     "docs/manual/user-manual.md#web-pages"),
+    ("bluetooth", "bluetooth", "busy", "Bluetooth mode", ("Wi-Fi off, Bluetooth LE on:", "about half the power at 12 V"), "Version 2",
+     "Version 2 on an ESP32-C6: Bluetooth LE instead of Wi-Fi, about 40 mA instead of 79 mA at 12 V.",
+     "docs/project/roadmap.md#bluetooth-decision"),
+]
+
+
+def feature_card(name, kind, tone, title, sub, badge, w=280, h=132):
+    def draw(th, t):
+        c, tt = tint(tone, t)
+        o = [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="14" fill="{th["card"]}" stroke="{th["line"]}" stroke-width="1.5"/>',
+             f'<rect x="20" y="0.75" width="40" height="3.5" rx="1.75" fill="{c}"/>',
+             *icon(kind, 40, 38, c),
+             txt(22, 84, title, 17, th["ink"], bold=True),
+             txt(22, 105, sub[0], 13.5, th["sub"]),
+             txt(22, 123, sub[1], 13.5, th["sub"])]
+        if badge:
+            bw = text_width(badge, 11.5, bold=True) + 18
+            o += [f'<rect x="{w - 16 - bw}" y="27" width="{bw}" height="22" rx="11" fill="{tt}" stroke="{c}" stroke-width="1.2"/>',
+                  txt(w - 16 - bw / 2, 42, badge, 11.5, th["ink"], bold=True, anchor="middle")]
+        return o
+    return save(f"feature-{name}", w, h, draw, f"{title}: {sub[0]} {sub[1]}")
+
+
+def feature_grid(rel=""):
+    """README markup: two rows of four linked cards with hover text."""
+    rows = []
+    for r in (FEATURES[:4], FEATURES[4:]):
+        cells = [f'<a href="{rel}{link}" title="{escape(hover)}">{picture(f"feature-{n}", f"{title}: {hover}", rel + "docs/images/nav", width="24%")}</a>'
+                 for n, _, _, title, _, _, hover, link in r]
+        rows.append('<p align="center">\n' + "\n".join(cells) + "\n</p>")
+    return "\n".join(rows)
 
 
 # ------------------------------------------------------------- pills and strips
@@ -271,6 +340,7 @@ if __name__ == "__main__":
     cards = [card("card-use", "book", "use", "Use the bridge", "Connect, pages, behaviour"),
              card("card-build", "chip", "build", "Build one", "Parts to bench check"),
              card("card-reference", "list", "ref", "Reference", "Design, project, research")]
+    features = [feature_card(n, k, tone, title, sub, badge) for n, k, tone, title, sub, badge, _, _ in FEATURES]
     for old in os.listdir(OUT):  # menus are regenerated from the pages; drop stale pills
         if old.startswith("menu-"):
             os.remove(os.path.join(OUT, old))
@@ -280,9 +350,10 @@ if __name__ == "__main__":
     states = [wifi_startup(), settings_trial()]
     if "--preview" in sys.argv:
         preview(sys.argv[sys.argv.index("--preview") + 1],
-                [("cards", cards)] + [(k, v) for k, v in strips.items()]
+                [("cards", cards), ("features", features)] + [(k, v) for k, v in strips.items()]
                 + [("wifi", states[:1]), ("trial", states[1:])])
-    if "--snippets" in sys.argv:  # step strip markup to paste, for pages in docs/<folder>/
+    if "--snippets" in sys.argv:  # markup to paste: README feature grid, step strips for pages in docs/<folder>/
+        print(f"features (README):\n{feature_grid()}\n")
         rel = "../images/nav"
         for k, (_, items) in STEPS.items():
             print(f"steps {k}:\n{links(f'step-{k}', items, rel)}\n")
