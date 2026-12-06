@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from uno_bench import UnoBench
+from uno_bench import UnoBench, main
 
 
 class UnoBenchTest(unittest.TestCase):
@@ -44,3 +44,17 @@ class UnoBenchTest(unittest.TestCase):
             decoded.extend(packet[2:-1].replace(b"\xdb\xdc", b"\xc0").replace(b"\xdb\xdd", b"\xdb"))
         self.assertEqual(decoded, payload)
         self.assertFalse(replies)
+
+    def test_boot_low_and_release_send_one_request_each(self):
+        for flag, request, reply in (("--boot-low", b"BOOTL", b"BOOT LOW"),
+                                     ("--boot-release", b"BOOTR", b"BOOT RELEASED")):
+            replies = [b"UNO/1 READY\r\n", reply + b"\r\n"]
+            packets = []
+            link = SimpleNamespace(write=lambda d: packets.append(d) or len(d),
+                                   readline=lambda size: replies.pop(0), close=lambda: None)
+            with patch.dict(sys.modules, {"serial": SimpleNamespace(Serial=lambda *a, **kw: link)}):
+                with patch("uno_bench.time.sleep"), patch("builtins.print"):
+                    self.assertEqual(main(["COM4", flag]), 0)
+            self.assertEqual(packets, [b"\xc0UNO/1\xc0", b"\xc0" + request + b"\xc0"])
+            self.assertFalse(replies)
+

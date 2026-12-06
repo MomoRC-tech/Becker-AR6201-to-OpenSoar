@@ -5,6 +5,9 @@ constexpr uint8_t relayPin = 7;
 constexpr uint8_t relayActive = HIGH;
 constexpr uint8_t relayIdle = relayActive == HIGH ? LOW : HIGH;
 constexpr unsigned long cutMs = 5000;
+// ESP32 GPIO0 (BOOT) through 1 kOhm: only ever driven LOW or left floating, never HIGH (5 V)
+constexpr uint8_t bootPin = 4;
+constexpr unsigned long bootHoldMs = 15000;
 constexpr uint8_t endByte = 0xc0;
 constexpr uint8_t escapeByte = 0xdb;
 
@@ -19,6 +22,13 @@ bool invalid = false;
 bool ready = false;
 bool cycling = false;
 unsigned long cutStarted = 0;
+bool bootHeld = false;
+unsigned long bootStarted = 0;
+
+void releaseBoot() {
+  pinMode(bootPin, INPUT);  // floating; digitalWrite LOW keeps the pull-up off
+  bootHeld = false;
+}
 
 void handleFrame() {
   if (frameSize == 5 && memcmp(frame, "UNO/1", 5) == 0) {
@@ -36,6 +46,15 @@ void handleFrame() {
     cutStarted = millis();
     cycling = true;
     Serial.println(F("CUT"));
+  } else if (ready && frameSize == 5 && memcmp(frame, "BOOTL", 5) == 0) {
+    digitalWrite(bootPin, LOW);  // LOW before OUTPUT: no HIGH glitch
+    pinMode(bootPin, OUTPUT);
+    bootHeld = true;
+    bootStarted = millis();
+    Serial.println(F("BOOT LOW"));
+  } else if (ready && frameSize == 5 && memcmp(frame, "BOOTR", 5) == 0) {
+    releaseBoot();
+    Serial.println(F("BOOT RELEASED"));
   } else {
     Serial.println(F("ERR"));
   }
@@ -80,11 +99,16 @@ void receiveByte(uint8_t value) {
 void setup() {
   digitalWrite(relayPin, relayIdle);
   pinMode(relayPin, OUTPUT);
+  digitalWrite(bootPin, LOW);
+  releaseBoot();
   feed.begin(19200);
   Serial.begin(115200);
 }
 
 void loop() {
+  if (bootHeld && millis() - bootStarted >= bootHoldMs) {
+    releaseBoot();  // silent: the host may have closed the port
+  }
   if (cycling && millis() - cutStarted >= cutMs) {
     digitalWrite(relayPin, relayIdle);
     cycling = false;

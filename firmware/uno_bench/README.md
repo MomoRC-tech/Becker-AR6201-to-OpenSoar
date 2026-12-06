@@ -9,7 +9,7 @@ Bench fixture for [issue #2](https://github.com/MomoRC-tech/Becker-AR6201-to-Ope
 > [!NOTE]
 > **Status:** in use for the bench serial checks of the [firmware plan](../../docs/project/roadmap.md#firmware-plan).
 
-<a href="#bench-equipment"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-1-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-1.svg" alt="1 · Bench equipment" height="30"></picture></a> <a href="#feed-only-setup"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-2-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-2.svg" alt="2 · Feed-only setup" height="30"></picture></a> <a href="#optional-relay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-3-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-3.svg" alt="3 · Optional relay" height="30"></picture></a> <a href="#usb-protocol"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-4-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-4.svg" alt="4 · USB protocol" height="30"></picture></a> <!-- page-menu -->
+<a href="#bench-equipment"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-1-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-1.svg" alt="1 · Bench equipment" height="30"></picture></a> <a href="#feed-only-setup"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-2-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-2.svg" alt="2 · Feed-only setup" height="30"></picture></a> <a href="#optional-relay"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-3-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-3.svg" alt="3 · Optional relay" height="30"></picture></a> <a href="#boot-pin"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-4-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-4.svg" alt="4 · Bridge BOOT pin" height="30"></picture></a> <a href="#usb-protocol"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/menu-firmware-uno_bench-README-5-dark.svg"><img src="../../docs/images/nav/menu-firmware-uno_bench-README-5.svg" alt="5 · USB protocol" height="30"></picture></a> <!-- page-menu -->
 
 <a id="bench-equipment"></a>
 
@@ -72,9 +72,34 @@ Confirm the off and on states independently at the bridge’s 5 V rail with RS-2
 
 ---
 
+<a id="boot-pin"></a>
+
+## 4. 🥾 Bridge BOOT pin
+
+Lets an agent flash the bridge over USB without someone holding BOOT: the bridge board resets from the USB adapter but has no auto-download circuit.
+
+> [!WARNING]
+> The Uno has 5 V logic; ESP32 GPIO0 takes 3.3 V. The sketch only pulls D4 low or leaves it floating, never high. Keep the 1 kΩ resistor in the line: it limits the current if D4 is ever driven high.
+
+| Connection | Wiring |
+| --- | --- |
+| Uno D4 | 1 kΩ resistor, then the bridge BOOT button contact on the GPIO0 side (not the GND side) |
+| Ground | Shared through the PC USB ports while both boards are on USB |
+
+Remove the wire before the bridge goes back into the aircraft.
+
+```powershell
+python tools/uno_bench.py COM4 --boot-low
+esptool --chip esp32 --port COM3 --before default-reset --after hard-reset write-flash -z 0x10000 image.bin
+```
+
+`--boot-low` holds GPIO0 low for 15 s, so start esptool right after it; the chip stays in download mode once entered. `--boot-release` releases it at once.
+
+---
+
 <a id="usb-protocol"></a>
 
-## 4. 📡 USB protocol
+## 5. 📡 USB protocol
 
 The USB link runs at 115,200 baud. Requests start and end with `C0` and use SLIP escapes `DB DC` for `C0` and `DB DD` for `DB`. The host sends one request at a time. The device replies with CR/LF-delimited lines.
 
@@ -83,6 +108,8 @@ The USB link runs at 115,200 baud. Requests start and end with `C0` and use SLIP
 | `UNO/1` | `UNO/1 READY` |
 | `D` followed by 1–64 bytes | `QUEUED` once all payload bytes are queued for RS-232 TX |
 | `CYCLE` | `CUT` when the pin is driven, then `RESTORED` after five seconds. A second request during the cut returns `BUSY` |
+| `BOOTL` | `BOOT LOW`: D4 pulls the bridge GPIO0 low; released silently after 15 s |
+| `BOOTR` | `BOOT RELEASED`: D4 floating |
 
 ---
 
