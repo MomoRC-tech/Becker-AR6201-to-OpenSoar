@@ -22,6 +22,7 @@ Related: ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requir
 | Package | Status | Next step | Done when |
 | --- | --- | --- | --- |
 | **WP10 Version 2 board** | 🟡 **Current focus** | Stage S on the C6 dev board. See [migration](#v2-migration) step V2 | [V10](#v2-migration) release published |
+| WP11 Persistent telemetry and diagnostics | ⬜ Planned | After the C6 Wi-Fi and RAM baselines (V5–V6), confirm Classic FLARM output and the OTA partition budget. [Work package](#persistent-telemetry) | Retained data is readable on the bridge and offline, and logging and export pass the forwarding, power-cut and BLE startup-window checks |
 | WP6 Bridge firmware | 🟡 Open | Check mobile internet on the hotspot. See [step 5](#firmware-plan) | Automatic recovery and simultaneous wired forwarding are verified in the required modes |
 | WP1 Installed equipment | 🟡 Photos and equipment report reviewed ([review](../research/reviews/2026-11-09-installation-claims.md)) | Get the [installed-equipment facts](open-items.md#installed-equipment) from Tom | Inventory, connector map and navigation baseline complete |
 | WP0 Documentation | ✅ Done — [user manual](../manual/user-manual.md), [build guide](../hardware/build-guide.md) and [documentation index](../README.md) with generated navigation graphics (`tools/nav_graphics.py`) | — | — |
@@ -290,6 +291,19 @@ flowchart LR
 | V10 | **Adoption** (stage 4). Owner adopts the C6 as version 2. Update user manual, build guide, modules, wiring, power and housing; README; release with image and [toolchain record](../../firmware/bridge/README.md#build). Owner decides whether the original ESP32 build is kept | — | Release published; docs show version 2 |
 
 Owner decisions on the way, each asked separately with a recommendation: rebuild or second unit (V8), fallback if a gate fails, original ESP32 build after adoption (V10).
+
+<a id="persistent-telemetry"></a>
+
+### 4.1 Persistent telemetry and diagnostics (WP11)
+
+Build on the C6 Wi-Fi bring-up and RAM baselines (V5–V6). Run final BLE acceptance when NAV and RADIO are available under V9.
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| 1. Capture and retain | Save one minute summary of 12 V input min/mean/max and time below threshold, chip temperature, Wi-Fi and BLE NAV/RADIO link quality, per-port forwarding and UART errors, and heap headroom. Keep critical events as timestamped records. Use bounded rotating LittleFS storage within the C6 layout, keeping both OTA slots. | Known bench inputs produce matching records. Power cuts during append and rotation preserve previously committed records in the retained range. OTA preserves the logs. |
+| 2. Observe FLARM and set log time | Passively read the wired Classic FLARM stream. Use valid `$GPRMC` UTC as the sole wall-clock source. Record level 2–3 `$PFLAU` alarms, persistent FLARM status faults and severity 2–3 `$PFLAE` faults. Keep elapsed time from power-on and show inferred flight intervals when FLARM supplies reliable ground/airborne status. | Confirm sentence availability on the installed Classic FLARM configuration and replay valid, malformed and missing frames. Forwarded bytes stay identical. When no valid UTC arrives, show elapsed time. Mark earlier times inferred from a later fix as estimates. |
+| 3. Read and visualize | Add a local diagnostics timeline with FLARM event markers, a structured report and CSV export, and a standalone offline viewer. In BLE mode, retrieve the retained history during the existing 120 s Wi-Fi startup window. | On the supported Android phone, export and open the data offline. A slow or interrupted export leaves the BLE startup deadline intact. |
+| 4. Check forwarding under load | Extend the V3 and V9 fixtures with minute commits, forced rotation and downloads where Wi-Fi is active. Exercise all three serial paths and the applicable Wi-Fi or BLE links. | Forwarding is byte-exact, with no unexplained overruns or routing errors. Record RAM headroom and compare reconnect timing to the baseline. |
 
 ---
 
