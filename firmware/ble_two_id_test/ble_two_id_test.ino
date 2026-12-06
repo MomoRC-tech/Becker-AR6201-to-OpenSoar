@@ -66,7 +66,7 @@
 #error "two advertising sets needed: CONFIG_BT_NIMBLE_MAX_EXT_ADV_INSTANCES=2"
 #endif
 
-#define TEST_VERSION "ble-two-id-test S.2"
+#define TEST_VERSION "ble-two-id-test S.3"
 #define OTA_WINDOW_MS 120000UL
 #define ADV_SLOT_MS 500UL  // turn length while both identities are advertised
 // As the bridge (firmware/bridge/config.h)
@@ -319,7 +319,13 @@ static void setupAdvertising() {
         a.setScannable(true);
         a.setMinInterval(48);  // 30..60 ms, as each identity had on air with one set
         a.setMaxInterval(96);
-        if (i == RADIO) a.setAddress(NimBLEAddress(randomAddr, BLE_ADDR_RANDOM));
+        if (i == RADIO) {
+            // NimBLEAddress(bytes, type) takes the most significant byte first and reverses
+            // it; randomAddr is stored least significant byte first, as ble_hs_id_set_rnd wants.
+            uint8_t msbFirst[6];
+            for (int k = 0; k < 6; k++) msbFirst[k] = randomAddr[5 - k];
+            a.setAddress(NimBLEAddress(msbFirst, BLE_ADDR_RANDOM));
+        }
         a.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);
         a.addServiceUUID(NimBLEUUID(NUS_SERVICE));
         extScan[i]->setName(ids[i].advName);

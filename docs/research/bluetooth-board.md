@@ -7,7 +7,7 @@
 Which ESP32 board can carry the NAV and RADIO Bluetooth links to one phone, and how to prove it on the bench.
 
 > [!NOTE]
-> **Status:** the Waveshare ESP32-C6-DEV-KIT-N8 is the board of the second iteration; it is bought and not yet on hand; an ESP32-C6-Zero (C6FH4) is on hand. Stage S failed on the original ESP32 (S257). Next: stage S on the C6 dev board before any housing change ([open item 15](../project/open-items.md#software-and-acceptance), [roadmap](../project/roadmap.md#bluetooth-decision)).
+> **Status:** stage S failed on the original ESP32 (S257) and on the Waveshare ESP32-C6-DEV-KIT-N8 (S267); the ESP32-S3 shares the cause (inference, S268). The C6 dev board and an ESP32-C6-Zero (C6FH4) are on hand. Next: the owner chooses the fallback ([open item 15](../project/open-items.md#software-and-acceptance), [roadmap](../project/roadmap.md#bluetooth-decision)).
 
 <a href="#problem"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-1-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-1.svg" alt="1 · Why the current ESP32 is not enough" height="30"></picture></a> <a href="#options"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-2-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-2.svg" alt="2 · Options" height="30"></picture></a> <a href="#requirements"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-3-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-3.svg" alt="3 · Board requirements" height="30"></picture></a> <a href="#chips"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-4-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-4.svg" alt="4 · Chips" height="30"></picture></a> <a href="#candidates"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-5-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-5.svg" alt="5 · Boards against the requirements" height="30"></picture></a> <a href="#bench-test"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-research-bluetooth-board-6-dark.svg"><img src="../images/nav/menu-research-bluetooth-board-6.svg" alt="6 · Bench test before any housing work" height="30"></picture></a> <!-- page-menu -->
 
@@ -24,6 +24,7 @@ Related: 📶 [Bridge firmware research](bridge-firmware.md#ble-all-data) · �
 | Stock OpenSoar runs one driver per Bluetooth device and clears a second entry with the same address | NAV (Zander, FLARM, voltage) and RADIO (Becker) need two devices with **different addresses** | S248 |
 | A random static address reconnects after a phone reboot only when bonded | RADIO is bonded; NAV uses the public address | S251 |
 | On the original ESP32, the second link fails (HCI 0x3E) until the phone changes its own address every 8–15 min | The controller ignores a second connection from a phone it is already connected to; firmware cannot fix this | S257 |
+| The ESP32-C6 behaves the same with two advertising sets; two links from two different clients work | Espressif's link layer checks only the phone's address, not which identity it connects to; the host software does not change this | S267, S268 |
 | Bluetooth costs RAM: IRAM 91.5 % used, 8-bit heap minimum 5 kB in network mode | Any solution must leave more RAM than today | S250, S255 |
 | Bluetooth mode draws about 40 mA at 12 V against about 79 mA in the hotspot | The energy saving is the reason for Bluetooth mode | S256 |
 
@@ -40,10 +41,10 @@ Related: 📶 [Bridge firmware research](bridge-firmware.md#ble-all-data) · �
 | C. NAV over BLE, RADIO over Wi-Fi | None | Wi-Fi stays on: no energy saving, and the phone's mobile internet conflict remains |
 | D. One BLE link carrying both streams | None | Needs an OpenSoar change; out of scope for stock OpenSoar |
 | E. Second BLE module for RADIO | Extra part | No spare UART pair on the current ESP32; wiring the module straight to the radio bypasses the bridge's frame checks; second firmware |
-| **F. Bluetooth 5 board with two advertising sets** | New board | **Preferred direction.** Espressif's dual-identity example connects two identities from one phone at once; the original ESP32 is excluded (S258) |
+| F. Bluetooth 5 board with two advertising sets | New board | ❌ Failed on the ESP32-C6 (S267). Inference: every Espressif chip, the S3 included, applies the same rule (S268); a controller that checks both identities, such as Zephyr's, would not (S268) |
 
 > [!TIP]
-> **Direction:** option F, decided by a stage S bench test on a dev board. Option B stays a fallback that keeps the current board.
+> **Direction:** owner decision pending ([open item 15](../project/open-items.md#software-and-acceptance)); option F is ruled out on Espressif chips.
 
 ---
 
@@ -115,7 +116,7 @@ Related: 📶 [Bridge firmware research](bridge-firmware.md#ble-all-data) · �
 Sources: S258, S259, S260; current board S40, S250, S255, S257. The LOLIN S3 Mini could not be checked (page not reachable).
 
 > [!TIP]
-> **Selected for the second iteration:** Waveshare ESP32-C6-DEV-KIT-N8 (ESP32-C6-WROOM-1-N8, DevKitC-1 pinout, 55 × 25.4 mm) for the bench test and the housing variant; a Waveshare ESP32-C6-Zero with the C6FH4 chip (4 MB flash) is on hand. The C6 must prove the two links with NimBLE-Arduino and the low-power UART as the third serial port. If it fails, the S3 boards are next: Waveshare ESP32-S3-Zero (meets every requirement), then Espressif ESP32-S3-DevKitC-1-N16R8. The board goes into the bridge only after it passes the [bench test](#bench-test).
+> **Selected for the second iteration:** Waveshare ESP32-C6-DEV-KIT-N8 (ESP32-C6-WROOM-1-N8, DevKitC-1 pinout, 55 × 25.4 mm) for the bench test and the housing variant; a Waveshare ESP32-C6-Zero with the C6FH4 chip (4 MB flash) is on hand. The C6 failed the two-link check (S267); the S3 boards share the cause (S268), so the board choice waits for the owner's fallback decision.
 
 - **Housing:** every board needs a new ESP32 holder; DevKitC-size boards are about 15 mm longer than today's. The housing stays unchanged until a board passes the bench test.
 - **Zero boards:** with USB plugged in while the UBEC feeds the 5V pad, both sources drive one line. Either never plug in USB while 12 V is on, or add a Schottky diode in the UBEC feed (circuit decision for the owner).
@@ -128,8 +129,10 @@ Sources: S258, S259, S260; current board S40, S250, S255, S257. The LOLIN S3 Min
 
 Test image on the chosen dev board, flashed over USB (the current firmware cannot update an S3 or C6 over the air). Keep the radio and aircraft equipment disconnected.
 
+`tools/ble_probe.py` repeats the link checks from the PC without the phone (`scan`, `stream`, `rounds`, `drop`, `cmd`; see its header). The PC is a second client, not acceptance. Tested with Windows 11, a TP-Link Bluetooth 6.0 USB adapter (driver 20.11.3040.3001), Python 3.12.10 and bleak 3.1.0 (S267).
+
 - [ ] **Image:** NimBLE-Arduino 2.5.2 with `CONFIG_BT_NIMBLE_EXT_ADV` and 2 advertising sets; set 0 NAV on the public address, set 1 RADIO on the bonded static random address; both connectable, legacy advertising packets, advertising at the same time.
-- [ ] **Two links:** Pixel 4a, stock OpenSoar devices A and B: both connect within 30 s in both orders, 10 rounds each, without HCI 0x3E runs.
+- [ ] **Two links:** Pixel 4a, stock OpenSoar devices A and B: both connect within 30 s in both orders, 10 rounds each, without HCI 0x3E runs. Failed on the C6 (S267).
 - [ ] **Reconnect:** each link reconnects by itself while the other keeps streaming; traffic stays separate; the RADIO bond survives a phone reboot.
 - [ ] **RAM:** lowest free internal heap and largest block with both links streaming and in the Wi-Fi start window; compare with the current ESP32 ([RAM in Bluetooth mode](../project/roadmap.md#ble-ram)).
 - [ ] **Serial:** all three UARTs at once at the installed baud rates; on a C6, the low-power UART during flash writes and radio activity.
