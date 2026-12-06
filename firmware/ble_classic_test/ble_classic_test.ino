@@ -2,8 +2,9 @@
  * Bluetooth option B test: NAV over BLE, RADIO over Classic Bluetooth (SPP), one Bluedroid
  * host on the original ESP32 (docs/research/bluetooth-board.md, option B; S271).
  *
- * Runs on the assembled bridge in place of the bridge firmware. Flash it over USB with the
- * BOOT button held: OTA uploads fail while Bluetooth runs (S272).
+ * Runs on the assembled bridge in place of the bridge firmware. Update it over the air after
+ * OTAMODE (B.6 on); OTA uploads fail while Bluetooth runs (S272). From an older image, flash
+ * over USB with the BOOT button held (the board has no auto-download circuit).
  *   NAV    BLE, public address, Nordic UART service, name BridgeTom-NAV, no security;
  *          sends $PBLEN,<s>*CS once a second
  *   RADIO  Classic Bluetooth serial port (SPP), same public address, name BridgeTom-RADIO,
@@ -29,6 +30,11 @@
  *   STATUS                      links, sentences sent, heap
  *   LOG                         event log with times
  *   DROP NAV|RADIO|ALL <s>      close the link(s) and refuse them for s seconds (5..900)
+ *   OTAMODE                     restart into a 300 s OTA window without Bluetooth, then
+ *                               restart normally (OTA uploads fail while Bluetooth runs)
+ *
+ * NAV check: a NAV link that is not subscribed 15 s after connecting is closed, so the
+ * phone connects again from scratch (after a restart OpenSoar stayed without data, S272).
  *
  * Original ESP32: ESP32 Dev Module, Minimal SPIFFS, 160 MHz; arduino-esp32 3.3.13 built-in
  * BLE (Bluedroid) and BluetoothSerial libraries.
@@ -51,7 +57,7 @@
 #error "Classic Bluetooth: original ESP32 only"
 #endif
 
-#define TEST_VERSION "ble-classic-test B.5"
+#define TEST_VERSION "ble-classic-test B.6"
 #ifndef BT_FIRST
 #define BT_FIRST 1  // comparison image: start Bluetooth before the Wi-Fi window
 #endif
@@ -59,6 +65,8 @@
 #define WITH_BLE 1  // build with -DWITH_BLE=0 for a Classic-only comparison image
 #endif
 #define OTA_WINDOW_MS 120000UL
+#define OTA_ONLY_WINDOW_MS 300000UL  // OTAMODE: update window without Bluetooth
+#define NAV_SUBSCRIBE_MS 15000UL     // NAV connected but not subscribed: close it so the phone starts over
 // As the bridge (firmware/bridge/config.h)
 #define HOSTNAME "wifi-bridgetom"
 #define HOTSPOT_CHANNEL 11
@@ -124,8 +132,11 @@ static WifiSettings readBridgeWifi() {
 // ---- OTA window (as the two-identity test, without password) ----
 
 static volatile bool otaRunning = false;
+static void navSubscribeCheck();
+RTC_NOINIT_ATTR static uint32_t otaOnlyMagic;  // survives esp_restart()
+#define OTA_ONLY_MAGIC 0x07A0B1E5UL
 
-static void otaWindow() {
+static void otaWindow(uint32_t windowMs) {
     const WifiSettings w = readBridgeWifi();
     WiFi.persistent(false);
     WiFi.setHostname(HOSTNAME);
@@ -169,9 +180,11 @@ static void otaWindow() {
         Serial.printf("OTA upload failed (%u)\n", (unsigned)e);
     });
     ArduinoOTA.begin();
-    event("ota: window open for %lu s", OTA_WINDOW_MS / 1000);
-    while (millis() < OTA_WINDOW_MS || otaRunning) {
+    event("ota: window open for %lu s", windowMs / 1000);
+    const uint32_t opened = millis();
+    while (millis() - opened < windowMs || otaRunning) {
         ArduinoOTA.handle();
+        navSubscribeCheck();
         delay(10);
     }
     ArduinoOTA.end();
@@ -200,6 +213,7 @@ static BLECharacteristic* tx = nullptr;
 static volatile uint16_t navConnId = 0xFFFF;
 static volatile bool navSubscribed = false;
 static volatile bool navAdvRestart = false;
+static volatile uint32_t navConnectAt = 0;
 
 static portMUX_TYPE cmdLock = portMUX_INITIALIZER_UNLOCKED;
 static char pendingCmd[33];
@@ -248,6 +262,7 @@ class NavServer : public BLEServerCallbacks {
     void onConnect(BLEServer*, esp_ble_gatts_cb_param_t* p) override {
         navConnId = p->connect.conn_id;
         navSubscribed = false;
+        navConnectAt = millis() ? millis() : 1;
         linkUp(NAV);
     }
     void onDisconnect(BLEServer*, esp_ble_gatts_cb_param_t* p) override {
@@ -291,6 +306,14 @@ static void sppEvent(esp_spp_cb_event_t e, esp_spp_cb_param_t* p) {
 static void radioScan(bool on) {
     esp_bt_gap_set_scan_mode(on ? ESP_BT_CONNECTABLE : ESP_BT_NON_CONNECTABLE,
                              on ? ESP_BT_GENERAL_DISCOVERABLE : ESP_BT_NON_DISCOVERABLE);
+}
+
+void navSubscribeCheck() {
+    if (!server || !links[NAV].up || navSubscribed || !navConnectAt) return;
+    if (millis() - navConnectAt < NAV_SUBSCRIBE_MS) return;
+    navConnectAt = 0;  // once per connection
+    event("NAV not subscribed after %lu s, closing", NAV_SUBSCRIBE_MS / 1000);
+    if (navConnId != 0xFFFF) server->disconnect(navConnId);
 }
 
 static void navAdvertise() {
@@ -354,8 +377,13 @@ static void command(String line) {
             if (links[RADIO].up) spp.disconnect();
             event("RADIO dropped for %ld s", s);
         }
+    } else if (line == "OTAMODE") {
+        reply("OTAMODE: restarting into the update window");
+        delay(300);
+        otaOnlyMagic = OTA_ONLY_MAGIC;
+        esp_restart();
     } else {
-        reply("Commands: STATUS LOG DROP NAV|RADIO|ALL <s>");
+        reply("Commands: STATUS LOG DROP NAV|RADIO|ALL <s> OTAMODE");
     }
 }
 
@@ -403,11 +431,18 @@ static void startBluetooth() {
 void setup() {
     Serial.begin(115200);
     Serial.printf("\n%s\n", TEST_VERSION);
+    if (otaOnlyMagic == OTA_ONLY_MAGIC) {
+        otaOnlyMagic = 0;
+        event("OTAMODE: update window without Bluetooth");
+        otaWindow(OTA_ONLY_WINDOW_MS);
+        esp_restart();
+    }
+    otaOnlyMagic = 0;
 #if BT_FIRST
     startBluetooth();  // comparison: Classic up before Wi-Fi ever starts
-    otaWindow();
+    otaWindow(OTA_WINDOW_MS);
 #else
-    otaWindow();
+    otaWindow(OTA_WINDOW_MS);
     startBluetooth();
 #endif
     enableLoopWDT();
@@ -457,6 +492,7 @@ void loop() {
             else radioScan(true);
         }
     }
+    navSubscribeCheck();
     if (navAdvRestart) {
         navAdvRestart = false;
         delay(50);
