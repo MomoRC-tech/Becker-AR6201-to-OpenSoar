@@ -1,6 +1,6 @@
-# Bridge firmware
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-home-dark.svg"><img src="../../docs/images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-use-dark.svg"><img src="../../docs/images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-build-dark.svg"><img src="../../docs/images/nav/top-build.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-fw-on-dark.svg"><img src="../../docs/images/nav/top-fw-on.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/nav/top-project-dark.svg"><img src="../../docs/images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 📚 [Documentation](../../docs/README.md) › 💾 Firmware › **Bridge firmware**
+# Bridge firmware
 
 ESP32 firmware for Zander, FLARM, Becker and supply voltage over TCP. The [roadmap](../../docs/project/roadmap.md#work-packages) tracks current acceptance. Bench evidence and firmware revisions are in the [source register](../../docs/research/sources.md#source-register).
 

@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# 🧱 Modules and parts
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Modules and parts**
+# 🧱 Modules and parts
 
 The modules the bridge is built from, how to orient them, and the shopping list for one bridge.
 
@@ -214,5 +214,7 @@ For one bridge, bridge end only — the device-side connectors and harness alrea
 | 13 | — | as needed | Hookup wire 22 AWG, stranded, silver-plated, PTFE-insulated (typical OD about 1.3 mm) in orange and black | Power branches from the junctions and the instrument-ground wire; the UBEC's own input and output leads are used where they reach |
 
 ---
+
+<a href="build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-prev-docs-hardware-build-guide-dark.svg"><img src="../images/nav/foot-prev-docs-hardware-build-guide.svg" alt="Previous: Build guide" width="49%"></picture></a> <a href="housing.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-next-docs-hardware-housing-dark.svg"><img src="../images/nav/foot-next-docs-hardware-housing.svg" alt="Next: Housing" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

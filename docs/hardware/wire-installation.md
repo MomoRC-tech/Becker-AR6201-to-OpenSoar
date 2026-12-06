@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# 🪛 Wire installation
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Wire installation**
+# 🪛 Wire installation
 
 Install the bridge harness in housing v16, using the pictures to find each group of wires and its route.
 
@@ -127,5 +127,7 @@ Twist and fit each prewired pair separately, then trim and strip at the MAX490 e
 - [ ] With the instruments disconnected, check continuity, polarity and shorts before applying power. Follow the [bench bring-up checklist](wiring.md#bring-up) before connecting any instrument.
 
 ---
+
+<a href="wiring.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-prev-docs-hardware-wiring-dark.svg"><img src="../images/nav/foot-prev-docs-hardware-wiring.svg" alt="Previous: Signal wiring" width="49%"></picture></a> <a href="power.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-next-docs-hardware-power-dark.svg"><img src="../images/nav/foot-next-docs-hardware-power.svg" alt="Next: Power and grounding" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# 🔌 Signal wiring
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Signal wiring**
+# 🔌 Signal wiring
 
 Use the existing instrument leads to build the glider-side plug for the bridge, then check the harness on the bench.
 
@@ -262,5 +262,7 @@ After bench validation and separate approval ([work packages](../project/roadmap
 - [ ] **16.** Before the first connection, with power off and the instruments disconnected, use the moulded contact numbers to check each harness conductor end to end through the mated DE-9 against the [pinout](#de9-pinout). Check for unintended connections between signals and from signals to ground or the shell. Allow for the three ground contacts that share GND-J.
 
 ---
+
+<a href="housing.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-prev-docs-hardware-housing-dark.svg"><img src="../images/nav/foot-prev-docs-hardware-housing.svg" alt="Previous: Housing" width="49%"></picture></a> <a href="wire-installation.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-next-docs-hardware-wire-installation-dark.svg"><img src="../images/nav/foot-next-docs-hardware-wire-installation.svg" alt="Next: Wire installation" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

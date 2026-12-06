@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# 🧾 Schematic
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Schematic**
+# 🧾 Schematic
 
 All boards of the bridge and their connections on one KiCad sheet, drawn from the pin tables in [signal wiring](wiring.md) and [power and grounding](power.md), which own every connection ([ADR-06](../design/architecture.md#adr-06)).
 
@@ -39,5 +39,7 @@ Edit the pin table first, then the schematic.
 - [ ] Schematic and SVG committed together.
 
 ---
+
+<a href="power.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-prev-docs-hardware-power-dark.svg"><img src="../images/nav/foot-prev-docs-hardware-power.svg" alt="Previous: Power and grounding" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

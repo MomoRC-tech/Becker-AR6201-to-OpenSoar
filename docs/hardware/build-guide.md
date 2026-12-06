@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# 🛠️ Build guide
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Build guide**
+# 🛠️ Build guide
 
 The order in which to build one bridge, from parts to a passed bench check; each step links to the page with the details.
 
@@ -81,5 +81,7 @@ Work through the bench bring-up with the aircraft equipment disconnected, then f
 | [🏗️ Architecture](../design/architecture.md) | Why the bridge is built this way |
 
 ---
+
+<a href="modules.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-next-docs-hardware-modules-dark.svg"><img src="../images/nav/foot-next-docs-hardware-modules.svg" alt="Next: Modules and parts" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

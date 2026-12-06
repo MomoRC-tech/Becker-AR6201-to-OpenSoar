@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# 📦 Housing
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Housing**
+# 📦 Housing
 
 Mechanical design of the bridge: what goes inside, part sizes, connectors on the housing, internal layout.
 
@@ -486,5 +486,7 @@ Follow the [illustrated installation sequence](wire-installation.md) when fittin
 | Signals | C-V between J2-5 and J2-14 | — | Leaded disc | Beside J2, flat against the side wall | 15.9 + 11.4 | Measure | Fit | Fit the leads individually |
 
 ---
+
+<a href="modules.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-prev-docs-hardware-modules-dark.svg"><img src="../images/nav/foot-prev-docs-hardware-modules.svg" alt="Previous: Modules and parts" width="49%"></picture></a> <a href="wiring.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-next-docs-hardware-wiring-dark.svg"><img src="../images/nav/foot-next-docs-hardware-wiring.svg" alt="Next: Signal wiring" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

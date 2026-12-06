@@ -1,8 +1,8 @@
 <a id="top"></a>
 
-# ⚡ Power and grounding
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-on-dark.svg"><img src="../images/nav/top-build-on.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-dark.svg"><img src="../images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../../README.md) › 🔧 Hardware › **Power and grounding**
+# ⚡ Power and grounding
 
 How the bridge is supplied and grounded, where ground loops close, which currents each wire carries, and what a broken wire does.
 
@@ -173,5 +173,7 @@ V_{\text{GPIO34}} = V_{\text{in}} \cdot \frac{10\text{ k}\Omega}{100\text{ k}\Om
 - **What it shows:** the voltage at the bridge's input, a few millivolts below the aircraft supply at F1 (estimate). Battery sag while the radio transmits shows up, since the radio's current does not flow through the bridge's supply wire.
 
 ---
+
+<a href="wire-installation.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-prev-docs-hardware-wire-installation-dark.svg"><img src="../images/nav/foot-prev-docs-hardware-wire-installation.svg" alt="Previous: Wire installation" width="49%"></picture></a> <a href="schematic.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/foot-next-docs-hardware-schematic-dark.svg"><img src="../images/nav/foot-next-docs-hardware-schematic.svg" alt="Next: Schematic" width="49%"></picture></a> <!-- page-footer -->
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

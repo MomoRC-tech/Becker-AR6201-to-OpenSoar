@@ -1,19 +1,19 @@
 <a id="top"></a>
 
-# 📚 Documentation
+<a href="../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/top-home-dark.svg"><img src="images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="#use"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/top-use-dark.svg"><img src="images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="#build"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/top-build-dark.svg"><img src="images/nav/top-build.svg" alt="Build" height="34"></picture></a> <a href="#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/top-fw-dark.svg"><img src="images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="#project"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/top-project-dark.svg"><img src="images/nav/top-project.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
 
-🏠 [Overview](../README.md) › **Documentation**
+# 📚 Documentation
 
 Every page of the project, grouped by what you want to do.
 
 > [!NOTE]
 > **Status:** current focus and next steps are in the [roadmap](project/roadmap.md#work-packages).
 
-<a href="#manual"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-1-dark.svg"><img src="images/nav/menu-index-1.svg" alt="1 · Use" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-2-dark.svg"><img src="images/nav/menu-index-2.svg" alt="2 · Build" height="30"></picture></a> <a href="#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-3-dark.svg"><img src="images/nav/menu-index-3.svg" alt="3 · Firmware" height="30"></picture></a> <a href="#background"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-4-dark.svg"><img src="images/nav/menu-index-4.svg" alt="4 · Background" height="30"></picture></a> <!-- page-menu -->
+<a href="#use"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-1-dark.svg"><img src="images/nav/menu-index-1.svg" alt="1 · Use" height="30"></picture></a> <a href="#build"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-2-dark.svg"><img src="images/nav/menu-index-2.svg" alt="2 · Build" height="30"></picture></a> <a href="#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-3-dark.svg"><img src="images/nav/menu-index-3.svg" alt="3 · Firmware" height="30"></picture></a> <a href="#project"><picture><source media="(prefers-color-scheme: dark)" srcset="images/nav/menu-index-4-dark.svg"><img src="images/nav/menu-index-4.svg" alt="4 · Project" height="30"></picture></a> <!-- page-menu -->
 
 ---
 
-<a id="manual"></a>
+<a id="use"></a>
 
 ## 1. 📖 Use
 
@@ -23,7 +23,7 @@ Every page of the project, grouped by what you want to do.
 
 ---
 
-<a id="hardware"></a>
+<a id="build"></a>
 
 ## 2. 🔧 Build
 
@@ -52,9 +52,9 @@ Every page of the project, grouped by what you want to do.
 
 ---
 
-<a id="background"></a>
+<a id="project"></a>
 
-## 4. 🧩 Background
+## 4. 🧭 Project
 
 | Page | What you find there |
 | --- | --- |

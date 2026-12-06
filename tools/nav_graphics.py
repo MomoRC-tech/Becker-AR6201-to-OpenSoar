@@ -29,6 +29,7 @@ TONES = {
     "busy": ("#1f6feb", "#ddf4ff", "#0c2d6b"),
     "good": ("#1a7f37", "#dafbe1", "#0f2d19"),
     "fallback": ("#bc4c00", "#fff1e5", "#3d1f00"),
+    "fw": ("#1f6feb", "#ddf4ff", "#0c2d6b"),
 }
 
 
@@ -66,6 +67,7 @@ def icon(kind, cx, cy, color):
         "map": [f'M{cx - 10} {cy - 7} L{cx - 3} {cy - 9} L{cx + 3} {cy - 7} L{cx + 10} {cy - 9} V{cy + 7} L{cx + 3} {cy + 9} L{cx - 3} {cy + 7} L{cx - 10} {cy + 9} Z',
                 f'M{cx - 3} {cy - 9} V{cy + 7} M{cx + 3} {cy - 7} V{cy + 9}'],
         "code": [f'M{cx - 4} {cy - 6} L{cx - 10} {cy} L{cx - 4} {cy + 6}', f'M{cx + 4} {cy - 6} L{cx + 10} {cy} L{cx + 4} {cy + 6}', f'M{cx + 2} {cy - 8} L{cx - 2} {cy + 8}'],
+        "home": [f'M{cx - 9} {cy} L{cx} {cy - 8} L{cx + 9} {cy}', f'M{cx - 6} {cy - 2} V{cy + 8} H{cx + 6} V{cy - 2}'],
         "bluetooth": [f'M{cx - 6} {cy - 5} L{cx + 6} {cy + 5} L{cx} {cy + 10} V{cy - 10} L{cx + 6} {cy - 5} L{cx - 6} {cy + 5}'],
     }[kind]
     o += [f'<path d="{d}" {st}/>' for d in p]
@@ -83,7 +85,7 @@ def save(name, w, h, draw, title):
     """draw(theme_dict, theme_name) -> body list; writes name.svg and name-dark.svg."""
     for t in THEMES:
         path = os.path.join(OUT, f"{name}{'' if t == 'light' else '-dark'}.svg")
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        with open(path, "w", encoding="utf-8", newline="\r\n") as f:
             f.write(svg(w, h, draw(THEMES[t], t), title, t))
     return name
 
@@ -273,51 +275,162 @@ def preview(path, items):
         f.write('<!doctype html><meta charset="utf-8"><title>Navigation graphics</title><body style="margin:0">' + "".join(rows))
 
 
-# ------------------------------------------------------------------- contents
-# Section menus are read from the pages: every docs page with three or more numbered H2
-# sections gets one pill per section, on the line that ends with MENU_MARK.
+# ------------------------------------------------------------- site navigation
+# Every page gets a top bar above its title (one tab per area, the page's area highlighted), a section menu when it has three or more numbered H2 sections, and
+# previous/next cards on pages along a reading path. All three are rewritten on each run.
+AREAS = {  # key: (icon, tone, label, anchor in docs/README.md)
+    "use": ("book", "use", "Use", "use"),
+    "build": ("chip", "build", "Build", "build"),
+    "fw": ("code", "fw", "Firmware", "firmware"),
+    "project": ("map", "ref", "Project", "project"),
+}
+FOLDER_AREA = [("docs/manual/", "use"), ("docs/hardware/", "build"), ("cad/", "build"), ("firmware/", "fw"),
+               ("docs/design/", "project"), ("docs/project/", "project"), ("docs/research/", "project")]
+# Reading paths: previous/next cards in this order.
+PATHS = [["docs/hardware/build-guide.md", "docs/hardware/modules.md", "docs/hardware/housing.md",
+          "docs/hardware/wiring.md", "docs/hardware/wire-installation.md", "docs/hardware/power.md",
+          "docs/hardware/schematic.md"]]
+TOP_MARK = "<!-- top-bar -->"
 MENU_MARK = "<!-- page-menu -->"
+FOOT_MARK = "<!-- page-footer -->"
 OLD_MENU = "📑 **On this page:**"
-CATEGORY_TONE = {"📖 Manual": "use", "🔧 Hardware": "build"}
 
 
-def page_menus():
-    """Yield (path, tone, [(label, anchor)]) for docs pages that need a section menu."""
+def tab(name, kind, tone, label, active):
+    """Top-bar tab: small icon disc and label; the active tab is tinted."""
+    h = 34
+    w = round(38 + text_width(label, 14, bold=True) * 0.9 + 12)
+
+    def draw(th, t):
+        c, tt = tint(tone, t)
+        fill, stroke = (tt, c) if active else (th["card"], th["line"])
+        return [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="9" fill="{fill}" stroke="{stroke}" stroke-width="{1.8 if active else 1.2}"/>',
+                '<g transform="translate(19 17) scale(0.62) translate(-19 -17)">' + "".join(icon(kind, 19, 17, c)) + "</g>",
+                txt(37, 22, label, 14, th["ink"], bold=True)]
+    return save(name, w, h, draw, label)
+
+
+def foot_card(name, direction, title, tone, w=300, h=64):
+    """Previous/next card for the page footer."""
+    def draw(th, t):
+        c, _ = tint(tone, t)
+        left = direction == "prev"
+        x, a, tx = (22, "start", 44) if left else (w - 22, "end", w - 44)
+        chev = f'M{x + 5} {h / 2 - 6} L{x - 1} {h / 2} L{x + 5} {h / 2 + 6}' if left else f'M{x - 5} {h / 2 - 6} L{x + 1} {h / 2} L{x - 5} {h / 2 + 6}'
+        return [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="12" fill="{th["card"]}" stroke="{th["line"]}" stroke-width="1.5"/>',
+                f'<path d="{chev}" fill="none" stroke="{c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+                txt(tx, 26, "Previous" if left else "Next", 12, th["sub"], anchor=a),
+                txt(tx, 46, title, 16, th["ink"], bold=True, anchor=a)]
+    return save(name, w, h, draw, f"{'Previous' if direction == 'prev' else 'Next'}: {title}")
+
+
+def site_pages():
+    """Repository-relative paths of every page that carries site navigation."""
     import glob
+    pages = glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True)
+    pages += glob.glob(os.path.join(ROOT, "firmware", "**", "README.md"), recursive=True)
+    pages += glob.glob(os.path.join(ROOT, "cad", "**", "README.md"), recursive=True)
+    rels = sorted(os.path.relpath(p, ROOT).replace("\\", "/") for p in pages)
+    return [r for r in rels if not r.startswith(("docs/research/reviews/", "docs/agents/"))]
+
+
+def area_of(rel):
+    return next((a for prefix, a in FOLDER_AREA if rel.startswith(prefix)), None)
+
+
+def page_title(rel):
     import re
-    pages = [os.path.join(ROOT, "README.md")] + sorted(glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True))
-    for path in pages:
-        rel = os.path.relpath(path, ROOT).replace("\\", "/")
-        if rel.startswith(("docs/research/reviews/", "docs/agents/")):
-            continue
-        text = open(path, encoding="utf-8").read()
-        items = [(re.sub(r"^[^\w(]+", "", title).strip(), anchor)
-                 for anchor, title in re.findall(r'<a id="([^"]+)"></a>\s*\n## \d+\. (.+)$', text, re.M)]
-        if len(items) < 3:
-            continue
-        tone = "use" if rel == "README.md" else next((t for k, t in CATEGORY_TONE.items() if f"› {k} ›" in text), "ref")
-        yield path, tone, items
+    text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+    m = re.search(r"^# (.+)$", text, re.M)
+    return re.sub(r"^[^\w(]+", "", m.group(1)).strip() if m else rel
 
 
-def sync_menus():
-    """Generate the pills and rewrite each page's menu line."""
-    for path, tone, items in page_menus():
-        key = os.path.splitext(os.path.relpath(path, os.path.join(ROOT, "docs")))[0].replace("\\", "-").replace("/", "-")
-        key = {"README": "index", "..-README": "readme"}.get(key, key)
-        for i, (label, _) in enumerate(items, 1):
-            pill(f"menu-{key}-{i}", i, label, tone)
-        rel = os.path.relpath(OUT, os.path.dirname(path)).replace("\\", "/")
-        line = links(f"menu-{key}", items, rel) + " " + MENU_MARK
-        lines = open(path, encoding="utf-8").read().split("\n")
-        idx = [n for n, l in enumerate(lines) if l.endswith(MENU_MARK) or l.startswith(OLD_MENU)
-               or (l.startswith('<a href="#') and "/menu-" in l)]
-        if not idx:
-            print(f"no menu line: {os.path.relpath(path, ROOT)}")
-            continue
-        lines[idx[0]] = line
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+def up(rel):
+    """Relative prefix from the page's folder to the repository root."""
+    depth = rel.count("/")
+    return "../" * depth
+
+
+def nav_dir(rel):
+    """Relative path from the page's folder to docs/images/nav."""
+    return os.path.relpath(OUT, os.path.join(ROOT, os.path.dirname(rel))).replace("\\", "/")
+
+
+def top_bar(rel):
+    area = area_of(rel)
+    r = up(rel)
+    nav = nav_dir(rel)
+    index = "" if rel == "docs/README.md" else r + "docs/README.md"
+    items = [(f'{r}README.md', "top-home", "Overview")]
+    items += [(f'{index}#{anchor}', f"top-{k}" + ("-on" if k == area else ""), label) for k, (_, _, label, anchor) in AREAS.items()]
+    return " ".join(f'<a href="{href}">{picture(n, label, nav, height=34)}</a>' for href, n, label in items) + " " + TOP_MARK
+
+
+def footer(rel):
+    for path in PATHS:
+        if rel in path:
+            i = path.index(rel)
+            nav, cells = nav_dir(rel), []
+            tone = AREAS[area_of(rel)][1]
+            for j, d in ((i - 1, "prev"), (i + 1, "next")):
+                if 0 <= j < len(path):
+                    target = path[j]
+                    title = page_title(target)
+                    name = f"foot-{d}-" + os.path.splitext(target)[0].replace("/", "-")
+                    foot_card(name, d, title, tone)
+                    href = os.path.relpath(os.path.join(ROOT, target), os.path.join(ROOT, os.path.dirname(rel))).replace("\\", "/")
+                    cells.append(f'<a href="{href}">{picture(name, ("Previous: " if d == "prev" else "Next: ") + title, nav, width="49%")}</a>')
+            return " ".join(cells) + " " + FOOT_MARK
+    return None
+
+
+def menu_items(text):
+    import re
+    return [(re.sub(r"^[^\w(]+", "", title).strip(), anchor)
+            for anchor, title in re.findall(r'<a id="([^"]+)"></a>\s*\n## \d+\. (.+)$', text, re.M)]
+
+
+def sync_pages():
+    """Rewrite top bar, section menu and footer on every page."""
+    for k, (kind, tone, label, _) in AREAS.items():
+        tab(f"top-{k}", kind, tone, label, False)
+        tab(f"top-{k}-on", kind, tone, label, True)
+    tab("top-home", "home", "neutral", "Overview", False)
+    for rel in ["README.md"] + site_pages():
+        path = os.path.join(ROOT, rel)
+        lines = open(path, encoding="utf-8").read().replace("\r\n", "\n").split("\n")
+        text = "\n".join(lines)
+        if rel != "README.md":  # top bar right above the title; it replaces the old breadcrumb
+            for n in [n for n, l in enumerate(lines) if l.endswith(TOP_MARK) or l.startswith("🏠 ")][::-1]:
+                del lines[n:n + 2 if n + 1 < len(lines) and not lines[n + 1].strip() else n + 1]
+            h1 = next(n for n, l in enumerate(lines) if l.startswith("# "))
+            lines[h1:h1] = [top_bar(rel), ""]
+        items = menu_items(text)
+        if len(items) >= 3:
+            key = "readme" if rel == "README.md" else os.path.splitext(rel)[0].replace("docs/", "", 1).replace("/", "-")
+            key = "index" if key == "README" else key
+            tone = "use" if rel == "README.md" else AREAS[area_of(rel)][1] if area_of(rel) else "ref"
+            for i, (label, _) in enumerate(items, 1):
+                pill(f"menu-{key}-{i}", i, label, tone)
+            nav = nav_dir(rel)
+            idx = [n for n, l in enumerate(lines) if l.endswith(MENU_MARK) or l.startswith(OLD_MENU)]
+            if idx:
+                lines[idx[0]] = links(f"menu-{key}", items, nav) + " " + MENU_MARK
+            else:
+                print(f"no menu line: {rel}")
+        foot = footer(rel)
+        idx = [n for n, l in enumerate(lines) if l.endswith(FOOT_MARK)]
+        if foot and idx:
+            lines[idx[0]] = foot
+        elif foot:
+            top = next((n for n, l in enumerate(lines) if l.startswith("<kbd>[⬆️ Back to top]")), len(lines))
+            lines[top:top] = [foot, ""]
+        elif idx:
+            del lines[idx[0]:idx[0] + 2]
+        with open(path, "w", encoding="utf-8", newline="\r\n") as f:
             f.write("\n".join(lines))
-        print(f"menu {key}: {len(items)} sections")
+
+
 # Step strips: strip key -> (tone, [(label, anchor), ...]); pills joined by chevrons.
 STEPS = {
     "use": ("use", [("Power on", "power-on"), ("Join the Wi-Fi", "join-wifi"),
@@ -349,10 +462,10 @@ if __name__ == "__main__":
              card("card-dev-docs", "list", "ref", "All documentation", "Design, research, sources"),
              card("card-dev-firmware", "code", "ref", "Firmware and tools", "Build, upload, bench tests")]
     features = [feature_card(n, k, tone, title, sub, badge) for n, k, tone, title, sub, badge, _, _ in FEATURES]
-    for old in os.listdir(OUT):  # menus are regenerated from the pages; drop stale pills
-        if old.startswith("menu-"):
+    for old in os.listdir(OUT):  # navigation is regenerated from the pages; drop stale graphics
+        if old.startswith(("menu-", "top-", "foot-")):
             os.remove(os.path.join(OUT, old))
-    sync_menus()
+    sync_pages()
     strips = {k: [pill(f"step-{k}-{i}", i, l, tone, chevron=(i < len(items))) for i, (l, _) in enumerate(items, 1)]
               for k, (tone, items) in STEPS.items()}
     states = [wifi_startup(), settings_trial()]

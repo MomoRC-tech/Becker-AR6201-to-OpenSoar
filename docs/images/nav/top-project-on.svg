@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="99" height="34" viewBox="0 0 99 34" role="img" aria-label="Project">
+<title>Project</title>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<rect x="0.75" y="0.75" width="97.5" height="32.5" rx="9" fill="#eceff1" stroke="#5b6b7a" stroke-width="1.8"/>
+<g transform="translate(19 17) scale(0.62) translate(-19 -17)"><circle cx="19" cy="17" r="18" fill="#5b6b7a"/><path d="M9 10 L16 8 L22 10 L29 8 V24 L22 26 L16 24 L9 26 Z" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 8 V24 M22 10 V26" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="37" y="22" font-size="14" fill="#1f2328" text-anchor="start" font-weight="600">Project</text>
+</g>
+</svg>

@@ -60,12 +60,12 @@ Write for a person building the bridge, not for an auditor.
 
 ## Page layout
 
-Pages must be easy to scan for a human reader. Every page in docs/ (except the frozen reviews and the agent configuration in docs/agents) follows this pattern:
+Pages must be easy to scan for a human reader. Every page in docs/ (except the frozen reviews and the agent configuration in docs/agents) and every README under firmware/ and cad/ follows this pattern:
 
 | Element | Form |
 | --- | --- |
-| Title | `# <icon> Title`, preceded by `<a id="top"></a>` |
-| Breadcrumb | `🏠 [Overview](…) › <category icon> Category › **Page**` |
+| Title | `# <icon> Title`, preceded by `<a id="top"></a>` and the top bar |
+| Top bar | Generated tabs above the title: 🏠 Overview · 📖 Use · 🔧 Build · 💾 Firmware · 🧭 Project, the page's area highlighted. The line ends in `<!-- top-bar -->`; `python tools/nav_graphics.py` writes it from the page's folder |
 | Purpose | One sentence on what the page is for |
 | Status | One `> [!NOTE]` box with **Status:** — the only status statement on the page |
 | Contents | Section menu: one line of generated pills for the H2 sections when a page has three or more. `python tools/nav_graphics.py` builds it from the numbered H2 sections and their ids and rewrites the line ending in `<!-- page-menu -->`; run it after adding or renaming a section |
@@ -74,9 +74,9 @@ Pages must be easy to scan for a human reader. Every page in docs/ (except the f
 | Separators | `---` between H2 sections |
 | Alerts | `[!TIP]` for current selections/decisions, `[!WARNING]` for hazards only (one per hazard) |
 | Collapsibles | Only for large reference images. Summary: `<summary><b>🖼️ Show …</b> (click to expand)</summary>` |
-| Footer | `<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](…)</kbd>` |
+| Footer | Previous/next cards on pages along a reading path (`PATHS` in the script, line ending in `<!-- page-footer -->`), then `<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](…)</kbd>` |
 
-Category icons: 📖 Manual · 🔧 Hardware · 🧩 Design · 📋 Project · 🔬 Research.
+Areas (top bar, docs index and section menu colour): 📖 Use (docs/manual) · 🔧 Build (docs/hardware, cad) · 💾 Firmware (firmware) · 🧭 Project (docs/design, docs/project, docs/research). Firmware and CAD READMEs follow the same layout.
 
 ### Visual elements
 
