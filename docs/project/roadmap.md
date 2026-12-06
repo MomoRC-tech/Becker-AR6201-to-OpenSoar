@@ -23,6 +23,7 @@ Related: ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requir
 | --- | --- | --- | --- |
 | **WP10 Version 2 board** | 🟡 **Current focus** | Stage S on the C6 dev board. See [migration](#v2-migration) step V2 | [V10](#v2-migration) release published |
 | WP11 Persistent telemetry and diagnostics | ⬜ Planned | After the C6 Wi-Fi and RAM baselines (V5–V6), confirm Classic FLARM output and the OTA partition budget. [Work package](#persistent-telemetry) | Retained data is readable on the bridge and offline, and logging and export pass the forwarding, power-cut and BLE startup-window checks |
+| WP12 Matt Pocock engineering skills | ⬜ Planned | Verify the plugin in Codex and Claude Code, then run a read-only firmware review. [Work package](#engineering-skills) | Both agents load the skills and follow Becker’s project rules. The review identifies any changes worth proposing in a roadmap package |
 | WP6 Bridge firmware | 🟡 Open | Check mobile internet on the hotspot. See [step 5](#firmware-plan) | Automatic recovery and simultaneous wired forwarding are verified in the required modes |
 | WP1 Installed equipment | 🟡 Photos and equipment report reviewed ([review](../research/reviews/2026-11-09-installation-claims.md)) | Get the [installed-equipment facts](open-items.md#installed-equipment) from Tom | Inventory, connector map and navigation baseline complete |
 | WP0 Documentation | ✅ Done — [user manual](../manual/user-manual.md), [build guide](../hardware/build-guide.md) and [documentation index](../README.md) with generated navigation graphics (`tools/nav_graphics.py`) | — | — |
@@ -66,6 +67,14 @@ Firmware 0.5.7 adds **Detect** to the two RS-232 inputs on the [settings page](.
 | Recognition | Three matching sentences at one setting. Zander, FLARM, both protocols, generic NMEA, undecodable activity or silence (S22–S24, S154). |
 | Settings | The scan restores the original UART before review. The user can copy the suggestion into the form, adjust it or discard it. TCP ports and other edits stay independent. |
 | Bench acceptance | [Wired scan checks](../../tools/nav_scan_test.py) and remaining instrument checks in S154 and [installed equipment](open-items.md#installed-equipment). |
+
+<a id="engineering-skills"></a>
+
+### 1.4 Engineering skills pilot (WP12)
+
+1. Install the [Matt Pocock plugin](https://github.com/mattpocock/skills#installation-30-second-setup) in the working Codex and Claude Code environments. Open a fresh Becker session in each and verify skill discovery and the existing [project rules](../../AGENTS.md) and [domain configuration](../agents/domain.md).
+2. Run `improve-codebase-architecture` as a read-only review of `firmware/bridge/`. Limit the review to three candidates. For each, identify the concrete problem, smallest proposed change, and regression check. Discuss findings before editing any tracked file or creating a GitHub issue.
+3. Keep the C6 migration on its planned sequence. Consider a local board-specific extraction during V5 if the port needs it, and verify both board builds and byte-exact forwarding. Consider broader refactors after the V5–V6 baselines. Use `tdd` for one agreed firmware behavior at a time in WP11.
 
 ---
 
