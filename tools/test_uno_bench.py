@@ -57,4 +57,3 @@ class UnoBenchTest(unittest.TestCase):
                     self.assertEqual(main(["COM4", flag]), 0)
             self.assertEqual(packets, [b"\xc0UNO/1\xc0", b"\xc0" + request + b"\xc0"])
             self.assertFalse(replies)
-
