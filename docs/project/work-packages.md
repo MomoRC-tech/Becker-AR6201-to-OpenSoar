@@ -76,7 +76,7 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
 
 ## 4. 🧪 Engineering skills pilot (WP12)
 
-1. Install the [Matt Pocock plugin](https://github.com/mattpocock/skills#installation-30-second-setup) in the working Codex and Claude Code environments. Open a fresh Becker session in each and verify skill discovery and the existing [project rules](../../AGENTS.md) and [domain configuration](../agents/domain.md).
+1. [Matt Pocock plugin](https://github.com/mattpocock/skills#installation-30-second-setup) v1.3.2 installed in Codex and Claude Code as of 2026-12-07.
 2. Run `improve-codebase-architecture` as a read-only review of `firmware/bridge/`. Limit the review to three candidates. For each, identify the concrete problem, smallest proposed change, and regression check. Discuss findings before editing any tracked file or creating a GitHub issue.
 3. Consider broader refactors after WP6 step 5, and verify byte-exact forwarding. Use `tdd` for one agreed firmware behavior at a time in WP11.
 
