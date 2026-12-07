@@ -10,7 +10,6 @@ firmware/bridge/credentials.h
 build/
 firmware/ota-loader/ota_variant.h
 firmware/bridge/bridge_variant.h
-firmware/ble_addr_test/ble_variant.h
 
 # KiCad local files
 *.kicad_prl

@@ -42,7 +42,7 @@ Related: 🗺️ [Roadmap](roadmap.md) · 🧊 [Roadmap as parked](https://githu
 | ESP32-C6 (version 2 board) | Gate failed; adapter CAD done; board on hand. Only useful for option D |
 | Option D: one BLE link carrying both streams | Needs an OpenSoar change (about 100–150 lines); possible later route |
 
-Evidence: 🧊 [sources S248–S276](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/bluetooth-parked/docs/research/sources.md) (Bluetooth and C6 entries). Board and option comparison: 🧊 [Bluetooth board](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/bluetooth-parked/docs/research/bluetooth-board.md#options).
+Evidence: 🧊 [sources](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/bluetooth-parked/docs/research/sources.md): S165–S166, S210, S216–S218, S248, S250–S251, S256–S260, S262–S264, S267–S276. Board and option comparison: 🧊 [Bluetooth board](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/bluetooth-parked/docs/research/bluetooth-board.md#options).
 
 ---
 
@@ -80,7 +80,7 @@ Stages of 🧊 [Bluetooth mode](https://github.com/MomoRC-tech/Becker-AR6201-to-
 | Test sketches | `firmware/ble_classic_test` (option B, B.7), `firmware/ble_two_id_test`, `firmware/ble_addr_test` |
 | PC tools | `tools/ble_probe.py` (BLE client checks with the PC stick), `tools/ble_classic_reset_test.py` (reset test) |
 | CAD | `cad/housing/c6-adapter`, `cad/housing/housing-body-v2`, `cad/reference/waveshare-esp32-c6-dev-kit-n8` |
-| Pages | `docs/research/bluetooth-board.md`; Bluetooth sections of the roadmap, architecture (ADR-08), open items (16), requirements, modules, wiring, housing, bridge-firmware research, sources |
+| Pages | `docs/research/bluetooth-board.md`; Bluetooth sections of the roadmap, architecture (ADR-08), open items (16), requirements (R21, board rating), modules, wiring, housing, bridge-firmware research, sources |
 
 | Requirement | Value |
 | --- | --- |

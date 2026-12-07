@@ -66,7 +66,6 @@ def icon(kind, cx, cy, color):
                 f'M{cx - 3} {cy - 9} V{cy + 7} M{cx + 3} {cy - 7} V{cy + 9}'],
         "code": [f'M{cx - 4} {cy - 6} L{cx - 10} {cy} L{cx - 4} {cy + 6}', f'M{cx + 4} {cy - 6} L{cx + 10} {cy} L{cx + 4} {cy + 6}', f'M{cx + 2} {cy - 8} L{cx - 2} {cy + 8}'],
         "home": [f'M{cx - 9} {cy} L{cx} {cy - 8} L{cx + 9} {cy}', f'M{cx - 6} {cy - 2} V{cy + 8} H{cx + 6} V{cy - 2}'],
-        "bluetooth": [f'M{cx - 6} {cy - 5} L{cx + 6} {cy + 5} L{cx} {cy + 10} V{cy - 10} L{cx + 6} {cy - 5} L{cx - 6} {cy + 5}'],
     }[kind]
     o += [f'<path d="{d}" {st}/>' for d in p]
     if kind == "wifi":
