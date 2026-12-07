@@ -22,17 +22,14 @@ How the bridge firmware (WP6) was built step by step, and the proposals that fol
 
 One Arduino sketch in `firmware/bridge/`, built like the [OTA loader](../../firmware/ota-loader/README.md): same toolchain, partition scheme and OTA upload; public default logins in `config.h`.
 
-```mermaid
-flowchart LR
-    Z[📈 Zander] -->|UART0, return line not wired| B
-    F[📡 FLARM] -->|UART1, return line not wired| B
-    R[📻 Becker] <-->|UART2 both ways, RS-422| B
-    B[🧠 Bridge firmware] <-->|TCP, several clients| O[📱 OpenSoar]
-    B <-->|TCP, one owner| O
-    V[🔋 12 V supply] -->|divider, GPIO34| B
-    B -->|TCP, voltage| O
-    B -->|HTTP status page| W[🌐 Browser]
-```
+| From | Link | To |
+| --- | --- | --- |
+| 📈 Zander | UART0, return line not wired | 🧠 Bridge firmware |
+| 📡 FLARM | UART1, return line not wired | 🧠 Bridge firmware |
+| 📻 Becker | UART2 both ways, RS-422 | 🧠 Bridge firmware |
+| 🔋 12 V supply | Divider, GPIO34 | 🧠 Bridge firmware |
+| 🧠 Bridge firmware | TCP: navigation to several clients, radio to one owner, supply voltage | 📱 OpenSoar |
+| 🧠 Bridge firmware | HTTP status page | 🌐 Browser |
 
 | Part | Plan |
 | --- | --- |

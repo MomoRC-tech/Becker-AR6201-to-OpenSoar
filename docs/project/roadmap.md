@@ -19,21 +19,16 @@ Related: 📋 [Planned work packages](work-packages.md) · 💻 [Firmware plan](
 
 ## 1. 🧭 Overview
 
-Milestones and the work packages that reach them, left to right. Details: [work packages](#work-packages), [milestones](#milestones).
+Done, now, open and later, top to bottom: each milestone with the work packages that reach it. Details: [work packages](#work-packages), [milestones](#milestones).
 
-```mermaid
-timeline
-    section ✅ Done
-        M3 OTA updates : OTA loader on the bench
-        M4 Software verified : WP6 Bridge firmware ✅ : WP0 Documentation ✅
-    section 🟡 Open
-        M2 Hardware and driver : WP3 Hardware ✅ : WP4 OpenSoar driver 🟡 : WP5 Host tests 🟡
-        M1 Installation known : WP1 Installed equipment 🟡 : WP2 Interfaces ⏸️ : WP9 Device presets 🟡
-    section ▶️ Now
-        M5 Aircraft ground test : WP14 Ground test 🟡 : WP8 Airworthiness 🟡
-    section ⬜ Later
-        Extras : WP11 Telemetry : WP12 Skills pilot
-```
+| | Milestone | Work packages |
+| :-: | --- | --- |
+| ✅ | M3 OTA updates | OTA loader |
+| ✅ | M4 Software verified | WP6 Bridge firmware ✅ · WP0 Documentation ✅ |
+| ▶️ | **M5 Aircraft ground test** | WP14 Ground test 🟡 · WP8 Airworthiness 🟡 |
+| 🟡 | M2 Hardware and driver | WP3 Hardware ✅ · WP4 OpenSoar driver 🟡 · WP5 Host tests 🟡 |
+| ⬜ | M1 Installation known | WP1 Installed equipment 🟡 · WP2 Interfaces ⏸️ · WP9 Device presets 🟡 |
+| ⏭️ | Later | WP11 Telemetry ⬜ · WP12 Skills pilot ⬜ |
 
 Bluetooth mode and the ESP32-C6 board (WP10, WP13) are [parked](bluetooth-parked.md).
 
@@ -61,17 +56,7 @@ Bluetooth mode and the ESP32-C6 board (WP10, WP13) are [parked](bluetooth-parked
 
 ### 2.1 Work loop
 
-For each step:
-
-```mermaid
-flowchart LR
-    A[Read the current state] --> B[Choose one small change]
-    B --> C[Do it]
-    C --> D[Check it]
-    D --> E[Update the page that owns it]
-    E --> F[Commit and push]
-    F -.-> A
-```
+For each step: read the current state → choose one small change → do it → check it → update the page that owns it → commit and push, then start again.
 
 ---
 
