@@ -61,7 +61,8 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-05](#adr-05) | Update path and Wi-Fi start-up | ✅ Selected |
 | [ADR-06](#adr-06) | KiCad schematic as a derived view of the pin tables | ✅ Selected |
 | [ADR-07](#adr-07) | Supply voltage as OpenVario data on its own port | ✅ Selected |
-| [ADR-08](#adr-08) | Per-app NMEA queue as a socket-free module | ✅ Selected; implementation after WP14 |
+| ADR-08 | Reserved for the parked Bluetooth decision ([parked work](../project/bluetooth-parked.md)) | 🧊 Parked |
+| [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; implementation after WP14 |
 
 <a id="adr-00"></a>
 
@@ -167,9 +168,9 @@ Bench step: [bring-up](../hardware/wiring.md#bring-up) step 3.
 
 Steps and checks: [supply voltage](../project/firmware-plan.md#supply-voltage).
 
-<a id="adr-08"></a>
+<a id="adr-09"></a>
 
-### 3.9 ADR-08 — per-app NMEA queue as a socket-free module
+### 3.9 ADR-09 — per-app NMEA queue as a socket-free module
 
 > [!TIP]
 > **Selected:**

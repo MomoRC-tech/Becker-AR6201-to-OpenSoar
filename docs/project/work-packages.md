@@ -82,7 +82,7 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
    | # | Candidate | Regression check | State |
    | :-: | --- | --- | --- |
    | 1 | One app session module for the dialler, the socket budget, the supply-voltage port and the last phone; it can take over the supply port's stall timer (`supply.h`) | Host test of the dial schedule; acceptance run | Proposed |
-   | 2 | NMEA queue per app without sockets, host-tested like `tools/host_settings` | Host test of line resync; acceptance run | Designed ([ADR-08](../design/architecture.md#adr-08)); implement after WP14 |
+   | 2 | NMEA queue per app without sockets, host-tested like `tools/host_settings` | Host test of line resync; acceptance run | Designed ([ADR-09](../design/architecture.md#adr-09)); implement after WP14 |
    | 3 | `.h/.cpp` modules instead of include-order rules, alongside 1, 2 and 4 | Build of both variants | Proposed |
    | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | Proposed |
    | 5 | Remove the code of builds that cannot be compiled (ESP8266, classic Bluetooth) | Preprocessed sketch unchanged in both variants | ✅ Done, owner approved 2026-12-07 |
