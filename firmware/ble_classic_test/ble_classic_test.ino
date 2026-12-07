@@ -3,7 +3,7 @@
  * host on the original ESP32 (docs/research/bluetooth-board.md, option B; S271).
  *
  * Runs on the assembled bridge in place of the bridge firmware. Update it over the air after
- * OTAMODE (B.6 on); OTA uploads fail while Bluetooth runs (S272). From an older image, flash
+ * OTAMODE (B.6 and later); OTA uploads fail while Bluetooth runs (S272). From an older image, flash
  * over USB with the BOOT button held (the board has no auto-download circuit).
  *   NAV    BLE, public address, Nordic UART service, name BridgeTom-NAV, no security;
  *          sends $PBLEN,<s>*CS once a second
@@ -13,13 +13,16 @@
  * <s> is the uptime in seconds, so a gap in one stream shows how long that link was down.
  * OpenSoar keeps a BLE and a Classic device entry with the same address (S271).
  *
- * Start-up (BT_FIRST=1, default): Classic SPP and BLE on first, then steps 1 and 2.
- * With BT_FIRST=0 the order is 1, 2, 3; Classic pairing then fails with a page timeout (S272).
- *   1. Wi-Fi as the bridge: join the network stored on the settings page, otherwise
- *      open the bridge hotspot. Settings are read only, never written.
- *   2. ArduinoOTA with the bridge hostname and NO password for OTA_WINDOW_MS (bench test
- *      image, like the bench-open build). An upload that has started runs to its end.
- *   3. Wi-Fi off, Classic SPP and BLE on.
+ * Start-up (B.7, one radio per boot, ADR-08):
+ *   Power-on (reset reason POWERON, also the EN button): Wi-Fi window without Bluetooth.
+ *     The bridge hotspot opens (stored hotspot settings, never a network join; settings are
+ *     read only), ArduinoOTA with the bridge hostname and NO password (bench test image, like
+ *     the bench-open build) for OTA_WINDOW_MS. An upload that has started runs to its end.
+ *     Then an RTC flag is set and the board restarts into a Bluetooth boot.
+ *   Any other reset (software, panic, watchdog, brown-out): Bluetooth boot, Wi-Fi never
+ *     started. Classic SPP and BLE on.
+ *   Times in the log are seconds since power-on, carried across restarts in RTC memory
+ *   (the restart itself, about 0.3 s, is not counted).
  *
  * Diagnostics on both data links:
  *   $PBLEL,<event>   each event log line
@@ -30,8 +33,10 @@
  *   STATUS                      links, sentences sent, heap
  *   LOG                         event log with times
  *   DROP NAV|RADIO|ALL <s>      close the link(s) and refuse them for s seconds (5..900)
- *   OTAMODE                     restart into a 300 s OTA window without Bluetooth, then
- *                               restart normally (OTA uploads fail while Bluetooth runs)
+ *   OTAMODE                     restart into a 300 s OTA window without Bluetooth (joins the
+ *                               stored network, else hotspot), then restart into Bluetooth
+ *                               (OTA uploads fail while Bluetooth runs)
+ *   RESTART                     software restart: straight into a Bluetooth boot
  *
  * NAV check: a NAV link that is not subscribed 15 s after connecting is closed, so the
  * phone connects again from scratch (after a restart OpenSoar stayed without data, S272).
@@ -57,14 +62,11 @@
 #error "Classic Bluetooth: original ESP32 only"
 #endif
 
-#define TEST_VERSION "ble-classic-test B.6"
-#ifndef BT_FIRST
-#define BT_FIRST 1  // comparison image: start Bluetooth before the Wi-Fi window
-#endif
+#define TEST_VERSION "ble-classic-test B.7"
 #ifndef WITH_BLE
 #define WITH_BLE 1  // build with -DWITH_BLE=0 for a Classic-only comparison image
 #endif
-#define OTA_WINDOW_MS 120000UL
+#define OTA_WINDOW_MS 30000UL        // start window after power-on (ADR-08)
 #define OTA_ONLY_WINDOW_MS 300000UL  // OTAMODE: update window without Bluetooth
 #define NAV_SUBSCRIBE_MS 15000UL     // NAV connected but not subscribed: close it so the phone starts over
 // As the bridge (firmware/bridge/config.h)
@@ -75,6 +77,19 @@ static const char* NUS_SERVICE = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
 static const char* NUS_RX = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E";
 static const char* NUS_TX = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E";
 
+// ---- Boot record in RTC memory: kept across software restarts, reset at power-on ----
+
+RTC_NOINIT_ATTR static uint32_t rtcValid;    // RTC_VALID once set up after a power-on
+RTC_NOINIT_ATTR static uint32_t rtcBaseMs;   // ms since power-on before this boot
+RTC_NOINIT_ATTR static uint32_t rtcBoots;    // boots since power-on, this one included
+RTC_NOINIT_ATTR static uint32_t rtcCrashes;  // panic, watchdog and brown-out resets since power-on
+RTC_NOINIT_ATTR static uint32_t btBootFlag;  // set by the window just before its restart
+RTC_NOINIT_ATTR static uint32_t rtcLastMs;   // ms since power-on, updated every second by loop()
+#define RTC_VALID 0x0B7B0071UL
+#define BT_BOOT_FLAG 0xB7B007UL
+
+static uint32_t sincePowerOnMs() { return rtcBaseMs + millis(); }
+
 // ---- Event log: RAM ring, lost on reset ----
 
 static portMUX_TYPE logLock = portMUX_INITIALIZER_UNLOCKED;
@@ -82,7 +97,7 @@ static char events[64][80];
 static uint32_t eventCount = 0;
 static void event(const char* fmt, ...) {
     char e[sizeof events[0]];
-    const int n = snprintf(e, sizeof e, "%lu ", (unsigned long)(millis() / 1000));
+    const int n = snprintf(e, sizeof e, "%lu ", (unsigned long)(sincePowerOnMs() / 1000));
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(e + n, sizeof e - n, fmt, ap);
@@ -136,12 +151,12 @@ static void navSubscribeCheck();
 RTC_NOINIT_ATTR static uint32_t otaOnlyMagic;  // survives esp_restart()
 #define OTA_ONLY_MAGIC 0x07A0B1E5UL
 
-static void otaWindow(uint32_t windowMs) {
+static void otaWindow(uint32_t windowMs, bool hotspotOnly) {
     const WifiSettings w = readBridgeWifi();
     WiFi.persistent(false);
     WiFi.setHostname(HOSTNAME);
     WiFi.mode(WIFI_STA);
-    if (w.netSsid[0]) {
+    if (w.netSsid[0] && !hotspotOnly) {
         WiFi.begin(w.netSsid, w.netPass);
         Serial.printf("Joining the stored network for up to %u s\n", w.joinSeconds);
         const uint32_t start = millis();
@@ -174,7 +189,10 @@ static void otaWindow(uint32_t windowMs) {
         otaRunning = true;
         Serial.println("OTA upload started");
     });
-    ArduinoOTA.onEnd([]() { Serial.println("OTA upload received, restarting"); });
+    ArduinoOTA.onEnd([]() {
+        rtcBaseMs = sincePowerOnMs();  // ArduinoOTA restarts next: a software restart, Bluetooth boot
+        Serial.println("OTA upload received, restarting");
+    });
     ArduinoOTA.onError([](ota_error_t e) {
         otaRunning = false;
         Serial.printf("OTA upload failed (%u)\n", (unsigned)e);
@@ -324,8 +342,9 @@ static void navAdvertise() {
 
 static void status() {
     char line[120];
-    snprintf(line, sizeof line, "STATUS %s up=%lus heap=%u/%u/%u", TEST_VERSION, (unsigned long)(millis() / 1000),
-             (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024),
+    snprintf(line, sizeof line, "STATUS %s up=%lus pon=%lus boots=%lu crashes=%lu heap=%u/%u/%u", TEST_VERSION,
+             (unsigned long)(millis() / 1000), (unsigned long)(sincePowerOnMs() / 1000), (unsigned long)rtcBoots,
+             (unsigned long)rtcCrashes, (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024),
              (unsigned)(ESP.getMaxAllocHeap() / 1024));
     reply(line);
     for (int i = 0; i < 2; i++) {
@@ -381,9 +400,15 @@ static void command(String line) {
         reply("OTAMODE: restarting into the update window");
         delay(300);
         otaOnlyMagic = OTA_ONLY_MAGIC;
+        rtcBaseMs = sincePowerOnMs();
+        esp_restart();
+    } else if (line == "RESTART") {
+        reply("RESTART: software restart into Bluetooth");
+        delay(300);
+        rtcBaseMs = sincePowerOnMs();
         esp_restart();
     } else {
-        reply("Commands: STATUS LOG DROP NAV|RADIO|ALL <s> OTAMODE");
+        reply("Commands: STATUS LOG DROP NAV|RADIO|ALL <s> OTAMODE RESTART");
     }
 }
 
@@ -431,20 +456,44 @@ static void startBluetooth() {
 void setup() {
     Serial.begin(115200);
     Serial.printf("\n%s\n", TEST_VERSION);
+    const esp_reset_reason_t why = esp_reset_reason();
+    const bool powerOn = why == ESP_RST_POWERON || rtcValid != RTC_VALID;
+    if (powerOn) {
+        rtcValid = RTC_VALID;
+        rtcBaseMs = 0;
+        rtcLastMs = 0;
+        rtcBoots = 0;
+        rtcCrashes = 0;
+        btBootFlag = 0;
+        otaOnlyMagic = 0;
+    }
+    rtcBoots++;
+    const bool crash = why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT ||
+                       why == ESP_RST_WDT || why == ESP_RST_BROWNOUT;
+    if (crash) rtcCrashes++;
+    const bool fromWindow = btBootFlag == BT_BOOT_FLAG;
+    btBootFlag = 0;
+    if (crash) rtcBaseMs = rtcLastMs;  // no clean hand-over: last time loop() saw, up to 1 s short
+    event("boot %lu reason %d%s%s", (unsigned long)rtcBoots, (int)why, powerOn ? " power-on" : "",
+          crash ? " crash" : fromWindow ? " after window" : "");
+
     if (otaOnlyMagic == OTA_ONLY_MAGIC) {
         otaOnlyMagic = 0;
         event("OTAMODE: update window without Bluetooth");
-        otaWindow(OTA_ONLY_WINDOW_MS);
+        otaWindow(OTA_ONLY_WINDOW_MS, false);
+        rtcBaseMs = sincePowerOnMs();
+        esp_restart();  // software restart: Bluetooth boot
+    }
+    if (powerOn) {
+        event("start window: Wi-Fi only, %lu s", OTA_WINDOW_MS / 1000);
+        otaWindow(OTA_WINDOW_MS, true);
+        btBootFlag = BT_BOOT_FLAG;
+        rtcBaseMs = sincePowerOnMs();
+        Serial.flush();
         esp_restart();
     }
-    otaOnlyMagic = 0;
-#if BT_FIRST
-    startBluetooth();  // comparison: Classic up before Wi-Fi ever starts
-    otaWindow(OTA_WINDOW_MS);
-#else
-    otaWindow(OTA_WINDOW_MS);
+    event("bluetooth boot, wifi never started");
     startBluetooth();
-#endif
     enableLoopWDT();
 }
 
@@ -527,6 +576,7 @@ void loop() {
     static uint32_t last = 0;
     if (millis() - last >= 1000) {
         last = millis();
+        rtcLastMs = sincePowerOnMs();
         for (int i = 0; i < 2; i++) {
             if (!links[i].up || (i == NAV && !navSubscribed)) continue;
             char body[32], out[40];
