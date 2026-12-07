@@ -77,7 +77,17 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
 ## 4. 🧪 Engineering skills pilot (WP12)
 
 1. [Matt Pocock plugin](https://github.com/mattpocock/skills#installation-30-second-setup) v1.3.2 installed in Codex and Claude Code as of 2026-12-07.
-2. Run `improve-codebase-architecture` as a read-only review of `firmware/bridge/`. Limit the review to three candidates. For each, identify the concrete problem, smallest proposed change, and regression check. Discuss findings before editing any tracked file or creating a GitHub issue.
+2. ✅ `improve-codebase-architecture` review of `firmware/bridge/`, 2026-12-07. Candidates, each a separate package needing the owner's approval:
+
+   | # | Candidate | Regression check | State |
+   | :-: | --- | --- | --- |
+   | 1 | One app session module for the dialler, the socket budget, the supply-voltage port and the last phone | Host test of the dial schedule; acceptance run | Proposed |
+   | 2 | NMEA queue per app without sockets, host-tested like `tools/host_settings` | Host test of line resync; acceptance run | Proposed, first pick |
+   | 3 | `.h/.cpp` modules instead of include-order rules, alongside 1, 2 and 4 | Build of both variants | Proposed |
+   | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | Proposed |
+   | 5 | Remove the code of builds that cannot be compiled (ESP8266, classic Bluetooth) | Preprocessed sketch unchanged in both variants | ✅ Done, owner approved 2026-12-07 |
+   | 6 | Make the always-on project switches (`STATUS_PAGE`, `WEB_LOG`, `SUPPLY_SENSE` …) permanent | Preprocessed sketch unchanged | Proposed |
+
 3. Consider broader refactors after WP6 step 5, and verify byte-exact forwarding. Use `tdd` for one agreed firmware behavior at a time in WP11.
 
 ---

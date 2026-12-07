@@ -9,7 +9,7 @@
 
 #pragma once
 
-#if defined(ESP32) && defined(STATUS_PAGE)
+#ifdef STATUS_PAGE
 
 #include <WebServer.h>
 #include <atomic>

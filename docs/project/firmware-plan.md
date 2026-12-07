@@ -43,7 +43,7 @@ One Arduino sketch in `firmware/bridge/`, built like the [OTA loader](../../firm
 | Status page | Read-only page on port 80 plus `/api/status` as JSON ([R14](../design/requirements.md#requirements)): firmware version, uptime, Wi-Fi mode and phone signal ([R10](../design/requirements.md#requirements)), and per device the baud rate, bytes, time since last data, clients and errors. Served from its own low-priority task, so it cannot hold up forwarding. Open to everyone on the bridge's Wi-Fi while it is read-only |
 | Wi-Fi and OTA | The loader's start-up (network, then hotspot) is the only Wi-Fi mode; OTA gets its password ([ADR-05](../design/architecture.md#adr-05)) |
 | Log output | Upstream `DEBUG` switch off, because UART0 serves the Zander. Log lines and the ESP32 system messages go to the [web log](#web-log) instead, never to a UART |
-| Kept from upstream | Everything except UDP, which the owner removed. Every further removal needs the owner's answer first; [selections](#upstream-features) below |
+| Kept from upstream | Everything except UDP, the single-mode Wi-Fi, ESP8266 support and classic Bluetooth, which the owner removed. Every further removal needs the owner's answer first; [selections](#upstream-features) below |
 | Kept simple | Arduino-ESP32 core libraries only. Settings stored on the ESP32, saved warnings in LittleFS. Forwarded instrument data stays separate from the bridge voltage report ([ADR-07](../design/architecture.md#adr-07)) |
 
 ---
@@ -53,15 +53,15 @@ One Arduino sketch in `firmware/bridge/`, built like the [OTA loader](../../firm
 ## 2. 🧩 Upstream features
 
 > [!TIP]
-> **Selected:** keep the upstream features except UDP. Ask the owner before removing any other.
+> **Selected:** keep the upstream features except those removed below. Ask the owner before removing any other.
 
 | Upstream feature | Selection |
 | --- | --- |
 | Transmit direction on the RS-232 ports | Keep for Zander and FLARM |
 | Network only / hotspot only (`MODE_STA`, `MODE_AP`) | Removed by the owner, 2026-12-05; the bridge always joins the network, then opens the hotspot ([ADR-05](../design/architecture.md#adr-05)) |
 | UDP | Not implemented: removed by the owner, 2026-11-17. OpenSoar connects by TCP; broadcast over Wi-Fi lost single datagrams on the bench (S112) |
-| Bluetooth | Classic Bluetooth stays disabled. The build refuses the radio port as its target. Bluetooth mode is [parked](bluetooth-parked.md) |
-| ESP8266 support | Keep the upstream branches unchanged. Project additions (radio port rules, status page) are ESP32 only; the ESP8266 build is not tested |
+| Classic Bluetooth serial (`BLUETOOTH`) | Removed by the owner, 2026-12-07: it was off and never ran on this firmware. Bluetooth mode is [parked](bluetooth-parked.md) and does not use it |
+| ESP8266 support | Removed by the owner, 2026-12-07: it could no longer be built since `MODE_STA_AP` became the only mode. The firmware is ESP32 only; the upstream branches remain in [Yuri's project](https://github.com/yuri-rage/ESP-Serial-Bridge) |
 | `BATTERY_SAVER` | Keep, and fix it so the switch really lowers the Wi-Fi transmit power; off by default |
 
 ---

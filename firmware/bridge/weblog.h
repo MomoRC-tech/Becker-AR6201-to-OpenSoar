@@ -26,14 +26,12 @@
 
 enum LogSource : uint8_t { LOG_WIFI, LOG_PORTS, LOG_RADIO, LOG_SETTINGS, LOG_SYSTEM, LOG_SOURCES };
 
-#ifdef ESP32
 // One text buffer for every page handler of the status task (log, saved log, monitor). The status
 // task serves one request at a time and never calls one handler from inside another, so they share it.
 #define STATUS_SCRATCH_BYTES 1400
 static char statusScratch[STATUS_SCRATCH_BYTES];
-#endif
 
-#if defined(ESP32) && defined(WEB_LOG)
+#ifdef WEB_LOG
 
 #include <esp_attr.h>
 #include <esp_log.h>

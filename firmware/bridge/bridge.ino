@@ -2,7 +2,7 @@
  * Wi-Fi bridge firmware: Zander ZS1, FLARM and Becker AR6201 to OpenSoar
  * https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar (firmware/bridge)
  *
- * Forwards three UARTs to TCP over Wi-Fi (no UDP): Zander on UART0, FLARM on
+ * ESP32 only. Forwards three UARTs to TCP over Wi-Fi (no UDP): Zander on UART0, FLARM on
  * UART1, the Becker radio (RS-422 through a MAX490) on UART2. Settings are in
  * config.h (with the public default logins), the status page in
  * status_page.h.
@@ -11,15 +11,12 @@
  * ESP32-Serial-Bridge (MIT license, see LICENSE). Lines marked "Project:"
  * are this project's changes.
  *
- * Note: the ESP8266 branches are kept but not tested here.
- *
  * Disclaimer: Don't use for life support systems or any other situation
  * where system failure may affect user or environmental safety.
  *********************************************************************************/
 
 #include <Arduino.h>
 
-#ifdef ESP32
 #include <ESPmDNS.h>
 #include <WiFi.h>
 #include <driver/uart.h>
@@ -28,11 +25,6 @@
 #include <lwip/sockets.h>
 #include <cerrno>
 #include <atomic>
-#elif defined(ESP8266)
-#include <ESP8266WiFi.h>
-#include <ESP8266mDNS.h>
-#include <SoftwareSerial.h>  // use SoftwareSerial for ESP8266
-#endif
 
 #include "config.h"
 #include "weblog.h"  // Project: web log (step 3c); before every module that logs
@@ -49,38 +41,22 @@ static_assert(sizeof(OTA_PASSWORD) - 1 >= 8, "OTA_PASSWORD needs at least 8 char
 #endif
 static_assert(sizeof(HOTSPOT_PASSWORD) - 1 >= 8, "HOTSPOT_PASSWORD needs at least 8 characters (WPA2).");  // Project
 
-#ifdef ESP32
-
 // Project: the upstream UDP broadcast (PROTOCOL_UDP) is removed; TCP only.
-#ifdef BLUETOOTH  // inside the ESP32 condition, since ESP8266 doesn't have BT
-#include <BluetoothSerial.h>
-BluetoothSerial SerialBT;
-#endif
 
 HardwareSerial Serial_one(1);
 HardwareSerial Serial_two(2);
 HardwareSerial* COM[NUM_COM] = {&Serial, &Serial_one, &Serial_two};
-#elif defined(ESP8266)
-SoftwareSerial Serial_zero(SERIAL0_RXPIN, SERIAL0_TXPIN);
-SoftwareSerial Serial_one(SERIAL1_RXPIN, SERIAL1_TXPIN);
-SoftwareSerial* COM[NUM_COM] = {&Serial_zero, &Serial_one};
-#endif
 
 #ifdef PROTOCOL_TCP
 #include <WiFiClient.h>
 WiFiServer server_0(SERIAL0_TCP_PORT);
 WiFiServer server_1(SERIAL1_TCP_PORT);
 
-#ifdef ESP32
 WiFiServer server_2(SERIAL2_TCP_PORT);
 WiFiServer* server[NUM_COM] = {&server_0, &server_1, &server_2};
-#elif defined(ESP8266)
-WiFiServer* server[NUM_COM] = {&server_0, &server_1};
-#endif
 WiFiClient TCPClient[NUM_COM][MAX_NMEA_CLIENTS];
 #endif
 
-#ifdef ESP32
 // Planned restart (0.5.18): every task stops accepting and closes the app sockets it owns,
 // so the apps see the close and no connection accepted meanwhile survives into the reboot
 // (S198). The loop task owns Zander, FLARM and Becker, the status task the voltage port.
@@ -164,29 +140,18 @@ static void closeNavApps() {
     navAppsClosedN = closed;
     navAppsClosed = true;
 }
-#endif
 
 // Project (0.5.21): one transfer buffer instead of two per port (6 kB). Only the loop task
 // uses it, and each use ends (data written to the UART or queued for the apps) before the next.
 uint8_t ioBuf[BUFFERSIZE];
 
-#ifdef ESP32
 uint16_t i1[NUM_COM] = {0, 0, 0};
-#elif defined(ESP8266)
-uint16_t i1[NUM_COM] = {0, 0};
-#endif
-
-#ifdef BLUETOOTH
-uint8_t BTbuf[BUFFERSIZE];
-uint16_t iBT = 0;
-#endif
 
 #include "settings.h"     // Project: stored settings (step 3a)
-#if defined(ESP32) && defined(STATUS_PAGE)
+#ifdef STATUS_PAGE
 #define NAV_DETECTION
 #include "nav_scan.h"
 #endif
-#ifdef ESP32
 // Every app connection: TCP keepalive after 5 s idle, three probes 3 s apart, so the
 // connection of a phone that left (Wi-Fi off, out of range) is closed after about 14 s
 // even on a quiet port. The core turns keepalive on at accept, with lwIP's 2 h default.
@@ -196,9 +161,7 @@ static bool appKeepalive(WiFiClient& c) {
            c.setSocketOption(IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval)) == 0 &&
            c.setSocketOption(IPPROTO_TCP, TCP_KEEPCNT, &probes, sizeof(probes)) == 0;
 }
-#endif
 
-#ifdef ESP32
 // 0.5.21: socket budget. lwIP has 16 sockets in all (fixed in the core libraries): 5 listening
 // ports, OTA, the web connection, the network self-check, one dial attempt and one socket to
 // refuse a surplus connection leave 6 for apps. With 13 app connections (the port limits) the
@@ -233,9 +196,7 @@ static void refuseOverBudget(const char* port, WiFiClient c) {
 }
 
 static void lastPhonePersistTick();  // status task
-#endif
 
-#ifdef ESP32
 struct DialStatus {
     uint32_t ip;
     uint32_t attempts;
@@ -289,11 +250,9 @@ static void dialJson(String& out, int p) {
     }
     out += "]";
 }
-#endif
 
 #include "status_page.h"  // Project: status page and counters (step 3)
 
-#ifdef ESP32
 // The Wi-Fi event task only marks a departed owner. The bridge loop owns sockets.
 static portMUX_TYPE radioStationLock = portMUX_INITIALIZER_UNLOCKED;
 static uint8_t radioStationMac[6];
@@ -947,9 +906,7 @@ static void serviceRadioPort() {
     }
     STAT_CLIENTS(RADIO_COM, owner.fd() >= 0 ? 1 : 0);
 }
-#endif
 
-#ifdef ESP32
 // Project (0.5.21): at most 16 Wi-Fi receive and 16 transmit buffers instead of the core's
 // 32 each (about 1.6 kB per buffer). Bursts of network traffic took the free heap to 0
 // (S199); with the cap the radio drops packets instead, which TCP resends.
@@ -969,7 +926,6 @@ static void wifiInitCapped() {
     const esp_err_t err = esp_wifi_init(&cfg);
     if (err != ESP_OK) LOGW(LOG_WIFI, "Wi-Fi buffer limit not set (%s); core defaults apply", esp_err_to_name(err));
 }
-#endif
 
     void setup() {
 #ifdef CHIP_TEMP
@@ -978,11 +934,8 @@ static void wifiInitCapped() {
         logStart();  // Project: web log (step 3c), before anything logs
         delay(500);
 
-#ifdef ESP32
         WiFi.onEvent(radioStationDisconnected, ARDUINO_EVENT_WIFI_AP_STADISCONNECTED);
-#endif
 
-#ifdef ESP32
         settingsLoad();  // Project: defaults from config.h, overridden by valid stored values (step 3a)
         lastPhoneLoad();  // increment 3: the phone to dial in network mode
         for (int num = 0; num < NUM_COM; num++) {  // Project: before begin()
@@ -994,11 +947,6 @@ static void wifiInitCapped() {
         COM[0]->begin(settings.port[0].baud, settingsFrameCode(0), SERIAL0_RXPIN, SERIAL0_TXPIN);  // Project: stored settings
         COM[1]->begin(settings.port[1].baud, settingsFrameCode(1), SERIAL1_RXPIN, SERIAL1_TXPIN);
         COM[2]->begin(settings.port[2].baud, settingsFrameCode(2), SERIAL2_RXPIN, SERIAL2_TXPIN);
-#elif defined(ESP8266)
-    COM[0]->begin(UART_BAUD0);
-    COM[1]->begin(UART_BAUD1);
-    debug.begin(UART_BAUD0);
-#endif
 
         debug.print("\n\nWiFi serial bridge ");
         debug.println(VERSION);
@@ -1112,28 +1060,13 @@ static void wifiInitCapped() {
         for (int num = 0; num < NUM_COM; num++) {
             debug.print("Starting TCP Server ");
             debug.println(num + 1);
-#ifdef ESP32
             server[num]->begin(settings.port[num].tcpPort);  // Project: stored settings (step 3a)
-#else
-            server[num]->begin();  // start TCP server
-#endif
             server[num]->setNoDelay(true);
         }
 #endif
 
-#ifdef ESP32
-#ifdef BLUETOOTH
-        debug.printf("Bluetooth discoverable at %s\n", SSID);
-        SerialBT.begin(SSID);  // Bluetooth device name
-#endif
-#endif
-
 #ifdef BATTERY_SAVER
-#ifdef ESP32
         esp_wifi_set_max_tx_power(50);  // lower WiFi Power (Project: now called; upstream declared a variable)
-#elif defined(ESP8266)
-    WiFi.setOutputPower(15);
-#endif
 #endif
         statusBegin();  // Project: status page task (step 3)
 #ifdef BENCH_OPEN
@@ -1143,7 +1076,7 @@ static void wifiInitCapped() {
 #endif
     }
 
-#if defined(ESP32) && defined(STATUS_PAGE)
+#ifdef STATUS_PAGE
     // 0.5.21: loop-task watch on the status task (self-healing rule). A stuck status task also
     // stops the network self-check, so this check lives here. Normal build: planned restart.
     // Bench build: deliberate abort, so /api/coredump shows where the status task hung.
@@ -1166,58 +1099,33 @@ static void wifiInitCapped() {
 #endif
 
     void loop() {
-#ifdef ESP32
         if (appsClosing) {  // a planned restart from the status task: no more accepts or forwarding
             closeNavApps();
             delay(10);
             return;
         }
-#endif
 #ifdef BENCH_OPEN
         benchLoop(otaStarted);
 #endif
-#if defined(ESP32) && defined(STATUS_PAGE)
+#ifdef STATUS_PAGE
         statusWatchTick();
 #endif
 #ifdef OTA_HANDLER
         ArduinoOTA.handle();
 #endif
 
-#ifdef ESP32
-#ifdef BLUETOOTH
-        if (SerialBT.hasClient()
-#ifdef NAV_DETECTION
-            && navPort.load() != BLUETOOTH
-#endif
-        ) {
-            while (SerialBT.available()) {
-                BTbuf[iBT] = SerialBT.read();
-                iBT++;
-                if (iBT == BUFFERSIZE - 1) break;
-            }
-            COM[BLUETOOTH]->write(BTbuf, iBT);
-            iBT = 0;
-        }
-#endif
-#endif
-
 #ifdef PROTOCOL_TCP
         for (int num = 0; num < NUM_COM; num++) {
-#ifdef ESP32
             if (num == RADIO_COM) continue;
-#endif
-#ifdef ESP32
             countNavAppSockets();
             if (server[num]->hasClient() && !appBudgetFree()) {
                 refuseOverBudget(kPortName[num], server[num]->accept());
             } else
-#endif
             if (server[num]->hasClient()) {
                 for (byte i = 0; i < MAX_NMEA_CLIENTS; i++) {
                     // find free/disconnected spot
                     if (!TCPClient[num][i] || !TCPClient[num][i].connected()) {
                         if (TCPClient[num][i]) TCPClient[num][i].stop();
-#ifdef ESP32
                         assignAppSocket(num, i, TCPClient[num][i], server[num]->available());
                         if (TCPClient[num][i]) appKeepalive(TCPClient[num][i]);  // 0.5.17: dead apps closed on quiet ports too
                         if (TCPClient[num][i]) {
@@ -1228,9 +1136,6 @@ static void wifiInitCapped() {
                                 TCPClient[num][i].stop();
                             }
                         }
-#else
-                        TCPClient[num][i] = server[num]->available();
-#endif
                         debug.print("New client for COM");
                         debug.print(num);
                         debug.print(" #");
@@ -1243,10 +1148,8 @@ static void wifiInitCapped() {
                 TmpserverClient.stop();
             }
         }
-#ifdef ESP32
         dialNetTargetTick();           // increment 3: the phone to dial in network mode
         dialAppsTick(0, NUM_COM - 1);  // Project (step 4a): the bridge also dials the app
-#endif
 #endif
 
         for (int num = 0; num < NUM_COM; num++) {
@@ -1256,7 +1159,7 @@ static void wifiInitCapped() {
                 continue;
             }
 #endif
-#if defined(ESP32) && defined(PROTOCOL_TCP)
+#ifdef PROTOCOL_TCP
             if (num == RADIO_COM) {
                 serviceRadioPort();
                 continue;
@@ -1284,9 +1187,7 @@ static void wifiInitCapped() {
                     }
                 }
                 STAT_CLIENTS(num, clients);  // Project
-#ifdef ESP32
                 serviceNavApps(num);  // Project (step 5): send queued data, close dead apps
-#endif
 #endif
 
                 if (const int pending = COM[num]->available()) {
@@ -1300,21 +1201,8 @@ static void wifiInitCapped() {
 #ifdef PROTOCOL_TCP
                     for (byte cln = 0; cln < MAX_NMEA_CLIENTS; cln++) {
                         if (TCPClient[num][cln])
-#ifdef ESP32
                             if (queueNavForApp(num, cln, ioBuf, readCount) > 0) STAT(num, shortWrites, 1);  // Project (step 5): skipped
-#else
-                            if (TCPClient[num][cln].write(ioBuf, readCount) != (size_t)readCount)
-                                STAT(num, shortWrites, 1);  // Project: count short writes
-#endif
                     }
-#endif
-
-#ifdef ESP32
-#ifdef BLUETOOTH
-                    // now send to Bluetooth:
-                    if (num == BLUETOOTH && SerialBT.hasClient())
-                        SerialBT.write(ioBuf, readCount);
-#endif
 #endif
                 }
             }

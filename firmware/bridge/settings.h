@@ -10,8 +10,6 @@
 
 #pragma once
 
-#ifdef ESP32
-
 #include <nvs.h>
 #include <cstddef>
 
@@ -631,5 +629,3 @@ static void settingsLoad() {
     }
     LOGI(LOG_SETTINGS, "Settings loaded: %d changed, %d invalid", changed, invalid);
 }
-
-#endif  // ESP32

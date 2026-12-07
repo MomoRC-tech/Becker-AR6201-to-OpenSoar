@@ -48,7 +48,7 @@ Set in `config.h`; everything else is upstream.
 | OTA | ArduinoOTA on the network and on the hotspot. During development (`OTA_OPEN_DEV`, since 0.5.32) without password; the aircraft build sets `OTA_PASSWORD` ([default logins](../../docs/manual/user-manual.md#logins)) |
 | Log output | `DEBUG` off: UART0 serves the Zander, so nothing is printed there. `WEB_LOG` shows the log lines and the ESP32 system messages on the [web log](#web-log); the build stops if both are on |
 | UART receive buffer | About 1 s at the port's baud rate, 2048 to 4096 bytes per UART, so bytes are kept while the loop waits on a UART write. `rx_buffer` and `rx_peak` in `/api/status` give its size and the most bytes found waiting since the start |
-| Build-time checks | The build stops if UDP is switched on, if Bluetooth is pointed at the radio port, or if `PROTOCOL_TCP` is not selected |
+| Build-time checks | The build stops if UDP is switched on, if `PROTOCOL_TCP` is not selected, or for any board other than an ESP32 (ESP8266 support and classic Bluetooth are [removed](../../docs/project/firmware-plan.md#upstream-features)) |
 | `BATTERY_SAVER` | Fixed so it lowers the transmit power; off |
 | Version | `VERSION` in `config.h`, `0.<plan step>` until bench acceptance; shown on the status page |
 | Stored settings | Always on: baud rates, frames, TCP ports, the network and the hotspot in this file are defaults; valid values saved on the [settings page](#settings-page) override them. An invalid stored value falls back to its default |

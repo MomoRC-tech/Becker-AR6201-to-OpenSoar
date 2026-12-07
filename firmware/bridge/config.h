@@ -12,11 +12,7 @@
 //#define DEBUG  // comment to suppress system serial messages
                  // Project: off, UART0 serves the Zander (wiring UART plan)
 
-#ifdef ESP32
 #include <WiFi.h>
-#elif defined(ESP8266)
-#include <ESP8266WiFi.h>
-#endif
 
 #define OTA_HANDLER          // uncomment to enable OTA programming
 
@@ -58,11 +54,7 @@
 #define UART_RX_BUFFER_MAX 4096  // incoming bytes while the loop waits on a UART write;
                                  // about 1 s at the port's baud rate within these limits
 
-#ifdef ESP32
 #define VERSION "0.5.33-ESP32" BENCH_SUFFIX
-#elif defined(ESP8266)
-#define VERSION "0.3b.1-ESP8266"
-#endif
 
 #define MODE_STA_AP            // Project: the only Wi-Fi mode: join the network, then open the hotspot (ESP32 only)
 #define PROTOCOL_TCP           // TCP server; required, TCP is the only transport
@@ -77,27 +69,22 @@
 #define SAVED_LOG              // Project: errors and warnings kept through power cuts in LittleFS, page /saved (step 3g, savedlog.h, needs WEB_LOG and LIFETIME_RECORD)
 #define PORT_NAMES {"Zander", "FLARM", "Becker"}  // Project: COM 0, 1, 2 on the status page
 #define PORT_PROFILES {"zs1", "flarm", "ar6201"}  // Project: default device profile per COM (settings.h); baud and frame must match UART_BAUDn and SERIAL_PARAMn
-//#define BLUETOOTH 0          // uncomment to create a bluetooth serial bridge on the indicated serial port (ESP32 only)
 //#define BATTERY_SAVER        // uncomment to reduce wifi power
 
 #define STATIC_IP IPAddress( 10,  10,  10, 10)  // Project: static IP of the hotspot
 #define NETMASK   IPAddress(255, 255, 255, 0)  // netmask of the hotspot
 
-#ifdef ESP32
-#define NUM_COM   3    // 3 available on ESP32
-#elif defined(ESP8266)
-#define NUM_COM   2    // we only use 2 on ESP8266
-#endif
+#define NUM_COM   3    // Zander, FLARM, Becker
 
 /**************************  COM Port 0 *******************************/
 #define UART_BAUD0 19200          // Baudrate UART0: Zander ZS1, candidate (S22), installed setting unknown
-#define SERIAL_PARAM0 SERIAL_8N1  // Data/Parity/Stop UART0 (use SWSERIAL_* for ESP8266)
+#define SERIAL_PARAM0 SERIAL_8N1  // Data/Parity/Stop UART0
 #define SERIAL0_TXPIN 33          // transmit Pin UART0
 #define SERIAL0_RXPIN 32          // receive Pin UART0
 #define SERIAL0_TCP_PORT 10110    // TCP Port UART0
 /*************************  COM Port 1 *******************************/
 #define UART_BAUD1 19200            // Baudrate UART1: FLARM, candidate (S23), installed setting unknown
-#define SERIAL_PARAM1 SERIAL_8N1    // Data/Parity/Stop UART1 (use SWSERIAL_* for ESP8266)
+#define SERIAL_PARAM1 SERIAL_8N1    // Data/Parity/Stop UART1
 #define SERIAL1_TXPIN 27            // transmit Pin UART1
 #define SERIAL1_RXPIN 26            // receive Pin UART1
 #define SERIAL1_TCP_PORT 2000       // TCP Port UART1
@@ -128,30 +115,27 @@
 #if defined(MODE_STA) || defined(MODE_AP)
 #error "MODE_STA and MODE_AP are removed; the bridge always joins the network, then opens the hotspot."
 #endif
-#if defined(MODE_STA_AP) && !defined(ESP32)
-#error "MODE_STA_AP is ESP32 only."
+#ifndef ESP32
+#error "This firmware is ESP32 only; ESP8266 support is removed."
 #endif
 #ifndef PROTOCOL_TCP
 #error "This firmware needs PROTOCOL_TCP (TCP is the only transport)."
 #endif
 #define RADIO_COM 2  // Becker radio on UART2
-#if defined(BLUETOOTH) && (BLUETOOTH == RADIO_COM)
-#error "Bluetooth must not target the radio port."
-#endif
 #ifdef PROTOCOL_UDP
 #error "UDP is removed from this firmware; the bridge serves TCP only."
 #endif
-#if defined(WEB_LOG) && !(defined(ESP32) && defined(STATUS_PAGE))
-#error "WEB_LOG needs STATUS_PAGE and an ESP32."
+#if defined(WEB_LOG) && !defined(STATUS_PAGE)
+#error "WEB_LOG needs STATUS_PAGE."
 #endif
-#if defined(SUPPLY_SENSE) && !(defined(ESP32) && defined(STATUS_PAGE))
-#error "SUPPLY_SENSE needs STATUS_PAGE and an ESP32."
+#if defined(SUPPLY_SENSE) && !defined(STATUS_PAGE)
+#error "SUPPLY_SENSE needs STATUS_PAGE."
 #endif
-#if defined(CHIP_TEMP) && !(defined(ESP32) && defined(STATUS_PAGE))
-#error "CHIP_TEMP needs STATUS_PAGE and an ESP32."
+#if defined(CHIP_TEMP) && !defined(STATUS_PAGE)
+#error "CHIP_TEMP needs STATUS_PAGE."
 #endif
-#if defined(LIFETIME_RECORD) && !(defined(ESP32) && defined(STATUS_PAGE))
-#error "LIFETIME_RECORD needs STATUS_PAGE and an ESP32."
+#if defined(LIFETIME_RECORD) && !defined(STATUS_PAGE)
+#error "LIFETIME_RECORD needs STATUS_PAGE."
 #endif
 #if defined(SAVED_LOG) && !(defined(WEB_LOG) && defined(LIFETIME_RECORD))
 #error "SAVED_LOG needs WEB_LOG and LIFETIME_RECORD."
