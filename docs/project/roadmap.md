@@ -264,6 +264,29 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
 
 Radio acceptance and reply bytes are checked on the real radio, not inferred from a successful write.
 
+### 5.1 Checks to repeat after a change
+
+Not every change needs every test: repeat the rows of each area the change touches.
+
+- **GitHub, every push:** the [CI workflow](../../.github/workflows/ci.yml) runs the Python tool tests, the host settings test and the docs check (`check_docs.py`: relative links and anchors).
+- **GitHub, firmware changes:** it also builds the normal and bench-open images with the recorded toolchain.
+- **Bench:** the rows below, on the assembled bench bridge (commands in the [firmware README](../../firmware/bridge/README.md)). Wi-Fi, phones, power cuts and serial timing need the hardware; the ESP32 emulators have no Wi-Fi.
+- **Moving checks to GitHub:** firmware logic that runs without the ESP32 gets a host test like [`settings_test.cpp`](../../tools/host_settings/settings_test.cpp), then CI runs it on every push.
+- **One rule at a time:** when a change touches an area anyway, move that area's decision rule out of the ESP32 calls into a small function with its inputs as arguments (time, station list, socket result) and add a host test for it. No refactor for its own sake. Candidates, most changed first: dial schedule, app buffer and stall close, radio ownership, supply sentence, log ring.
+
+| Change | Repeat |
+| --- | --- |
+| Any firmware change | CI green; [loop check](../../firmware/bridge/README.md#loop-check) `bridge_loop_test.py --radio-loop`; new row in the [resource table](../../firmware/bridge/README.md#build) |
+| Status, settings, monitor or log page | `monitor_test.py`, `log_test.py`; new screenshots with `status_screenshot.py` |
+| Forwarding, buffers, RAM, CPU clock | 30 min [`bridge_acceptance_test.py`](../../firmware/bridge/README.md#slow-app-check) with both feeds, radio loop and voltage port |
+| Wi-Fi, hotspot, dial, startup order | Phone reconnect: [card T9](aircraft-ground-test.md#test-cards) with `--cut-wait 180`, read with `power_cut_timing.py`; random power cuts with `power_cut_stress.py` |
+| Settings, lifetime record, saved log, any flash write | `records_test.py`; `settings_test.py` on a spare bridge (it ends with a factory reset); `power_cut_stress.py` |
+| Voltage or chip temperature | `supply_test.py`; the chip temperature on the status page |
+| Radio port | `radio_robustness_test.py`; the real-radio checks of [open items](open-items.md#software-and-acceptance) |
+| Toolchain or core upgrade | All rows above |
+| Python tools only | CI green |
+| Documentation only | Links, anchors and `git diff --check`; no build or device test |
+
 ---
 
 <kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>

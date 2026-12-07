@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install pyserial==3.5
+      - name: Python unit tests
+        run: python -m unittest discover -s tools -p "test_*.py" -v
+      - name: Host settings test
+        run: |
+          g++ -std=c++17 -fsanitize=address,undefined -Itools/host_settings tools/host_settings/settings_test.cpp -o /tmp/bridge-settings-test
+          /tmp/bridge-settings-test
+      - name: Documentation check
+        run: |
+          if [ -f tools/check_docs.py ]; then
+            python tools/check_docs.py
+          else
+            echo "tools/check_docs.py not present, skipped"
+          fi
+
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      firmware: ${{ steps.filter.outputs.firmware }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect firmware-relevant changes
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          BEFORE_PUSH: ${{ github.event.before }}
+        run: |
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then base="$BASE_PR"; fi
+          if [ "$EVENT" = "push" ]; then base="$BEFORE_PUSH"; fi
+          result=true
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            if git diff --name-only "$base" HEAD | grep -qE '^(firmware/|tools/build_bridge\.py$|\.github/workflows/)'; then
+              result=true
+            else
+              result=false
+            fi
+          fi
+          echo "firmware=$result" >> "$GITHUB_OUTPUT"
+          echo "firmware build needed: $result"
+
+  firmware:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.firmware == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ARDUINO_CLI_VERSION: "1.6.0"
+      ESP32_CORE_VERSION: "3.3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install arduino-cli
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/bin" sh -s "$ARDUINO_CLI_VERSION"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Cache Arduino data
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino15-cli${{ env.ARDUINO_CLI_VERSION }}-esp32${{ env.ESP32_CORE_VERSION }}
+      - name: Install ESP32 core
+        run: |
+          arduino-cli version
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@$ESP32_CORE_VERSION"
+          arduino-cli core list
+      - name: Build normal variant
+        run: python tools/build_bridge.py
+      - name: Build bench-open variant
+        run: python tools/build_bridge.py bench-open
+      - name: Collect images
+        run: |
+          mkdir -p dist
+          cp build/bridge/bridge.ino.bin dist/bridge.ino.bin
+          cp build/bridge-bench-open/bridge.ino.bin dist/bridge-bench-open.ino.bin
+      - name: Short commit id
+        id: sha
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bridge-${{ steps.sha.outputs.short }}
+          path: dist/*.bin
+          retention-days: 14
+          if-no-files-found: error

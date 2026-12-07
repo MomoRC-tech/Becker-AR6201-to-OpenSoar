@@ -245,78 +245,12 @@ static void keepAndReset() {
     expect(SSID, UART_BAUD0, false);
 }
 
-static void legacySettingsAndTrial() {
-    freshDevice();
-    legacy["bridge"] = {
-        {"v", uint32_t(1)}, {"ns", std::string("host-legacy")}, {"b0", uint32_t(4800)},
-        {"b1", std::string("wrong-type")}, {"np", std::string("")}, {"hp", std::string("override")},
-    };
-    settingsLoad();
-    expect("host-legacy", 4800, false);
-    assert(settings.port[1].baud == UART_BAUD1);
-    assert(strcmp(settings.port[0].profile, PROFILE_CUSTOM) == 0);
-
-    legacy["bridge"]["tr"] = uint8_t(1);
-    legacy["bridge"]["tc"] = uint8_t(SETTINGS_TRIAL_BOOTS - 1);
-    legacy["bridge-prev"] = {
-        {"v", uint32_t(1)}, {"ns", std::string("host-previous")}, {"b0", uint32_t(9600)},
-    };
-    nextWriteFault = WriteFault::SetFailure;
-    settingsLoad();
-    expect("host-previous", 9600, false);
-    settingsLoad();
-    expect("host-legacy", 4800, true);
-    assert(strcmp(settings.hotspotPass, "override") == 0);
-    assert(std::string(flashState.begin(), flashState.end()).find("compiled-suffix") == std::string::npos);
-    settingsLoad();
-    expect("host-previous", 9600, false);
-    settingsLoad();
-    expect("host-previous", 9600, false);
-    nextWriteFault = WriteFault::EraseFailure;
-    assert(!settingsReset());
-    settingsLoad();
-    expect("host-previous", 9600, false);
-    assert(settingsReset());
-    settingsLoad();
-    expect(SSID, UART_BAUD0, false);
-    assert(legacy.empty());
-}
-
-static void resetLegacySettings() {
-    freshDevice();
-    legacy["bridge"] = {{"ns", std::string("host-legacy")}, {"b0", uint32_t(4800)}};
-    settingsLoad();
-    expect("host-legacy", 4800, false);
-    nextWriteFault = WriteFault::EraseFailure;
-    assert(!settingsReset());
-    settingsLoad();
-    expect("host-legacy", 4800, false);
-    assert(settingsReset());
-    settingsLoad();
-    expect(SSID, UART_BAUD0, false);
-    assert(legacy.empty());
-}
-
-// Format 2 (up to 0.5.22, no phone address) is read and carried over, also during a trial.
-static void formatTwoRecord() {
+// The phone address (format 3): stored, needs no trial, can be cleared again.
+// Reading legacy and format 2 records (up to 0.5.22) was removed in 0.5.31.
+static void phoneAddressRecord() {
     startTrial();  // active: host-trial/9600 on trial, previous: SSID/4800
-    SettingsState v3;
-    assert(flashState.size() == sizeof(v3));
-    memcpy(&v3, flashState.data(), sizeof(v3));
-    SettingsStateV2 v2 = {};
-    v2.version = 2;
-    v2.trial = v3.trial;
-    v2.boots = v3.boots;
-    v2.active.overrides = v3.active.overrides;
-    memcpy(v2.active.values, &v3.active.values, SETTINGS_V2_VALUES);
-    v2.previous.overrides = v3.previous.overrides;
-    memcpy(v2.previous.values, &v3.previous.values, SETTINGS_V2_VALUES);
-    const auto* bytes = reinterpret_cast<const uint8_t*>(&v2);
-    flashState.assign(bytes, bytes + sizeof(v2));
-    settingsLoad();
-    expect("host-trial", 9600, true);
+    assert(flashState.size() == sizeof(SettingsState));
     assert(settings.phoneIp == 0);
-    assert(flashState.size() == sizeof(SettingsState));  // the trial start wrote format 3
     assert(settingsKeep());
     settingsLoad();
     expect("host-trial", 9600, false);
@@ -343,8 +277,6 @@ int main() {
     interruptedRollback();
     failedBootWrite();
     keepAndReset();
-    legacySettingsAndTrial();
-    resetLegacySettings();
-    formatTwoRecord();
-    puts("PASS settings persistence, rollback, restart, legacy data and format 2");
+    phoneAddressRecord();
+    puts("PASS settings persistence, rollback, restart, phone address");
 }
