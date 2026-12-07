@@ -112,14 +112,10 @@ static SettingItem kSettings[] = {
     {"hs", T_SSID, settings.hotspotSsid, ORIGIN_DEFAULT},
     {"hp", T_APPASS, settings.hotspotPass, ORIGIN_DEFAULT},
     {"ha", T_IP, &settings.hotspotIp, ORIGIN_DEFAULT},
-#ifdef SUPPLY_SENSE
     {"vs", T_FLAG, &settings.supplySensor, ORIGIN_DEFAULT},  // supply voltage (step 3d)
     {"vc", T_CAL, &settings.supplyCal, ORIGIN_DEFAULT},
     {"vt", T_TCP, &settings.supplyTcp, ORIGIN_DEFAULT},
-#endif
-#ifdef CHIP_TEMP
     {"ct", T_OFFSET, &settings.chipTempOffset, ORIGIN_DEFAULT},  // chip temperature offset (step 3e)
-#endif
     {"pa", T_PHONE, &settings.phoneIp, ORIGIN_DEFAULT},  // step 4a: phone address in network mode; new items go at the end
 };
 static constexpr size_t kSettingCount = sizeof(kSettings) / sizeof(kSettings[0]);
@@ -311,17 +307,10 @@ static void fillDefaults(BridgeSettings& out) {
     strlcpy(out.netSsid, SSID, sizeof(out.netSsid));
     strlcpy(out.netPass, PASSWD, sizeof(out.netPass));
     out.joinSeconds = JOIN_TIMEOUT_MS / 1000;
-#ifdef MODE_STA_AP
     strlcpy(out.hotspotSsid, HOTSPOT_SSID, sizeof(out.hotspotSsid));
     strlcpy(out.hotspotPass, HOTSPOT_PASSWORD, sizeof(out.hotspotPass));
-#else
-    out.hotspotSsid[0] = 0;
-    out.hotspotPass[0] = 0;
-#endif
     out.hotspotIp = (uint32_t)STATIC_IP;
-#ifdef SUPPLY_SENSE
     out.supplySensor = SUPPLY_SENSOR_FITTED;
-#endif
     out.supplyCal = 1000;
     out.supplyTcp = SUPPLY_TCP_PORT;
 }

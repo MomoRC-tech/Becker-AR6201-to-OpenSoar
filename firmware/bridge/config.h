@@ -9,12 +9,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-//#define DEBUG  // comment to suppress system serial messages
-                 // Project: off, UART0 serves the Zander (wiring UART plan)
-
 #include <WiFi.h>
-
-#define OTA_HANDLER          // uncomment to enable OTA programming
 
 // Project: public default logins, the same in every build and listed in
 // docs/manual/user-manual.md#logins. No network is built in: set it on the
@@ -45,9 +40,9 @@
 #define PASSWD   WIFI_PASSWORD  // wiFi password
 #define HOSTNAME "wifi-bridgetom"  // hostname for DHCP, OTA and mDNS (HOSTNAME.local, 0.5.30) (Project: as the OTA loader)
 
-#define HOTSPOT_SSID "WiFi-BridgeTom"  // Project: MODE_STA_AP fallback hotspot (ADR-05)
+#define HOTSPOT_SSID "WiFi-BridgeTom"  // Project: fallback hotspot (ADR-05)
 #define HOTSPOT_CHANNEL 11  // Project: 2.4 GHz hotspot channel; 1 (the ESP32 default) shared airtime with the bench home network
-#define JOIN_TIMEOUT_MS 15000         // Project: MODE_STA_AP network join time
+#define JOIN_TIMEOUT_MS 15000         // Project: network join time
 
 #define BUFFERSIZE 1024
 #define UART_RX_BUFFER_MIN 2048  // Project: UART receive buffer per port (ESP32), holds
@@ -56,20 +51,14 @@
 
 #define VERSION "0.5.33-ESP32" BENCH_SUFFIX
 
-#define MODE_STA_AP            // Project: the only Wi-Fi mode: join the network, then open the hotspot (ESP32 only)
-#define PROTOCOL_TCP           // TCP server; required, TCP is the only transport
 #define MAX_NMEA_CLIENTS 4     // max TCP clients
 #define APP_STALL_CLOSE_MS 60000UL  // Project: close a Zander/FLARM app that took no data for this long; until then it skips data (step 5)
-// Project: UDP (upstream PROTOCOL_UDP) is removed; the bridge serves TCP only
-#define STATUS_PAGE            // Project: read-only status page on port 80 and /api/status (ESP32 only)
-#define WEB_LOG                // Project: event log on /log, kept across a restart (step 3c, weblog.h, needs STATUS_PAGE, ESP32 only)
-#define SUPPLY_SENSE           // Project: supply voltage on GPIO34, OpenVario port and chart (step 3d, supply.h, needs STATUS_PAGE, ESP32 only)
-#define CHIP_TEMP              // Project: ESP32 chip temperature on the status page and in the log, no shutdown (step 3e, chiptemp.h, needs STATUS_PAGE, ESP32 only)
-#define LIFETIME_RECORD        // Project: starts, operating time and extremes kept in NVS through power cuts (step 3f, lifetime.h, needs STATUS_PAGE, ESP32 only)
-#define SAVED_LOG              // Project: errors and warnings kept through power cuts in LittleFS, page /saved (step 3g, savedlog.h, needs WEB_LOG and LIFETIME_RECORD)
+// Project: the bridge joins the network, then opens the hotspot, and serves TCP only (upstream
+// Wi-Fi modes and UDP are removed). Always built in: OTA, the status page with /api/status,
+// the web log (step 3c), supply voltage (3d), chip temperature (3e), lifetime record (3f) and
+// saved log (3g); their build switches are removed (owner, 2026-12-08).
 #define PORT_NAMES {"Zander", "FLARM", "Becker"}  // Project: COM 0, 1, 2 on the status page
 #define PORT_PROFILES {"zs1", "flarm", "ar6201"}  // Project: default device profile per COM (settings.h); baud and frame must match UART_BAUDn and SERIAL_PARAMn
-//#define BATTERY_SAVER        // uncomment to reduce wifi power
 
 #define STATIC_IP IPAddress( 10,  10,  10, 10)  // Project: static IP of the hotspot
 #define NETMASK   IPAddress(255, 255, 255, 0)  // netmask of the hotspot
@@ -115,45 +104,12 @@
 #if defined(MODE_STA) || defined(MODE_AP)
 #error "MODE_STA and MODE_AP are removed; the bridge always joins the network, then opens the hotspot."
 #endif
-#ifndef ESP32
-#error "This firmware is ESP32 only; ESP8266 support is removed."
-#endif
-#ifndef PROTOCOL_TCP
-#error "This firmware needs PROTOCOL_TCP (TCP is the only transport)."
-#endif
 #define RADIO_COM 2  // Becker radio on UART2
 #ifdef PROTOCOL_UDP
 #error "UDP is removed from this firmware; the bridge serves TCP only."
 #endif
-#if defined(WEB_LOG) && !defined(STATUS_PAGE)
-#error "WEB_LOG needs STATUS_PAGE."
-#endif
-#if defined(SUPPLY_SENSE) && !defined(STATUS_PAGE)
-#error "SUPPLY_SENSE needs STATUS_PAGE."
-#endif
-#if defined(CHIP_TEMP) && !defined(STATUS_PAGE)
-#error "CHIP_TEMP needs STATUS_PAGE."
-#endif
-#if defined(LIFETIME_RECORD) && !defined(STATUS_PAGE)
-#error "LIFETIME_RECORD needs STATUS_PAGE."
-#endif
-#if defined(SAVED_LOG) && !(defined(WEB_LOG) && defined(LIFETIME_RECORD))
-#error "SAVED_LOG needs WEB_LOG and LIFETIME_RECORD."
-#endif
-#if defined(WEB_LOG) && defined(DEBUG)
-#error "DEBUG prints on UART0, which serves the Zander; WEB_LOG shows the same lines on /log."
-#endif
 
-// perhaps a clever way to include/exclude serial debug messages...
-#ifdef DEBUG
-    #define debug Serial
-#elif defined(WEB_LOG)
-    // Project: `debug` writes Debug lines to the web log (weblog.h)
-#else
-    class Debug: public Print {
-        virtual size_t write(byte b) { return 0; }
-    };
-    Debug debug;
-#endif
+// Project: `debug` writes Debug lines to the web log (weblog.h); the upstream DEBUG serial
+// output is removed, UART0 serves the Zander
 
 #endif  // CONFIG_H

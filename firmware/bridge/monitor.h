@@ -7,7 +7,7 @@
 // 0.5.21: the slots (7.3 kB since 0.5.33) are taken from the heap on the first poll and given back
 // once nobody watches (monTick in the status task).
 //
-// Included by status_page.h inside its ESP32 and STATUS_PAGE block.
+// Included by status_page.h.
 
 #pragma once
 

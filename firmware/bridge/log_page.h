@@ -10,11 +10,9 @@
 // and turns counters into lines (apps, data arriving, receive errors, short
 // writes, memory), so the forwarding loop never formats text for them.
 //
-// Included by status_page.h inside its ESP32 and STATUS_PAGE block.
+// Included by status_page.h.
 
 #pragma once
-
-#ifdef WEB_LOG
 
 #define LOG_QUIET_MS 10000    // "no data" after this long without a byte
 #define LOG_ERROR_MS 5000     // at most one receive-error or short-write line per port this often
@@ -259,10 +257,3 @@ static void logRoutes() {
         logSend(statusServer.hasArg("since") ? strtoul(statusServer.arg("since").c_str(), nullptr, 10) : 0);
     });
 }
-
-#else
-
-static inline void logRoutes() {}
-static inline void logTick() {}
-
-#endif

@@ -35,10 +35,8 @@ static bool otaStarted = false;
 #endif
 #include "bench.h"  // Project: bench build without OTA password (BENCH_OPEN only)
 
-#ifdef OTA_HANDLER
 #include <ArduinoOTA.h>
 static_assert(sizeof(OTA_PASSWORD) - 1 >= 8, "OTA_PASSWORD needs at least 8 characters.");  // Project
-#endif
 static_assert(sizeof(HOTSPOT_PASSWORD) - 1 >= 8, "HOTSPOT_PASSWORD needs at least 8 characters (WPA2).");  // Project
 
 // Project: the upstream UDP broadcast (PROTOCOL_UDP) is removed; TCP only.
@@ -47,7 +45,6 @@ HardwareSerial Serial_one(1);
 HardwareSerial Serial_two(2);
 HardwareSerial* COM[NUM_COM] = {&Serial, &Serial_one, &Serial_two};
 
-#ifdef PROTOCOL_TCP
 #include <WiFiClient.h>
 WiFiServer server_0(SERIAL0_TCP_PORT);
 WiFiServer server_1(SERIAL1_TCP_PORT);
@@ -55,7 +52,6 @@ WiFiServer server_1(SERIAL1_TCP_PORT);
 WiFiServer server_2(SERIAL2_TCP_PORT);
 WiFiServer* server[NUM_COM] = {&server_0, &server_1, &server_2};
 WiFiClient TCPClient[NUM_COM][MAX_NMEA_CLIENTS];
-#endif
 
 // Planned restart (0.5.18): every task stops accepting and closes the app sockets it owns,
 // so the apps see the close and no connection accepted meanwhile survives into the reboot
@@ -148,10 +144,8 @@ uint8_t ioBuf[BUFFERSIZE];
 uint16_t i1[NUM_COM] = {0, 0, 0};
 
 #include "settings.h"     // Project: stored settings (step 3a)
-#ifdef STATUS_PAGE
 #define NAV_DETECTION
 #include "nav_scan.h"
-#endif
 // Every app connection: TCP keepalive after 5 s idle, three probes 3 s apart, so the
 // connection of a phone that left (Wi-Fi off, out of range) is closed after about 14 s
 // even on a quiet port. The core turns keepalive on at accept, with lwIP's 2 h default.
@@ -818,7 +812,6 @@ static const char* radioOwnerGone(WiFiClient& owner) {
 static void serviceRadioPort() {
     WiFiClient& owner = TCPClient[RADIO_COM][0];
     HardwareSerial& radio = *COM[RADIO_COM];
-#ifdef STATUS_PAGE
     // 0.5.10: a receive error on the radio line (buffer full, FIFO overflow, framing) means
     // bytes from the radio were lost or damaged; close the session rather than pass a gap on.
     static uint32_t radioErrorsSeen = 0;
@@ -830,7 +823,6 @@ static void serviceRadioPort() {
             closeRadioOwner(owner);
         }
     }
-#endif
     if (owner.fd() >= 0) {
         if (const char* why = radioOwnerGone(owner)) {
             LOGI(LOG_RADIO, "App released the radio port: %s", why);
@@ -928,9 +920,7 @@ static void wifiInitCapped() {
 }
 
     void setup() {
-#ifdef CHIP_TEMP
         chipTempCaptureBoot();
-#endif
         logStart();  // Project: web log (step 3c), before anything logs
         delay(500);
 
@@ -1003,19 +993,16 @@ static void wifiInitCapped() {
         // its own responder (setMdnsEnabled(false) below), so mDNS starts once, here.
         if (MDNS.begin(HOSTNAME)) {
             MDNS.addService("http", "tcp", 80);
-#ifdef OTA_HANDLER
 #ifdef BENCH_OPEN
             MDNS.enableArduino(3232, false);
 #else
             MDNS.enableArduino(3232, true);
-#endif
 #endif
             LOGI(LOG_WIFI, "mDNS: reachable as %s.local", HOSTNAME);
         } else {
             LOGW(LOG_WIFI, "mDNS did not start; reach the bridge by its address");
         }
 
-#ifdef OTA_HANDLER
         // Project: password and hostname (R13); messages go to the web log (step 3c)
         ArduinoOTA.setHostname(HOSTNAME);
         ArduinoOTA.setMdnsEnabled(false);  // 0.5.30: mDNS runs once, started above
@@ -1054,20 +1041,14 @@ static void wifiInitCapped() {
                  (unsigned)error);
         });
         ArduinoOTA.begin();
-#endif
 
-#ifdef PROTOCOL_TCP
         for (int num = 0; num < NUM_COM; num++) {
             debug.print("Starting TCP Server ");
             debug.println(num + 1);
             server[num]->begin(settings.port[num].tcpPort);  // Project: stored settings (step 3a)
             server[num]->setNoDelay(true);
         }
-#endif
 
-#ifdef BATTERY_SAVER
-        esp_wifi_set_max_tx_power(50);  // lower WiFi Power (Project: now called; upstream declared a variable)
-#endif
         statusBegin();  // Project: status page task (step 3)
 #ifdef BENCH_OPEN
         benchBegin();
@@ -1076,7 +1057,6 @@ static void wifiInitCapped() {
 #endif
     }
 
-#ifdef STATUS_PAGE
     // 0.5.21: loop-task watch on the status task (self-healing rule). A stuck status task also
     // stops the network self-check, so this check lives here. Normal build: planned restart.
     // Bench build: deliberate abort, so /api/coredump shows where the status task hung.
@@ -1096,7 +1076,6 @@ static void wifiInitCapped() {
         ESP.restart();
 #endif
     }
-#endif
 
     void loop() {
         if (appsClosing) {  // a planned restart from the status task: no more accepts or forwarding
@@ -1107,14 +1086,9 @@ static void wifiInitCapped() {
 #ifdef BENCH_OPEN
         benchLoop(otaStarted);
 #endif
-#ifdef STATUS_PAGE
         statusWatchTick();
-#endif
-#ifdef OTA_HANDLER
         ArduinoOTA.handle();
-#endif
 
-#ifdef PROTOCOL_TCP
         for (int num = 0; num < NUM_COM; num++) {
             if (num == RADIO_COM) continue;
             countNavAppSockets();
@@ -1150,7 +1124,6 @@ static void wifiInitCapped() {
         }
         dialNetTargetTick();           // increment 3: the phone to dial in network mode
         dialAppsTick(0, NUM_COM - 1);  // Project (step 4a): the bridge also dials the app
-#endif
 
         for (int num = 0; num < NUM_COM; num++) {
 #ifdef NAV_DETECTION
@@ -1159,14 +1132,11 @@ static void wifiInitCapped() {
                 continue;
             }
 #endif
-#ifdef PROTOCOL_TCP
             if (num == RADIO_COM) {
                 serviceRadioPort();
                 continue;
             }
-#endif
             if (COM[num] != NULL) {
-#ifdef PROTOCOL_TCP
                 uint32_t clients = 0;  // Project: count for the status page
                 for (byte cln = 0; cln < MAX_NMEA_CLIENTS; cln++) {
                     if (TCPClient[num][cln]) {
@@ -1188,7 +1158,6 @@ static void wifiInitCapped() {
                 }
                 STAT_CLIENTS(num, clients);  // Project
                 serviceNavApps(num);  // Project (step 5): send queued data, close dead apps
-#endif
 
                 if (const int pending = COM[num]->available()) {
                     STAT_PEAK(num, pending);  // Project: fullest the receive buffer has been
@@ -1198,12 +1167,10 @@ static void wifiInitCapped() {
                     STAT(num, fromDevice, readCount);  // Project: count
                     STAT_RX(num);
                     MON(num, 0, ioBuf, readCount);  // Project: data monitor (step 3b)
-#ifdef PROTOCOL_TCP
                     for (byte cln = 0; cln < MAX_NMEA_CLIENTS; cln++) {
                         if (TCPClient[num][cln])
                             if (queueNavForApp(num, cln, ioBuf, readCount) > 0) STAT(num, shortWrites, 1);  // Project (step 5): skipped
                     }
-#endif
                 }
             }
         }

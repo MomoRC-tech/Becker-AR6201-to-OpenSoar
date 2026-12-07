@@ -9,8 +9,6 @@
 
 #pragma once
 
-#ifdef STATUS_PAGE
-
 #include <WebServer.h>
 #include <atomic>
 #include <esp_timer.h>
@@ -511,16 +509,3 @@ static void statusBegin() {
     // the task watchdog reset the bridge (two core dumps, 2026-11-23).
     xTaskCreatePinnedToCore(statusTask, "status", 6144, nullptr, tskIDLE_PRIORITY, nullptr, 0);
 }
-
-#else
-
-#define STAT(num, field, n) ((void)0)
-#define STAT_RX(num) ((void)0)
-#define STAT_CLIENTS(num, n) ((void)0)
-#define STAT_BUFFER(num, n) ((void)0)
-#define STAT_PEAK(num, n) ((void)(n))
-#define MON(num, dir, data, len) ((void)0)
-static inline void statusAttachUart(int) {}
-static inline void statusBegin() {}
-
-#endif

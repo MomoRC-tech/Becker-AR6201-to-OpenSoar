@@ -12,7 +12,7 @@
 // No login (owner decision, 0.5.17): anyone on the bridge's Wi-Fi can change settings;
 // firmware uploads (OTA) keep their password. The active values come from the public /api/settings, which never sends passwords.
 //
-// Included by status_page.h inside its ESP32 and STATUS_PAGE block.
+// Included by status_page.h.
 
 #pragma once
 
@@ -200,7 +200,6 @@ static void handleSettingsSave() {
     restartSoon();
 }
 
-#ifdef CHIP_TEMP
 // Chip temperature calibration: after at least 30 min off in the same place the chip is
 // at room temperature, so the earliest reading of a power-on start minus the room
 // temperature is the sensor offset (about +38 degrees C on the bench bridge, S187).
@@ -247,7 +246,6 @@ static void handleChipCalibrate() {
     statusServer.send(200, "application/json", body);
     restartSoon();
 }
-#endif
 
 static void handleSettingsKeep() {
     if (!settingsKeep()) {
@@ -491,19 +489,13 @@ static void settingsRoutes() {
     statusServer.on("/api/keep", HTTP_POST, handleSettingsKeep);
     statusServer.on("/api/reset", HTTP_POST, handleSettingsReset);
     statusServer.on("/api/restart", HTTP_POST, handleRestart);
-#ifdef CHIP_TEMP
     statusServer.on("/api/chip-temp/calibrate", HTTP_POST, handleChipCalibrate);
-#endif
-#ifdef LIFETIME_RECORD
     statusServer.on("/api/lifetime/reset", HTTP_POST, []() {
         lifetimeReset();
         statusServer.send(200, "application/json", "{\"ok\":true}");
     });
-#endif
-#ifdef SAVED_LOG
     statusServer.on("/api/saved/clear", HTTP_POST, []() {
         savedClear();
         statusServer.send(200, "application/json", "{\"ok\":true}");
     });
-#endif
 }

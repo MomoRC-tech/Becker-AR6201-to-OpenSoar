@@ -18,8 +18,6 @@
 
 #define ESP32
 #define STORED_SETTINGS
-#define MODE_STA_AP
-#define SUPPLY_SENSE
 #define NUM_COM 3
 #define SERIAL_8N1 0x800001Cu
 #define SERIAL_8E1 0x800001Eu

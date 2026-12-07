@@ -17,8 +17,7 @@
 //
 //   LOGE / LOGW / LOGI / LOGD(source, printf format, ...)
 //
-// Included by bridge.ino before settings.h, so every module can log. Without
-// WEB_LOG the macros print to `debug` as before (nothing while DEBUG is off).
+// Included by bridge.ino before settings.h, so every module can log.
 
 #pragma once
 
@@ -30,8 +29,6 @@ enum LogSource : uint8_t { LOG_WIFI, LOG_PORTS, LOG_RADIO, LOG_SETTINGS, LOG_SYS
 // task serves one request at a time and never calls one handler from inside another, so they share it.
 #define STATUS_SCRATCH_BYTES 1400
 static char statusScratch[STATUS_SCRATCH_BYTES];
-
-#ifdef WEB_LOG
 
 #include <esp_attr.h>
 #include <esp_log.h>
@@ -313,14 +310,3 @@ static void logStart() {
     const esp_reset_reason_t r = esp_reset_reason();
     logMsg(resetIsBad(r) ? 'W' : 'I', LOG_SYSTEM, "Start, firmware %s, reset: %s", VERSION, resetText(r));
 }
-
-#else  // without the web log: the lines go to the debug output, as the upstream prints
-
-#define LOG_DEBUG_PRINT(src, fmt, ...) (debug.printf(fmt "\n", ##__VA_ARGS__))
-#define LOGE(src, fmt, ...) LOG_DEBUG_PRINT(src, fmt, ##__VA_ARGS__)
-#define LOGW(src, fmt, ...) LOG_DEBUG_PRINT(src, fmt, ##__VA_ARGS__)
-#define LOGI(src, fmt, ...) LOG_DEBUG_PRINT(src, fmt, ##__VA_ARGS__)
-#define LOGD(src, fmt, ...) LOG_DEBUG_PRINT(src, fmt, ##__VA_ARGS__)
-static inline void logStart() {}
-
-#endif

@@ -16,8 +16,6 @@
 
 #pragma once
 
-#ifdef SUPPLY_SENSE
-
 #include <esp_attr.h>
 #include <esp_system.h>
 #include <lwip/sockets.h>
@@ -379,12 +377,3 @@ static void supplyBegin() {
     supplyServer.begin(settings.supplyTcp);
     supplyServer.setNoDelay(true);
 }
-
-#else
-
-static inline void supplyStatusJson(String&) {}
-static inline void supplyRoutes() {}
-static inline void supplyBegin() {}
-static inline void supplyTick() {}
-
-#endif

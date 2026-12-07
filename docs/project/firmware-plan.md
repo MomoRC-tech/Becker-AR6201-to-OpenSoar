@@ -42,7 +42,7 @@ One Arduino sketch in `firmware/bridge/`, built like the [OTA loader](../../firm
 | Slow apps | Navigation apps skip data under backpressure and disconnect after 60 s without progress. Becker closes the session on overflow to preserve frame integrity. [Forwarding behavior](../../firmware/bridge/README.md#project-settings) |
 | Status page | Read-only page on port 80 plus `/api/status` as JSON ([R14](../design/requirements.md#requirements)): firmware version, uptime, Wi-Fi mode and phone signal ([R10](../design/requirements.md#requirements)), and per device the baud rate, bytes, time since last data, clients and errors. Served from its own low-priority task, so it cannot hold up forwarding. Open to everyone on the bridge's Wi-Fi while it is read-only |
 | Wi-Fi and OTA | The loader's start-up (network, then hotspot) is the only Wi-Fi mode; OTA gets its password ([ADR-05](../design/architecture.md#adr-05)) |
-| Log output | Upstream `DEBUG` switch off, because UART0 serves the Zander. Log lines and the ESP32 system messages go to the [web log](#web-log) instead, never to a UART |
+| Log output | Upstream `DEBUG` serial output removed (owner, 2026-12-08), because UART0 serves the Zander. Log lines and the ESP32 system messages go to the [web log](#web-log) instead, never to a UART |
 | Kept from upstream | Everything except UDP, the single-mode Wi-Fi, ESP8266 support and classic Bluetooth, which the owner removed. Every further removal needs the owner's answer first; [selections](#upstream-features) below |
 | Kept simple | Arduino-ESP32 core libraries only. Settings stored on the ESP32, saved warnings in LittleFS. Forwarded instrument data stays separate from the bridge voltage report ([ADR-07](../design/architecture.md#adr-07)) |
 
@@ -62,7 +62,7 @@ One Arduino sketch in `firmware/bridge/`, built like the [OTA loader](../../firm
 | UDP | Not implemented: removed by the owner, 2026-11-17. OpenSoar connects by TCP; broadcast over Wi-Fi lost single datagrams on the bench (S112) |
 | Classic Bluetooth serial (`BLUETOOTH`) | Removed by the owner, 2026-12-07: it was off and never ran on this firmware. Bluetooth mode is [parked](bluetooth-parked.md) and does not use it |
 | ESP8266 support | Removed by the owner, 2026-12-07: it could no longer be built since `MODE_STA_AP` became the only mode. The firmware is ESP32 only; the upstream branches remain in [Yuri's project](https://github.com/yuri-rage/ESP-Serial-Bridge) |
-| `BATTERY_SAVER` | Keep, and fix it so the switch really lowers the Wi-Fi transmit power; off by default |
+| `BATTERY_SAVER` | Removed by the owner, 2026-12-08, with the other build switches (WP12 candidate 6). Transmit-power measurements: S284 |
 
 ---
 
@@ -93,7 +93,7 @@ Each step: build, upload over Wi-Fi, check, update the owning pages, commit.
 > [!WARNING]
 > Use the jumper loop only while GPIO16, GPIO26 and GPIO32 are not yet soldered to the MAX490 or the RS-232 modules. Once they are, the module output and the jumper would drive the same pin against each other: use the [bus-level test](../hardware/wiring.md#bus-test) at the DE-9 instead.
 
-Later, each needing its own approval: firmware upload from the browser, contributing general fixes back to [Yuri's project](https://github.com/yuri-rage/ESP-Serial-Bridge) (for example `BATTERY_SAVER` and the Arduino-ESP32 3.x `accept()` rename). Keep each such fix in its own commit so it can be offered upstream.
+Later, each needing its own approval: firmware upload from the browser, contributing general fixes back to [Yuri's project](https://github.com/yuri-rage/ESP-Serial-Bridge) (for example the Arduino-ESP32 3.x `accept()` rename). Keep each such fix in its own commit so it can be offered upstream.
 
 ---
 

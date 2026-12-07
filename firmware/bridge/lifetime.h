@@ -14,8 +14,6 @@
 
 #pragma once
 
-#ifdef LIFETIME_RECORD
-
 #include <Preferences.h>
 #include <cmath>
 #include <time.h>
@@ -222,14 +220,3 @@ static void lifetimeJson(String& out) {
     }
     out += "}";
 }
-
-#else
-
-static inline void lifetimeBegin() {}
-static inline void lifetimeChip(float) {}
-static inline void lifetimeSupply(float) {}
-static inline void lifetimeTick() {}
-static inline void lifetimeSaveNow() {}
-static inline void lifetimeJson(String&) {}
-
-#endif

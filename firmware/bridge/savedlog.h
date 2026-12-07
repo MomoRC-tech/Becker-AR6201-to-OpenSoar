@@ -23,8 +23,6 @@
 
 #pragma once
 
-#ifdef SAVED_LOG
-
 #include <LittleFS.h>
 #include <esp_attr.h>
 #include <esp_log.h>
@@ -203,12 +201,3 @@ static void savedRoutes() {
     });
     statusServer.on("/api/saved", HTTP_GET, savedSend);
 }
-
-#else
-
-static inline void savedLogBegin() {}
-static inline void savedLogTick() {}
-static inline void savedRoutes() {}
-static inline void savedJson(String&) {}
-
-#endif

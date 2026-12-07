@@ -20,8 +20,6 @@
 
 #pragma once
 
-#ifdef CHIP_TEMP
-
 #include <cmath>
 #include <mutex>
 
@@ -144,11 +142,3 @@ static const char* chipTempText() {
     else snprintf(b, sizeof(b), "; chip %.0f \xC2\xB0" "C%s", chipTempC, chipTempCorrected() ? "" : " raw");
     return b;
 }
-
-#else
-
-static inline void chipTempTick() {}
-static inline void chipTempJson(String&) {}
-static inline const char* chipTempText() { return ""; }
-
-#endif

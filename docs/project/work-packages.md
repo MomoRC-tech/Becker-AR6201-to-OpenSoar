@@ -86,7 +86,7 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
    | 3 | `.h/.cpp` modules instead of include-order rules, alongside 1, 2 and 4 | Build of both variants | Approved; 5th in order |
    | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | Approved; 4th in order |
    | 5 | Remove the code of builds that cannot be compiled (ESP8266, classic Bluetooth) | Preprocessed sketch unchanged in both variants | ✅ Done, owner approved 2026-12-07 |
-   | 6 | Make the always-on project switches (`STATUS_PAGE`, `WEB_LOG`, `SUPPLY_SENSE` …) permanent | Preprocessed sketch unchanged | Approved; next (1st in order) |
+   | 6 | Make the always-on project switches (`STATUS_PAGE`, `WEB_LOG`, `SUPPLY_SENSE` …) permanent | Preprocessed sketch unchanged | ✅ Done, owner approved 2026-12-08; `DEBUG` and `BATTERY_SAVER` removed too |
 
 3. Consider broader refactors after WP6 step 5, and verify byte-exact forwarding. Use `tdd` for one agreed firmware behavior at a time in WP11.
 
