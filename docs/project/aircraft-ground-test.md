@@ -7,7 +7,7 @@
 How to run the first session with the bridge in the aircraft, wired to the installed Becker radio, Zander and FLARM: what to prepare, which test cards to run, and how the session is captured and evaluated automatically.
 
 > [!NOTE]
-> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are specified, not yet written. Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
+> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and pass their tests on synthetic captures and a simulated bridge on the PC. The [bench dry run](#preparation) is next. Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
 
 <a href="#scope"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-1-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-1.svg" alt="1 · Goals and rules" height="30"></picture></a> <a href="#tools"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-2-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-2.svg" alt="2 · Session tools" height="30"></picture></a> <a href="#preparation"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-3-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-3.svg" alt="3 · Preparation" height="30"></picture></a> <a href="#test-cards"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-4-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-4.svg" alt="4 · Test cards" height="30"></picture></a> <a href="#after"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-5-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-5.svg" alt="5 · After the session" height="30"></picture></a> <!-- page-menu -->
 
@@ -54,7 +54,7 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
 | Stream | Source | Completeness |
 | --- | --- | --- |
 | Zander, FLARM | Own TCP clients on ports 10110 and 2000, alongside OpenSoar | Every byte, laptop receive time |
-| Becker, both directions | `/api/monitor` for the radio port, polled every 0.2 s (OpenSoar owns the port; a second client is refused) | Every byte, bridge time at about 5 ms; the tool flags a buffer overrun |
+| Becker, both directions | `/api/monitor` for the radio port, polled every 0.2 s (OpenSoar owns the port; a second client is refused) | Every byte from the first poll after a bridge start, bridge time at about 5 ms; the tool flags a buffer overrun |
 | Supply voltage | OpenVario sentences on port 4353, once per second | Every second |
 | Bridge log and state | `/api/log` every 2 s (sets the bridge clock), `/api/status` every 5 s, `/api/saved` at the end | Connections, receive errors, heap, Wi-Fi signal, chip temperature, reset reasons |
 | Markers | One per prompt and per *Enter*, plus free text (`m <text>`) | Ties actions to bytes |
@@ -69,7 +69,43 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
   zander.jsonl, flarm.jsonl        {"t": unix ms, "hex": "..."} per read
   radio.jsonl         {"t", "bridge_ms", "dir": "from"|"to", "hex"}
   supply.jsonl, log.jsonl, status.jsonl, markers.jsonl
+  saved.log           the bridge's saved log, read after T9 and at the end
   report.md           written by aircraft_report.py
+```
+
+### 2.3 Commands
+
+Standard library only. Tested with Python 3.12.10 on Windows.
+
+Run the session. `--out` must lie outside the repository.
+
+```powershell
+python tools/aircraft_session.py --out "<private folder>" --freqs 123.500,124.000 --image bridge.ino.bin
+```
+
+| Option | Use |
+| --- | --- |
+| `--cards T6,T8` | Run some cards only |
+| `--resume <session folder>` | Continue a session |
+| `--time-scale 0.1` | Shorten the timers for a rehearsal |
+| At any prompt | `m <text>` notes a remark, `clock` shows the sync clock, `skip` leaves the card, Ctrl+C ends the session |
+
+Write the report. Each card reads PASS, FAIL or *check* (a rule the data cannot decide).
+
+```powershell
+python tools/aircraft_report.py <session folder>
+```
+
+Replay to OpenSoar: add its devices as TCP clients of this PC on the bridge's ports, and let Windows allow the connections.
+
+```powershell
+python tools/capture_replay.py <session folder> --card T6 --loop
+```
+
+Test the tools without hardware:
+
+```powershell
+python -m unittest discover -s tools -p "test_aircraft*.py"
 ```
 
 ---
@@ -80,7 +116,7 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
 
 On the bench, in this order:
 
-- [ ] Write the three tools of [section 2](#tools) and test the report against synthetic Becker frames from the [driver research](../research/becker-driver.md#protocol-details), including the CRC vector and an `A5` inside the payload.
+- [x] Write the three tools of [section 2](#tools) and test the report against synthetic Becker frames from the [driver research](../research/becker-driver.md#protocol-details), including the CRC vector and an `A5` inside the payload.
 - [ ] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](../../firmware/uno_bench/README.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
 - [ ] Build the aircraft firmware with the OTA password back on ([open item 4.15](open-items.md#software-and-acceptance)); record its hash in `session.json`.
 - [ ] Install the fixed OpenSoar build (7.46.26.2 or later, [open item 4.14](open-items.md#software-and-acceptance)) on the phone; with older builds the radio frames are cut short.
