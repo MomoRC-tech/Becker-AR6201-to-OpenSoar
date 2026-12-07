@@ -3,11 +3,15 @@
     python tools/power_cut_stress.py --uno COM9
     python tools/power_cut_stress.py 10.10.10.10 --uno COM9 --seed 42 --out D:/private/stress
     python tools/power_cut_stress.py --uno COM9 --wifi-interface "WiFi 2"
+    python tools/power_cut_stress.py --uno COM9 --feed
 
 Cuts the bridge supply through MoBench-Uno relay 1 in random groups (random off
 and on times), and after each group checks that the bridge answers, keeps its
 firmware and settings, restarted only as often as it was cut, logged no errors
-and still receives data on the ports that were fed. The same --seed replays the
+and still receives data on the ports that were fed. --feed sends a synthetic
+GPRMC sentence once per second through the MoBench-Uno RS-232 feed (port 1),
+finds the bridge port it arrives on and fails if none does, so the data check
+does not depend on how the bench is wired. The same --seed replays the
 same cut sequence. It needs pyserial and the MoBench-Uno repository
 (MomoRC-tech/test-equipment--arduino-uno-esp32) checked out beside this one.
 
@@ -45,6 +49,19 @@ FORBIDDEN_INTERFACE = "WiFi 4"  # the home Wi-Fi stays online
 
 class CheckFailed(Exception):
     pass
+
+
+def nmea(body: str) -> bytes:
+    checksum = 0
+    for char in body.encode("ascii"):
+        checksum ^= char
+    return f"${body}*{checksum:02X}\r\n".encode("ascii")
+
+
+def feed_sentence() -> bytes:
+    """Synthetic, void GPRMC with the current UTC time; changes every second."""
+    now = time.gmtime()
+    return nmea(f"GPRMC,{time.strftime('%H%M%S', now)},V,,,,,,,{time.strftime('%d%m%y', now)},,,N")
 
 
 def http_get(host: str, path: str, timeout: float = 5.0) -> str:
@@ -126,12 +143,24 @@ class Stress:
         self.settings0 = get_settings(host)
         self.saved0 = set(get_saved(host))
         before = port_bytes(self.status0)
-        self.sleep(3)
+        self.wait(3)
         after = port_bytes(get_status(host))
         self.fed = sorted((k for k in after if after[k] > before.get(k, 0)), key=str)
+        if self.args.feed and not self.fed:
+            raise CheckFailed("--feed: no bridge port receives the MoBench-Uno feed; check the RS-232 lead")
         self.starts = self.status0["lifetime"]["starts"]
         self.errors = port_errors(self.status0)
         self.log(f"baseline: firmware {self.status0.get('firmware')}, starts {self.starts}, fed ports {self.fed}")
+
+    def wait(self, seconds: float):
+        """Sleep; with --feed, send one sentence per second meanwhile."""
+        if not self.args.feed:
+            self.sleep(seconds)
+            return
+        end = self.clock() + seconds
+        while (left := end - self.clock()) > 0:
+            self.uno.write(feed_sentence())
+            self.sleep(min(1.0, left))
 
     def wait_answer(self) -> bool:
         start, rejoined = self.clock(), False
@@ -161,7 +190,7 @@ class Stress:
             self.cuts.append({"time": time.strftime("%H:%M:%S"), "off_ms": off_ms, "on_s": round(on_s, 2)})
             self.log(f"  cut {time.strftime('%H:%M:%S')} off {off_ms} ms, then on {on_s:.1f} s")
             if on_s:
-                self.sleep(on_s)
+                self.wait(on_s)
         fails, notes = self.check(len(plan))
         group = {"group": number, "cuts": len(plan), "fails": fails, "notes": notes}
         self.groups.append(group)
@@ -173,7 +202,7 @@ class Stress:
         host, fails, notes = self.args.host, [], []
         if not self.wait_answer():
             return ["bridge does not answer"], notes
-        self.sleep(self.args.settle)
+        self.wait(self.args.settle)
         try:
             status = get_status(host)
             settings = get_settings(host)
@@ -211,7 +240,7 @@ class Stress:
                 notes.append(f"warning: {line}")
         if self.fed:
             before = port_bytes(status)
-            self.sleep(3)
+            self.wait(3)
             try:
                 after_status = get_status(host)
             except (OSError, ValueError) as exc:
@@ -233,7 +262,11 @@ class Stress:
     def run(self) -> bool:
         end = self.clock() + self.args.minutes * 60
         try:
-            self.baseline()
+            try:
+                self.baseline()
+            except CheckFailed as exc:
+                self.failures.append(str(exc))
+                return False
             number = 0
             while self.clock() < end:
                 number += 1
@@ -282,6 +315,8 @@ def parse_args(argv=None):
     p.add_argument("--out", help="folder for the JSON result (outside the repository)")
     p.add_argument("--wifi-interface", help="PC adapter on the hotspot, rejoined if the network is lost")
     p.add_argument("--keep-going", action="store_true", help="continue after a failed group")
+    p.add_argument("--feed", action="store_true",
+                   help="send a test sentence through MoBench-Uno port 1 and require it to arrive")
     args = p.parse_args(argv)
     if args.minutes > MAX_MINUTES:
         p.error(f"--minutes above {MAX_MINUTES}: test runs are capped at {MAX_MINUTES} minutes")

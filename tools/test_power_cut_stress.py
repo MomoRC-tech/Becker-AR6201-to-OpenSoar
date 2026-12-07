@@ -52,7 +52,7 @@ class FakeBridge:
 class FakeUno:
     def __init__(self, bridge, starts_per_cut=1, fail_on_cycle=False):
         self.bridge, self.starts_per_cut, self.fail_on_cycle = bridge, starts_per_cut, fail_on_cycle
-        self.cycles, self.relay_calls = [], []
+        self.cycles, self.relay_calls, self.writes = [], [], []
 
     def cycle(self, ms):
         if self.fail_on_cycle:
@@ -66,12 +66,16 @@ class FakeUno:
     def relay(self, on):
         self.relay_calls.append(on)
 
+    def write(self, data):
+        self.writes.append(data)
+        return len(data)
+
 
 def make_args(host, **extra):
     argv = [host, "--uno", "COM0", "--minutes", "0.1", "--seed", "5", "--settle", "0",
             "--group-min", "2", "--group-max", "3", "--boot-timeout", "5"]
     for k, v in extra.items():
-        argv += [f"--{k.replace('_', '-')}", str(v)]
+        argv += [f"--{k.replace('_', '-')}"] + ([str(v)] if v != "" else [])
     return pcs.parse_args(argv)
 
 
@@ -147,6 +151,36 @@ class StressTest(unittest.TestCase):
         with self.assertRaises(OSError):
             self.run_stress(uno)
         self.assertEqual(uno.relay_calls, [False])
+
+    def test_feed_sends_valid_sentences(self):
+        uno = FakeUno(self.bridge)
+        stress, ok = self.run_stress(uno, feed="")
+        self.assertTrue(ok, stress.failures)
+        self.assertTrue(uno.writes)
+        line = uno.writes[0].decode()
+        body, checksum = line[1:].rstrip("\r\n").split("*")
+        value = 0
+        for char in body.encode():
+            value ^= char
+        self.assertTrue(line.startswith("$GPRMC,") and int(checksum, 16) == value)
+
+    def test_feed_without_receiving_port_fails(self):
+        self.bridge.feeding = False
+        uno = FakeUno(self.bridge)
+        stress, ok = self.run_stress(uno, feed="")
+        self.assertFalse(ok)
+        self.assertTrue(any("no bridge port receives" in f for f in stress.failures))
+        self.assertEqual(uno.cycles, [])
+        self.assertEqual(uno.relay_calls, [False])
+
+    def test_lost_feed_after_cuts_fails(self):
+        class Uno(FakeUno):
+            def cycle(s, ms):
+                super().cycle(ms)
+                self.bridge.feeding = False
+        stress, ok = self.run_stress(Uno(self.bridge), feed="")
+        self.assertFalse(ok)
+        self.assertTrue(any("no longer receives data" in f for f in stress.failures))
 
     def test_wifi_4_refused(self):
         with self.assertRaises(SystemExit):
