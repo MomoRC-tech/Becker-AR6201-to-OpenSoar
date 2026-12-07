@@ -9,13 +9,39 @@ The single work queue: which work package comes next and what finishes it.
 > [!NOTE]
 > **Status:** WP3 bench hardware is complete (S175). WP6 bridge firmware is complete: step 5 bench acceptance and step 6, the [RAM trim](firmware-plan.md#ram-trim) in 0.5.33, accepted by the owner, 2026-12-07. **Current focus:** WP14, the [aircraft ground test](aircraft-ground-test.md): bench dry run done (S289), preparation open. The 0.5.29 hotspot phone reconnect, Becker loop and one-hour forwarding checks passed (S233–S236); on 0.5.30 stalled clients are closed (S254) and the bench PC recovers in network mode (S255). The original ESP32 design is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final). Bluetooth mode and the ESP32-C6 board are [parked](bluetooth-parked.md).
 
+<a href="#overview"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-1-dark.svg"><img src="../images/nav/menu-project-roadmap-1.svg" alt="1 · Overview" height="30"></picture></a> <a href="#work-packages"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-2-dark.svg"><img src="../images/nav/menu-project-roadmap-2.svg" alt="2 · Work packages" height="30"></picture></a> <a href="#milestones"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-3-dark.svg"><img src="../images/nav/menu-project-roadmap-3.svg" alt="3 · Milestones" height="30"></picture></a> <!-- page-menu -->
+
 Related: 📋 [Planned work packages](work-packages.md) · 💻 [Firmware plan](firmware-plan.md) · ✅ [Test strategy](testing.md) · ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requirements.md)
+
+---
+
+<a id="overview"></a>
+
+## 1. 🧭 Overview
+
+Milestones and the work packages that reach them, left to right. Details: [work packages](#work-packages), [milestones](#milestones).
+
+```mermaid
+timeline
+    section ✅ Done
+        M3 OTA updates : OTA loader on the bench
+        M4 Software verified : WP6 Bridge firmware ✅ : WP0 Documentation ✅
+    section 🟡 Open
+        M2 Hardware and driver : WP3 Hardware ✅ : WP4 OpenSoar driver 🟡 : WP5 Host tests 🟡
+        M1 Installation known : WP1 Installed equipment 🟡 : WP2 Interfaces ⏸️ : WP9 Device presets 🟡
+    section ▶️ Now
+        Aircraft : WP14 Ground test 🟡 : WP8 Airworthiness 🟡
+    section ⬜ Later
+        Extras : WP11 Telemetry : WP12 Skills pilot
+```
+
+Bluetooth mode and the ESP32-C6 board (WP10, WP13) are [parked](bluetooth-parked.md).
 
 ---
 
 <a id="work-packages"></a>
 
-## 1. 📦 Work packages
+## 2. 📦 Work packages
 
 | Package | Status | Next step | Done when |
 | --- | --- | --- | --- |
@@ -33,7 +59,7 @@ Related: 📋 [Planned work packages](work-packages.md) · 💻 [Firmware plan](
 | WP8 Aircraft integration and airworthiness assessment | 🟡 Draft requirements recorded | Apply the [assessment matrix](../design/requirements.md#aircraft-assessment-matrix) during development while preparing the aircraft brief for the inspector. [Assessment plan](work-packages.md#aircraft-assessment) | Verification evidence is accepted and the applicable aircraft records and release to service are complete |
 | WP9 Device profiles | 🟡 [Profiles](work-packages.md#device-profiles) and optional [navigation detection](work-packages.md#navigation-detection) in firmware 0.5.7 (S115, S154) | Replace the candidate preset values once the [installed settings](open-items.md#installed-equipment) are known; check them on the wired bridge | Presets and manual settings work on compatible ports, survive restart and OTA, and preserve existing configurations |
 
-### 1.1 Work loop
+### 2.1 Work loop
 
 For each step:
 
@@ -51,7 +77,7 @@ flowchart LR
 
 <a id="milestones"></a>
 
-## 2. 🏁 Milestones
+## 3. 🏁 Milestones
 
 | Milestone | Reached when | Status |
 | --- | --- | --- |
