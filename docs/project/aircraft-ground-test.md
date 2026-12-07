@@ -122,6 +122,7 @@ On the bench, in this order:
 - [ ] Install the fixed OpenSoar build (7.46.26.2 or later, [open item 4.14](open-items.md#software-and-acceptance)) on the phone; with older builds the radio frames are cut short.
 - [ ] Phone set up as in the [user manual](../manual/user-manual.md#join-wifi) (*Stay connected* chosen) with the radio entry on the *Becker AR62xx* driver.
 - [ ] Laptop's hotspot profile set to connect automatically, so the capture resumes after a power cut.
+- [ ] Power-cut card T9 with the aircraft phone (not a bench phone) on the bench, set up as above: phone recovery differs between phones ([open item 4.18](open-items.md#software-and-acceptance)). If the bridge is already installed, run it at the aircraft before the session.
 - [ ] Fuse and F1 holder fitted ([warning above](#scope)).
 - [ ] Pick two or three unused frequencies for the radio cards with the owner; pass them as `--freqs`.
 
