@@ -46,6 +46,7 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
 | --- | --- |
 | `tools/aircraft_session.py` | Runs the cards in order: prints each instruction, waits for *Enter* or a timer, records the operator's answers to the card's questions, and keeps the capture below running for the whole session. Detects bridge restarts and power cuts by itself and reconnects |
 | `tools/aircraft_report.py` | Reads a session folder and writes `report.md` with the results of every card (see the *Evaluated automatically* column) |
+| `tools/power_cut_timing.py` | `python tools/power_cut_timing.py <session folder>` prints, per power cut of card T9, the seconds after power-on until hotspot open, station joins (phone or PC), dialed app connection, short writes and errors (`--json` for JSON) |
 | `tools/capture_replay.py` | Serves a captured session on the bridge's TCP ports with the original timing, so stock OpenSoar on a phone or PC can be tested against real aircraft data without hardware |
 | Long serial replay | Feeds a captured instrument stream into the bridge through the Uno fixture with its original timing; belongs to the MoBench-Uno repository. The current [Uno replay](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md#host-tool) repeats one clip of at most 1,536 bytes per second |
 
@@ -88,6 +89,7 @@ python tools/aircraft_session.py --out "<private folder>" --freqs 123.500,124.00
 | `--cards T6,T8` | Run some cards only |
 | `--resume <session folder>` | Continue a session |
 | `--time-scale 0.1` | Shorten the timers for a rehearsal |
+| `--cut-wait 180` | Card T9: seconds to wait after each power-on (default 45), scaled by `--time-scale` |
 | At any prompt | `m <text>` notes a remark, `clock` shows the sync clock, `skip` leaves the card, Ctrl+C ends the session |
 
 Write the report. Each card reads PASS, FAIL or *check* (a rule the data cannot decide). The app reconnect times come from the bridge's dial lines, so they need OpenSoar's *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)).

@@ -321,9 +321,11 @@ def big_clock(t: float) -> str:
 
 
 class Session:
-    def __init__(self, capture: Capture, console, meta: dict, freqs: list, time_scale: float = 1.0):
+    def __init__(self, capture: Capture, console, meta: dict, freqs: list, time_scale: float = 1.0,
+                 cut_wait: float = 45.0):
         self.capture, self.console, self.meta, self.freqs = capture, console, meta, freqs
         self.scale = time_scale
+        self.cut_wait = cut_wait
         self.radio = RadioOwner(capture.host, capture.ports["radio"])
         self.meta.setdefault("answers", [])
 
@@ -546,7 +548,7 @@ class Session:
             self.enter(f"({n}/3) Master switch OFF; press Enter as you do it", "power")
             self.wait(5, "off")
             self.enter(f"({n}/3) Master switch ON; press Enter as you do it", "power_on")
-            self.wait(45, "recovery, do not touch the app")
+            self.wait(self.cut_wait, "recovery, do not touch the app")
             self.ask(f"fresh_{n}", "Fresh data in OpenSoar without pressing Reconnect?", "y")
             self.ask(f"seconds_{n}", "Seconds until it showed, if you saw it")
         try:
@@ -600,6 +602,7 @@ def main(argv=None) -> int:
     parser.add_argument("--cards", default=",".join(report.CARD_TITLES), help="cards to run, e.g. T6,T8")
     parser.add_argument("--image", type=Path, help="firmware .bin on the bridge; its SHA-256 is recorded")
     parser.add_argument("--time-scale", type=float, default=1.0, help="shorten the timers for a rehearsal, e.g. 0.1")
+    parser.add_argument("--cut-wait", type=float, default=45.0, help="card T9: seconds to wait after each power-on (default 45)")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="replace")
@@ -618,7 +621,7 @@ def main(argv=None) -> int:
     else:
         folder.mkdir(parents=True)
         meta = {"format": report.FORMAT, "started": time.strftime("%Y-%m-%d %H:%M:%S %z")}
-    meta.update(host=args.host, time_scale=args.time_scale)
+    meta.update(host=args.host, time_scale=args.time_scale, cut_wait=args.cut_wait)
     if freqs:
         meta["freqs"] = ", ".join(report.label(f) for f in freqs)
     if args.image:
@@ -632,7 +635,7 @@ def main(argv=None) -> int:
         print(f"FAIL the bridge does not answer at {args.host}: {error}", file=sys.stderr)
         return 1
     console = Console()
-    session = Session(capture, console, meta, freqs, args.time_scale)
+    session = Session(capture, console, meta, freqs, args.time_scale, args.cut_wait)
     print(f"Session folder: {folder}\n{meta['firmware']}")
     capture.start()
     try:

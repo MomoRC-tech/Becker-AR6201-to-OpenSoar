@@ -207,7 +207,10 @@ class Operator:
 
 
 class ShortSession(session.Session):
+    waits = []
+
     def wait(self, seconds, text):
+        self.waits.append((seconds, text))
         super().wait(min(seconds, 8 if text == "navigation capture" else 2.5), text)
 
 
@@ -219,7 +222,8 @@ class EndToEnd(unittest.TestCase):
             capture = session.Capture(folder, "127.0.0.1", bridge.ports, bridge.http.server_address[1])
             operator = Operator(bridge)
             with patch.object(session, "STATUS_EVERY", 0.5), patch.object(session, "LOG_EVERY", 0.3):
-                run = ShortSession(capture, operator, {"format": 1}, session.parse_freqs("123.500,124.000"))
+                run = ShortSession(capture, operator, {"format": 1}, session.parse_freqs("123.500,124.000"),
+                                   cut_wait=7.0)
                 capture.start()
                 try:
                     time.sleep(0.5)
@@ -230,6 +234,7 @@ class EndToEnd(unittest.TestCase):
                     run.save()
                     bridge.close()
 
+            self.assertEqual([w for w, t in ShortSession.waits if t.startswith("recovery")], [7.0] * 3)
             data = report.load(folder)
             frames = report.radio_frames(data["radio"])
             asked = [report.pair_frame(800, s) for s in session.parse_freqs("123.500,124.000")]
