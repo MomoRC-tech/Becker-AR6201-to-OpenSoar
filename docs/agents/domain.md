@@ -13,7 +13,7 @@ If `GLOSSARY.md` doesn't exist, **proceed silently**. Don't flag its absence; do
 
 ## Where decisions go
 
-Each fact has one owning page (see the owning-page list in `AGENTS.md`). Record a resolved architecture decision in `docs/design/architecture.md`, not in a separate `docs/adr/` folder. A proposed decision is not approval; the owner decides.
+Each fact has one owning page (see the owning-page table in `docs/agents/doc-style.md`). Record a resolved architecture decision in `docs/design/architecture.md`, not in a separate `docs/adr/` folder. A proposed decision is not approval; the owner decides.
 
 ## File structure
 

@@ -19,7 +19,7 @@ Masked before rendering (the repository is public):
 - Wi-Fi line -> hotspot mode at the configured hotspot address with one phone
 
 Needs Google Chrome or Microsoft Edge. Rerun after every change to the
-status page and commit the new image (AGENTS.md).
+status page and commit the new image (docs/agents/firmware.md).
 """
 
 import argparse
