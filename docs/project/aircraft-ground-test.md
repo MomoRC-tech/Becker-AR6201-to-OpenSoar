@@ -7,7 +7,7 @@
 How to run the first session with the bridge in the aircraft, wired to the installed Becker radio, Zander and FLARM: what to prepare, which test cards to run, and how the session is captured and evaluated automatically.
 
 > [!NOTE]
-> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and pass their tests on synthetic captures and a simulated bridge on the PC. The [bench dry run](#preparation) is next. Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
+> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and the [bench dry run](#preparation) has run them (S289); phone recovery after a power cut and two report rules are [open](open-items.md#software-and-acceptance) (items 18, 19). Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
 
 <a href="#scope"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-1-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-1.svg" alt="1 · Goals and rules" height="30"></picture></a> <a href="#tools"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-2-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-2.svg" alt="2 · Session tools" height="30"></picture></a> <a href="#preparation"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-3-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-3.svg" alt="3 · Preparation" height="30"></picture></a> <a href="#test-cards"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-4-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-4.svg" alt="4 · Test cards" height="30"></picture></a> <a href="#after"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-5-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-5.svg" alt="5 · After the session" height="30"></picture></a> <!-- page-menu -->
 
@@ -117,9 +117,11 @@ python -m unittest discover -s tools -p "test_aircraft*.py"
 On the bench, in this order:
 
 - [x] Write the three tools of [section 2](#tools) and test the report against synthetic Becker frames from the [driver research](../research/becker-driver.md#protocol-details), including the CRC vector and an `A5` inside the payload.
-- [ ] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](../../firmware/uno_bench/README.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
+- [x] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](../../firmware/uno_bench/README.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
 - [ ] Build the aircraft firmware with the OTA password back on ([open item 4.15](open-items.md#software-and-acceptance)); record its hash in `session.json`.
 - [ ] Install the fixed OpenSoar build (7.46.26.2 or later, [open item 4.14](open-items.md#software-and-acceptance)) on the phone; with older builds the radio frames are cut short.
+- [ ] Phone set up as in the [user manual](../manual/user-manual.md#join-wifi) (*Stay connected* chosen) with the radio entry on the *Becker AR62xx* driver.
+- [ ] Laptop's hotspot profile set to connect automatically, so the capture resumes after a power cut.
 - [ ] Fuse and F1 holder fitted ([warning above](#scope)).
 - [ ] Pick two or three unused frequencies for the radio cards with the owner; pass them as `--freqs`.
 
