@@ -30,7 +30,7 @@ timeline
         M2 Hardware and driver : WP3 Hardware ✅ : WP4 OpenSoar driver 🟡 : WP5 Host tests 🟡
         M1 Installation known : WP1 Installed equipment 🟡 : WP2 Interfaces ⏸️ : WP9 Device presets 🟡
     section ▶️ Now
-        Aircraft : WP14 Ground test 🟡 : WP8 Airworthiness 🟡
+        M5 Aircraft ground test : WP14 Ground test 🟡 : WP8 Airworthiness 🟡
     section ⬜ Later
         Extras : WP11 Telemetry : WP12 Skills pilot
 ```
@@ -85,6 +85,7 @@ flowchart LR
 | M2 | Hardware design and driver plan are selected | 🟡 Housing and wiring validated on the bench (WP3). Fuse and F1 holder are [open](open-items.md#bench-hardware) |
 | M3 | Bench ESP32 updatable over Wi-Fi: OTA loader flashed over USB, joins the configured network or opens its hotspot, and accepts an OTA upload in both modes ([ADR-05](../design/architecture.md#adr-05), [bring-up](../hardware/wiring.md#bring-up) step 3) | ✅ Done (S97–S99); hotspot OTA accepted on the fallback test and a phone join, without an upload over the hotspot |
 | M4 | Software verified | ✅ Wi-Fi bridge accepted in WP6 step 5 by the owner, 2026-12-07. Later checks: [software and acceptance](open-items.md#software-and-acceptance) |
+| M5 | Aircraft ground test passed: all [ground-test](aircraft-ground-test.md) cards run in the aircraft and the report is recorded; WP8 assessment evidence collected alongside | 🟡 Preparation open, [WP14](#work-packages) |
 
 ---
 
