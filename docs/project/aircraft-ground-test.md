@@ -47,7 +47,7 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
 | `tools/aircraft_session.py` | Runs the cards in order: prints each instruction, waits for *Enter* or a timer, records the operator's answers to the card's questions, and keeps the capture below running for the whole session. Detects bridge restarts and power cuts by itself and reconnects |
 | `tools/aircraft_report.py` | Reads a session folder and writes `report.md` with the results of every card (see the *Evaluated automatically* column) |
 | `tools/capture_replay.py` | Serves a captured session on the bridge's TCP ports with the original timing, so stock OpenSoar on a phone or PC can be tested against real aircraft data without hardware |
-| Long serial replay | Feeds a captured instrument stream into the bridge through the Uno fixture with its original timing; belongs to the MoBench-Uno repository. The current [Uno replay](../../firmware/uno_bench/README.md) repeats one clip of at most 1,536 bytes per second |
+| Long serial replay | Feeds a captured instrument stream into the bridge through the Uno fixture with its original timing; belongs to the MoBench-Uno repository. The current [Uno replay](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md#host-tool) repeats one clip of at most 1,536 bytes per second |
 
 ### 2.1 What the session tool captures
 
@@ -117,7 +117,7 @@ python -m unittest discover -s tools -p "test_aircraft*.py"
 On the bench, in this order:
 
 - [x] Write the three tools of [section 2](#tools) and test the report against synthetic Becker frames from the [driver research](../research/becker-driver.md#protocol-details), including the CRC vector and an `A5` inside the payload.
-- [x] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](../../firmware/uno_bench/README.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
+- [x] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
 - [ ] Build the aircraft firmware with the OTA password back on ([open item 4.15](open-items.md#software-and-acceptance)); record its hash in `session.json`.
 - [ ] Install the fixed OpenSoar build (7.46.26.2 or later, [open item 4.14](open-items.md#software-and-acceptance)) on the phone; with older builds the radio frames are cut short.
 - [ ] Phone set up as in the [user manual](../manual/user-manual.md#join-wifi) (*Stay connected* chosen) with the radio entry on the *Becker AR62xx* driver.

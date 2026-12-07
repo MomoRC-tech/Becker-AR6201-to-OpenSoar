@@ -414,7 +414,8 @@ INDEX = {
     "fw": [("../firmware/bridge/README.md", "Bridge firmware", "Settings, APIs, build, upload"),
            ("../firmware/ota-loader/README.md", "OTA loader", "First USB flash, variants"),
            ("../firmware/ota-loader/bin/README.md", "Loader image", "Hotspot-only image to flash"),
-           ("../firmware/uno_bench/README.md", "Uno bench fixture", "RS-232 test feeds, power cut")],
+           ("https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md",
+            "Uno bench fixture", "Separate MoBench-Uno repository")],
     "project": [("project/roadmap.md", "Roadmap", "Work plan and current focus"),
                 ("project/open-items.md", "Open items", "Everything still missing"),
                 ("design/architecture.md", "Architecture", "How it is built and why"),
@@ -437,7 +438,7 @@ def sync_index():
         kind, tone = AREAS[area][:2]
         cells = []
         for target, title, sub in pages:
-            name = "idx-" + target.replace("../", "").replace("/README.md", "").replace(".md", "").replace("/", "-")
+            name = "idx-mobench-uno" if target.startswith("https:") else "idx-" + target.replace("../", "").replace("/README.md", "").replace(".md", "").replace("/", "-")
             card(name, kind, tone, title, sub)
             cells.append(f'<a href="{target}">{picture(name, f"{title}: {sub}", "images/nav", width="32%")}</a>')
         mark = f"<!-- index-{area} -->"

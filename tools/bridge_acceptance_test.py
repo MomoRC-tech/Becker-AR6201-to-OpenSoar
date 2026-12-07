@@ -13,7 +13,8 @@ With serial feeds, use the assembled bridge at the DE-9 with instruments
 disconnected, RS-232-level sources and (with --radio-loop) links 4-8 and
 5-9. See docs/hardware/wiring.md#bus-test. Two feeds need independent PC
 serial adapters. Wired mode needs pyserial and uses the live settings.
---uno-feed selects the framed Uno fixture (firmware/uno_bench/README.md).
+--uno-feed selects the framed Uno fixture; it needs the MoBench-Uno repository
+(MomoRC-tech/test-equipment--arduino-uno-esp32) checked out beside this one.
 It can be paired with a raw feed on the other input.
 Run with the PC test clients alone. The slow client uses the first wired
 input (Zander when both are fed).
@@ -57,6 +58,7 @@ import argparse
 from contextlib import ExitStack, closing
 import json
 import math
+from pathlib import Path
 from queue import Empty, Full, Queue
 import random
 import re
@@ -67,7 +69,16 @@ import time
 import urllib.request
 
 from bridge_loop_test import drain
-from uno_bench import FEED_BAUD, FEED_FORMAT, UnoBench
+
+MOBENCH = "test-equipment--arduino-uno-esp32"
+for folder in Path(__file__).resolve().parents:  # beside this checkout, also seen from a worktree
+    if (folder / MOBENCH / "tools" / "uno_bench.py").is_file():
+        sys.path.append(str(folder / MOBENCH / "tools"))
+        break
+try:
+    from uno_bench import FEED_BAUD, FEED_FORMAT, UnoBench
+except ModuleNotFoundError:  # only --uno-feed needs it
+    FEED_BAUD, FEED_FORMAT, UnoBench = 19200, "8N1", None
 
 ZANDER_TCP, FLARM_TCP, RADIO_TCP = 10110, 2000, 4352
 BAUD = 19200
@@ -699,6 +710,8 @@ def main(argv=None) -> int:
         args.seconds = 30 if device or args.zander_feed or args.flarm_feed else 60
     if not all(math.isfinite(value) and value > 0 for value in (args.seconds, args.max_delay)):
         parser.error("--seconds and --max-delay must be positive and finite")
+    if args.uno_feed and UnoBench is None:
+        parser.error(f"--uno-feed needs the {MOBENCH} repository checked out beside this one")
     if bool(device) != bool(args.input):
         parser.error("--feed or --uno-feed requires --input and vice versa")
     feeds = {name: port for name, port in (("Zander", args.zander_feed), ("FLARM", args.flarm_feed)) if port}

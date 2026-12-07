@@ -417,6 +417,8 @@ python tools/bridge_acceptance_test.py <bridge address> --feed COM4 --input flar
 | One hour on all three ports | Connect two independent RS-232 sources, one to each navigation input, plus the DE-9 radio loop. Use the command below with the actual PC port names. The sources send different streams so swapped inputs fail. The radio carries random 1–64-byte bursts with every byte value, and nothing may follow the final echo. Every minute the script reads the bridge log: a restart fails the run, and the lowest free memory is printed. `--supply` also reads port 4353 and expects about one valid `$POV` sentence per second. |
 | Radio robustness | `radio_robustness_test.py` with the DE-9 radio loop: a second client is refused, an owner that never reads is closed, the next owner receives no stale bytes (also after an owner that closes mid-echo), and the owner keeps its echo through repeated refused connections. The dead-owner takeover after a Wi-Fi cut stays a manual check. |
 
+`--uno-feed` needs the [MoBench-Uno](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md) repository checked out beside this one; tested with its Uno firmware 0.2.0 and `pyserial` 3.5.
+
 ```bash
 python tools/bridge_acceptance_test.py <bridge address> --zander-feed COM5 --flarm-feed COM4 --radio-loop --supply --seconds 3600
 python tools/radio_robustness_test.py <bridge address>
