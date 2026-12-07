@@ -40,7 +40,7 @@ Related: 🔌 [Signal wiring](../hardware/wiring.md) · ⚡ [Power and grounding
 | UARTs | UART0 (remapped) Zander, UART1 FLARM, UART2 Becker |
 | Supply | 12 V battery → supply fuse → Hobbywing UBEC at 5 V → ESP32 and MAX490; ESP32 3.3 V → RS-232 modules |
 | Supply voltage sense | 100 kΩ / 10 kΩ divider from the 12 V input to GPIO34 (ADC1) ([circuit](../hardware/power.md#voltage-sense)) |
-| Firmware | Yuri ESP-Serial-Bridge 130f731 as baseline ([ADR-02](#adr-02)), built in the steps of the [firmware plan](../project/roadmap.md#firmware-plan) |
+| Firmware | Yuri ESP-Serial-Bridge 130f731 as baseline ([ADR-02](#adr-02)), built in the steps of the [firmware plan](../project/firmware-plan.md) |
 | OpenSoar review baseline | 7.46.26, `b2e745cfddfe0150f6ed7db467ac18c321b38d01` (S09) |
 
 Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and grounding](../hardware/power.md). Today's installation: [existing installation](../project/existing-installation.md).
@@ -72,7 +72,7 @@ One work queue: the [roadmap](../project/roadmap.md). Requirements live in [requ
 
 ### 3.2 ADR-01 — separate transparent radio path
 
-**Selected** with the approved [firmware plan](../project/roadmap.md#firmware-plan). The radio gets its own bidirectional TCP endpoint (port 4352, as in today's OpenSoar entry) with a single owning client; all protocol and state handling stays in OpenSoar, and the bridge only forwards bytes.
+**Selected** with the approved [firmware plan](../project/firmware-plan.md). The radio gets its own bidirectional TCP endpoint (port 4352, as in today's OpenSoar entry) with a single owning client; all protocol and state handling stays in OpenSoar, and the bridge only forwards bytes.
 
 <a id="adr-02"></a>
 
@@ -84,7 +84,7 @@ One work queue: the [roadmap](../project/roadmap.md). Requirements live in [requ
 > - Keep the upstream features except UDP (removed, not implemented); removing another needs the owner's answer first.
 > - Add the OTA loader's start-up, exclusive radio ownership, counted writes and a read-only status page.
 
-Reviews: [adoption review](../research/reviews/2026-11-16-yuri-adoption.md), [first review](../research/reviews/2026-11-08-yuri-bridge.md). Steps and feature selections: [firmware plan](../project/roadmap.md#firmware-plan). WP4 uses the [built-in OpenSoar driver](../research/becker-driver.md#consequences).
+Reviews: [adoption review](../research/reviews/2026-11-16-yuri-adoption.md), [first review](../research/reviews/2026-11-08-yuri-bridge.md). Steps and feature selections: [firmware plan](../project/firmware-plan.md). WP4 uses the [built-in OpenSoar driver](../research/becker-driver.md#consequences).
 
 <a id="adr-03"></a>
 
@@ -164,7 +164,7 @@ Bench step: [bring-up](../hardware/wiring.md#bring-up) step 3.
 | No reading | No sentence while the sensor is switched off or the value is implausible, so OpenSoar shows no value instead of a wrong one |
 | Later sensors | Further measured values use the same port and the same rules, each with its own approval |
 
-Steps and checks: [supply voltage](../project/roadmap.md#supply-voltage).
+Steps and checks: [supply voltage](../project/firmware-plan.md#supply-voltage).
 
 ---
 

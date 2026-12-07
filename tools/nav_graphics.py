@@ -269,7 +269,9 @@ FOLDER_AREA = [("docs/manual/", "use"), ("docs/hardware/", "build"), ("cad/", "b
 # Reading paths: previous/next cards in this order.
 PATHS = [["docs/hardware/build-guide.md", "docs/hardware/modules.md", "docs/hardware/housing.md",
           "docs/hardware/wiring.md", "docs/hardware/wire-installation.md", "docs/hardware/power.md",
-          "docs/hardware/schematic.md"]]
+          "docs/hardware/schematic.md"],
+         ["docs/project/roadmap.md", "docs/project/work-packages.md", "docs/project/firmware-plan.md",
+          "docs/project/testing.md"]]
 TOP_MARK = "<!-- top-bar -->"
 MENU_MARK = "<!-- page-menu -->"
 FOOT_MARK = "<!-- page-footer -->"
@@ -417,6 +419,9 @@ INDEX = {
            ("https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md",
             "Uno bench fixture", "Separate MoBench-Uno repository")],
     "project": [("project/roadmap.md", "Roadmap", "Work plan and current focus"),
+                ("project/work-packages.md", "Planned work packages", "Aircraft, profiles, telemetry, skills"),
+                ("project/firmware-plan.md", "Firmware plan", "How the bridge firmware was built"),
+                ("project/testing.md", "Test strategy", "What to repeat after a change"),
                 ("project/open-items.md", "Open items", "Everything still missing"),
                 ("design/architecture.md", "Architecture", "How it is built and why"),
                 ("design/requirements.md", "Requirements", "Requirements, assumptions, risks"),

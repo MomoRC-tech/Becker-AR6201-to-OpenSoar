@@ -7,7 +7,7 @@
     python tools/bridge_loop_test.py <bridge address> --feed COM5 --input zander
 
 Needs the bench ESP32 running the bridge firmware and jumper wires
-(firmware plan step 2, docs/project/roadmap.md#firmware-plan):
+(firmware plan step 2, docs/project/firmware-plan.md):
 
     GPIO33 (Zander TX) -> GPIO26 (FLARM RX)
     GPIO27 (FLARM TX)  -> GPIO32 (Zander RX)

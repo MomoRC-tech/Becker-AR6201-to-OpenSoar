@@ -37,7 +37,7 @@ Set in `config.h`; everything else is upstream.
 | 📡 FLARM | UART1 | GPIO26 | GPIO27 | 2000 | 19200 |
 | 📻 Becker | UART2 | GPIO16 | GPIO17 | 4352 | 9600 |
 
-- Pins: [UART plan](../../docs/hardware/wiring.md#overview). TCP ports and the hotspot address: [firmware plan](../../docs/project/roadmap.md#firmware-plan).
+- Pins: [UART plan](../../docs/hardware/wiring.md#overview). TCP ports and the hotspot address: [firmware plan](../../docs/project/firmware-plan.md).
 - Baud rates: Zander and FLARM are candidates from the device documents (S22, S23); the Becker value 9600 8N1 is the best lead found, from independent controller code, not a Becker document (S108). The installed settings are [open items](../../docs/project/open-items.md#installed-equipment).
 - UDP is not implemented: the upstream UDP broadcast is removed, OpenSoar connects by TCP. Reason: broadcast over Wi-Fi has no acknowledgement and lost single datagrams on the bench, with and without load (S112, [issue #1](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/1)). The build stops if `PROTOCOL_UDP` is defined.
 
@@ -188,7 +188,7 @@ Bench check: `python tools/log_test.py <bridge address>`, and after an OTA uploa
 
 ## 7. ⚡ Supply voltage
 
-The bridge measures its 12 V input through the [divider](../../docs/hardware/power.md#voltage-sense) on GPIO34 and sends it to OpenSoar ([ADR-07](../../docs/design/architecture.md#adr-07), [plan](../../docs/project/roadmap.md#supply-voltage)). [`supply.h`](supply.h) holds the measurement, the OpenVario port and the chart data. Everything runs in the status task; the forwarding loop is not touched. Value and chart are on the [status page](#status-page) (screenshot with demo data).
+The bridge measures its 12 V input through the [divider](../../docs/hardware/power.md#voltage-sense) on GPIO34 and sends it to OpenSoar ([ADR-07](../../docs/design/architecture.md#adr-07), [plan](../../docs/project/firmware-plan.md#supply-voltage)). [`supply.h`](supply.h) holds the measurement, the OpenVario port and the chart data. Everything runs in the status task; the forwarding loop is not touched. Value and chart are on the [status page](#status-page) (screenshot with demo data).
 
 | Part | How it works |
 | --- | --- |
@@ -210,7 +210,7 @@ Bench check: `python tools/supply_test.py <bridge address>` checks the status bl
 
 ## 8. 🌡️ Chip temperature
 
-The ESP32 reads its own internal temperature sensor ([plan](../../docs/project/roadmap.md#firmware-plan), step 3e). [`chiptemp.h`](chiptemp.h) runs in the status task; the forwarding loop is not touched.
+The ESP32 reads its own internal temperature sensor ([plan](../../docs/project/firmware-plan.md), step 3e). [`chiptemp.h`](chiptemp.h) runs in the status task; the forwarding loop is not touched.
 
 | Part | How it works |
 | --- | --- |
@@ -250,7 +250,7 @@ The chart shows the sensor readings. Enclosure, regulator and clamp temperatures
 
 ## 9. 🔢 Lifetime record
 
-A few values kept through power cuts ([plan](../../docs/project/roadmap.md#firmware-plan), step 3f). [`lifetime.h`](lifetime.h) runs in the status task; the forwarding loop never writes to the flash.
+A few values kept through power cuts ([plan](../../docs/project/firmware-plan.md), step 3f). [`lifetime.h`](lifetime.h) runs in the status task; the forwarding loop never writes to the flash.
 
 | Value | How it is counted |
 | --- | --- |
@@ -278,7 +278,7 @@ Bench check: `python tools/records_test.py <bridge address>` checks the status b
 
 ## 10. 💾 Saved log
 
-Errors, warnings and one line per start, kept through power cuts ([plan](../../docs/project/roadmap.md#firmware-plan), step 3g). Open the *Saved* view of the [web log](#web-log) page (switch *Live* / *Saved*, shown when the saved log is available), the *saved log* link at the bottom of the status page, or `http://<bridge address>/log#saved`; `/saved` redirects there. [`savedlog.h`](savedlog.h) holds the file handling and the page.
+Errors, warnings and one line per start, kept through power cuts ([plan](../../docs/project/firmware-plan.md), step 3g). Open the *Saved* view of the [web log](#web-log) page (switch *Live* / *Saved*, shown when the saved log is available), the *saved log* link at the bottom of the status page, or `http://<bridge address>/log#saved`; `/saved` redirects there. [`savedlog.h`](savedlog.h) holds the file handling and the page.
 
 ![Saved log with demo data](../../docs/images/saved-page.png)
 
@@ -386,9 +386,9 @@ Fit jumper wires on the bare board (positions in [modules](../../docs/hardware/m
 python tools/bridge_loop_test.py <bridge address> --radio-loop
 ```
 
-It sends every byte value and a pseudo-random block over TCP and checks that the looped port returns exactly the same bytes, and that UDP sent to the former upstream UDP ports reaches no device. Use the jumpers only while these pins are not soldered to the modules ([warning](../../docs/project/roadmap.md#firmware-plan)).
+It sends every byte value and a pseudo-random block over TCP and checks that the looped port returns exactly the same bytes, and that UDP sent to the former upstream UDP ports reaches no device. Use the jumpers only while these pins are not soldered to the modules ([warning](../../docs/project/firmware-plan.md)).
 
-Add `--radio-owner` for step 4. It checks that a second radio client is refused, navigation keeps flowing, and the radio port accepts the next client after a clean TCP close. The [wired checks](../../docs/project/roadmap.md#firmware-plan) cover the MAX490 path and recovery after Wi-Fi loss.
+Add `--radio-owner` for step 4. It checks that a second radio client is refused, navigation keeps flowing, and the radio port accepts the next client after a clean TCP close. The [wired checks](../../docs/project/firmware-plan.md) cover the MAX490 path and recovery after Wi-Fi loss.
 
 Since 0.5.29, both incoming and dialed Becker sessions wait for any previous UART transmission to finish, allow one UART character time for the echo, then clear buffered receive data before assigning the next owner. The forwarding loop continues servicing the other ports during this wait. Delayed replies from a real radio have their own [acceptance check](../../docs/project/open-items.md#software-and-acceptance) (S227).
 

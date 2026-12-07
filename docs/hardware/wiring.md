@@ -196,7 +196,7 @@ Keep all instruments disconnected during bench bring-up. Start with the supply a
 
 ### 5.1 Bus-level test at the DE-9
 
-Test the finished bridge from the DE-9 inward, with the instruments still disconnected. Once the modules are soldered, the jumper loop on the ESP32 is no longer allowed ([warning](../project/roadmap.md#firmware-plan)).
+Test the finished bridge from the DE-9 inward, with the instruments still disconnected. Once the modules are soldered, the jumper loop on the ESP32 is no longer allowed ([warning](../project/firmware-plan.md)).
 
 > [!TIP]
 > **Selected:** a DE-9 female screw-terminal breakout as the test plug. Source for the Zander and FLARM inputs: an Arduino Uno running an empty sketch, so its main chip leaves RX and TX free and its USB-serial chip serves as the PC's serial port, driving a spare [Hailege MAX3232 board](modules.md#rs232-module) at 5 V (S153).
@@ -239,7 +239,7 @@ python tools/bridge_loop_test.py <bridge address> --feed <COM port> --input zand
 
 ### 5.2 Supply voltage sense
 
-With firmware step 3d ([supply voltage](../project/roadmap.md#supply-voltage)) and the [divider](power.md#voltage-sense) fitted:
+With firmware step 3d ([supply voltage](../project/firmware-plan.md#supply-voltage)) and the [divider](power.md#voltage-sense) fitted:
 
 - [x] **13.** Compare the calibrated status reading with a multimeter at the XT30 at 7, 12, 14.6 and 20 V. Record the error at each point against the target of about ±0.1 V. Accepted by the owner without further measurements (S175): calibrated at 12 V against a meter (S142); against the supply display, errors at 7, 12, 14.6 and 18 V were +0.21, +0.02, −0.08 and −0.18 V (S148).
 
