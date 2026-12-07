@@ -128,7 +128,7 @@ def make_session(folder: Path, *, restart=False, uart_errors=0, cut_frame=False,
         files["status"].append({"t": T0 + s * 1000, "status": {
             "uptime_s": uptime, "wifi": {"mode": "hotspot", "stations": [-50, -61]},
             "chip_temp": {"celsius": 41.5},
-            "ports": [{"tcp_port": p, "baud": 19200, "tcp_clients": 1, "short_writes": 0,
+            "ports": [{"tcp_port": p, "name": {10110: "Zander", 2000: "FLARM", 4352: "Becker"}[p], "baud": 19200, "tcp_clients": 1, "short_writes": 0,
                        "uart_errors": uart_errors if s >= 40 and p == 10110 else 0,
                        "bytes_from_device": uptime * n + (20 * sum(1 for x in (5000, 15000) if s * 1000 > x)
                                                           if p == 4352 else 0) // 2}
@@ -174,6 +174,45 @@ class Report(unittest.TestCase):
             text, verdicts = r.report(Path(tmp))
         self.assertEqual(verdicts["T6"], "FAIL")
         self.assertIn("byte counts match the capture | **FAIL**", text)
+
+    def test_late_backlog_is_not_a_byte_mismatch(self):
+        """A stalled link delivers bytes the bridge counted before the span began."""
+        with tempfile.TemporaryDirectory() as tmp:
+            make_session(Path(tmp))
+            path = Path(tmp) / "zander.jsonl"
+            reads = [json.loads(x) for x in path.read_text().splitlines()]
+            late = {"t": T0 + 33000, "hex": "".join(x["hex"] for x in reads[22:34])}
+            path.write_text("".join(json.dumps(x) + "\n" for x in reads[:22] + [late] + reads[34:]))
+            text, verdicts = r.report(Path(tmp))
+        self.assertEqual(verdicts["T6"], "PASS", text)
+
+    def test_app_time_comes_from_the_bridge_dial_lines(self):
+        def after_cut(log_lines):
+            with tempfile.TemporaryDirectory() as tmp:
+                make_session(Path(tmp), restart=True)
+                with open(Path(tmp) / "markers.jsonl", "a") as f:
+                    for s, kind in ((41, "power"), (42, "power_on")):
+                        f.write(json.dumps({"t": T0 + s * 1000, "kind": kind, "card": "T6"}) + "\n")
+                with open(Path(tmp) / "log.jsonl", "a") as f:
+                    for q, (ms, m) in enumerate([(500, "Start, firmware x, reset: power on"), *log_lines], 2):
+                        # "c" is the bridge clock, which a phone with a wrong clock can shift
+                        f.write(json.dumps({"t": T0 + 55000, "q": q, "b": 7, "ms": ms, "l": "I", "s": "ports",
+                                            "c": T0 + 43000 + ms + 7500, "m": m}) + "\n")
+                with open(Path(tmp) / "log.jsonl", "a") as f:  # before the cut: start numbers repeat after one
+                    f.write(json.dumps({"t": T0 + 20000, "q": 9, "b": 7, "ms": 3000, "l": "I", "s": "ports", "c": 0,
+                                        "m": "FLARM: dialed app 10.0.0.2 connected (attempt 1)"}) + "\n")
+                path = Path(tmp) / "status.jsonl"  # the tool's own stale socket beside its new one
+                samples = [json.loads(x) for x in path.read_text().splitlines()]
+                for x in samples:
+                    for port in x["status"]["ports"]:
+                        port["tcp_clients"] = 2
+                path.write_text("".join(json.dumps(x) + "\n" for x in samples))
+                return r.report(Path(tmp))[0]
+
+        text = after_cut([(6000, "Zander: dialed app 10.0.0.2 connected (attempt 1)")])
+        self.assertIn("app zander 7.0 s", text)
+        self.assertNotIn("app flarm", text)
+        self.assertIn("no app dialed", after_cut([]))
 
 
 if __name__ == "__main__":

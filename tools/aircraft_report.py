@@ -18,7 +18,7 @@ from pathlib import Path
 
 FORMAT = 1
 STREAMS = {"zander": 10110, "flarm": 2000, "radio": 4352, "supply": 4353}
-TOOL_CLIENTS = ("zander", "flarm", "supply")  # the session tool is one app on these ports
+STALL_MS = 3000  # a navigation stream this long without a read has stalled: the instruments send every second
 CARD_TITLES = {
     "T0": "Identity", "T1": "Startup order", "T2": "Radio listen", "T3": "Tool commands",
     "T4": "Concurrent change", "T5": "OpenSoar radio", "T6": "Navigation",
@@ -262,7 +262,10 @@ def byte_match(samples, records, breaks):
 
     The counters and the capture are not read at the same instant, so the bridge
     count has to lie between the bytes captured in the span shortened and
-    lengthened by one second. {stream: [(bridge, low, high, ok), ...]}
+    lengthened by one second. After a stalled link the laptop gets a backlog the
+    bridge counted before the span, so that much extra is accepted on the
+    navigation streams; missing bytes never are.
+    {stream: [(bridge, low, high, ok), ...]}
     """
     spans, span = [], []
     for r in samples:
@@ -287,7 +290,10 @@ def byte_match(samples, records, breaks):
             low = sum(n for t, n in captured if a + 1000 <= t <= b - 1000)
             high = sum(n for t, n in captured if a - 1000 <= t <= b + 1000)
             bridge = last["bytes_from_device"] - first["bytes_from_device"]
-            out.setdefault(stream, []).append((bridge, low, high, low <= bridge <= high))
+            late = 0 if stream == "radio" else sum(
+                n for (before, _), (t, n) in zip(captured, captured[1:])
+                if t - before > STALL_MS and a - 1000 <= t <= b + 1000)
+            out.setdefault(stream, []).append((bridge, low, high, low - late <= bridge <= high))
     return out
 
 
@@ -350,6 +356,37 @@ def frame_text(frame):
     if "active" in frame:
         return f"{name}: {label(frame['active'])} / {label(frame['standby'])}"
     return f"{name}: {frame['body'].hex(' ') or 'no data'}"
+
+
+def dial_times(data, outage):
+    """When the bridge reached an app on each port after a restart: {"app zander": t}.
+
+    Taken from the bridge's own dial lines, which never mean the session tool, and
+    counted from the bridge start, so a clock set by a phone does not shift them.
+    None if the log of that start was not captured; {} if no app was dialed
+    before the next power cut. An app that connects to the bridge by itself
+    (TCP client entry) is not seen.
+    """
+    start = next((x for x in data["log"]
+                  if RESET_LINE.search(x["m"]) and abs(log_time(x) - outage["boot"]) < 20000), None)
+    if start is None or "b" not in start:
+        return None
+    until = next((m["t"] for m in data["markers"] if m["kind"] == "power" and m["t"] > outage["boot"]), float("inf"))
+    samples = [r for r in data["status"] if "status" in r]
+    names = {"supply": "Supply voltage"}
+    for stream in ("zander", "flarm", "radio"):
+        port = next((p for p in (port_of(r, stream) for r in samples) if p), None)
+        if port and "name" in port:
+            names[stream] = port["name"]
+    out = {}
+    # The start number begins again after a power cut: only lines read since this start belong to it.
+    lines = [x for x in data["log"] if x.get("b") == start["b"] and outage["boot"] <= x["t"] < until]
+    for x in sorted(lines, key=lambda x: x["ms"]):
+        t = outage["boot"] + x["ms"]
+        for stream, name in names.items():
+            if x["m"].startswith(f"{name}: dialed app ") and " connected (attempt " in x["m"]:
+                out.setdefault(f"app {stream}", t)
+    return out
 
 
 def evaluate(card, data, spans):
@@ -451,20 +488,15 @@ def evaluate(card, data, spans):
                 for stream in ("zander", "flarm", "supply"):
                     seen[stream] = next((r["t"] for r in data[stream] if r["t"] >= o["boot"]), None)
                 seen["radio"] = next((r["t"] for r in radio_all if r.get("dir") == "from" and r["t"] >= o["boot"]), None)
-                for stream in STREAMS:
-                    own = 1 if stream in TOOL_CLIENTS else 0
-                    key = "supply" if stream == "supply" else None
-                    for r in samples:
-                        if r["t"] < o["up"]:
-                            continue
-                        apps = (r["status"].get("supply", {}) if key else port_of(r, stream) or {}).get("tcp_clients", 0)
-                        if apps > own:
-                            seen[f"app {stream}"] = r["t"]
-                            break
+            if o["restarted"] and since:
+                apps = dial_times(data, o)
+                seen.update(apps or {})
             after = lambda t: "–" if t is None or since is None else f"{(t - since) / 1000:.1f} s"
+            first_seen = [f"{k} {after(v)}" for k, v in seen.items() if v]
+            if o["restarted"] and since and apps == {}:
+                first_seen.append("no app dialed")
             rows.append([clock(o["down"]), "restart" if o["restarted"] else "no answer", reason or "–",
-                         after(o["boot"]), after(o["up"]),
-                         ", ".join(f"{k} {after(v)}" for k, v in seen.items() if v) or "–"])
+                         after(o["boot"]), after(o["up"]), ", ".join(first_seen) or "–"])
         lines += table(["Last answer", "Kind", "Reset reason", "Bridge start", "Answering", "First data / app after the power action"],
                        rows) if rows else ["The bridge answered throughout."]
         if power:

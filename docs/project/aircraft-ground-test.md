@@ -7,7 +7,7 @@
 How to run the first session with the bridge in the aircraft, wired to the installed Becker radio, Zander and FLARM: what to prepare, which test cards to run, and how the session is captured and evaluated automatically.
 
 > [!NOTE]
-> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and the [bench dry run](#preparation) has run them (S289); phone recovery after a power cut and two report rules are [open](open-items.md#software-and-acceptance) (items 18, 19). Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
+> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and the [bench dry run](#preparation) has run them (S289); phone recovery after a power cut is [open](open-items.md#software-and-acceptance) (item 18). Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
 
 <a href="#scope"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-1-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-1.svg" alt="1 · Goals and rules" height="30"></picture></a> <a href="#tools"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-2-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-2.svg" alt="2 · Session tools" height="30"></picture></a> <a href="#preparation"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-3-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-3.svg" alt="3 · Preparation" height="30"></picture></a> <a href="#test-cards"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-4-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-4.svg" alt="4 · Test cards" height="30"></picture></a> <a href="#after"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-5-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-5.svg" alt="5 · After the session" height="30"></picture></a> <!-- page-menu -->
 
@@ -90,7 +90,7 @@ python tools/aircraft_session.py --out "<private folder>" --freqs 123.500,124.00
 | `--time-scale 0.1` | Shorten the timers for a rehearsal |
 | At any prompt | `m <text>` notes a remark, `clock` shows the sync clock, `skip` leaves the card, Ctrl+C ends the session |
 
-Write the report. Each card reads PASS, FAIL or *check* (a rule the data cannot decide).
+Write the report. Each card reads PASS, FAIL or *check* (a rule the data cannot decide). The app reconnect times come from the bridge's dial lines, so they need OpenSoar's *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)).
 
 ```powershell
 python tools/aircraft_report.py <session folder>
