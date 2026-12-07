@@ -40,7 +40,8 @@ Not every change needs every test: repeat the rows of each area the change touch
 | --- | --- |
 | Any firmware change | CI green; [loop check](../../firmware/bridge/README.md#loop-check) `bridge_loop_test.py --radio-loop`; new row in the [resource table](../../firmware/bridge/README.md#build) |
 | Status, settings, monitor or log page | `monitor_test.py`, `log_test.py`; new screenshots with `status_screenshot.py` |
-| Forwarding, buffers, RAM, CPU clock | 30 min [`bridge_acceptance_test.py`](../../firmware/bridge/README.md#slow-app-check) with both feeds, radio loop and voltage port |
+| Forwarding, buffers, RAM, CPU clock | 5 min [`bridge_acceptance_test.py`](../../firmware/bridge/README.md#slow-app-check) (`--seconds 300`) with both feeds, radio loop and voltage port; 30 min once at the end of each work package |
+| Final firmware before the aircraft test | All rows above; forwarding runs of 1 hour |
 | Wi-Fi, hotspot, dial, startup order | Phone reconnect: [card T9](aircraft-ground-test.md#test-cards) with `--cut-wait 180`, read with `power_cut_timing.py`; random power cuts with `power_cut_stress.py --feed` (sends a test sentence through MoBench-Uno and checks it is still forwarded after the cuts) |
 | Settings, lifetime record, saved log, any flash write | `records_test.py`; `settings_test.py` on a spare bridge (it ends with a factory reset); `settings_power_cut_test.py` (cuts during a save and a trial rollback, keeps the bridge's settings); `power_cut_stress.py --feed` |
 | Voltage or chip temperature | `supply_test.py`; the chip temperature on the status page |

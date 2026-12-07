@@ -81,12 +81,12 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
 
    | # | Candidate | Regression check | State |
    | :-: | --- | --- | --- |
-   | 1 | One app session module for the dialler, the socket budget, the supply-voltage port and the last phone; it can take over the supply port's stall timer (`supply.h`) | Host test of the dial schedule; acceptance run | Specified in [issue #7](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/7); after candidate 2 |
-   | 2 | NMEA queue per app without sockets, host-tested like `tools/host_settings` | Host test of line resync; acceptance run | Designed ([ADR-09](../design/architecture.md#adr-09)); implement after WP14 |
-   | 3 | `.h/.cpp` modules instead of include-order rules, alongside 1, 2 and 4 | Build of both variants | Proposed |
-   | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | Proposed |
+   | 1 | One app session module for the dialler, the socket budget, the supply-voltage port and the last phone; it can take over the supply port's stall timer (`supply.h`) | Host test of the dial schedule; acceptance run | Specified in [issue #7](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/7); 3rd in order |
+   | 2 | NMEA queue per app without sockets, host-tested like `tools/host_settings` | Host test of line resync; acceptance run | Designed ([ADR-09](../design/architecture.md#adr-09)); 2nd in order |
+   | 3 | `.h/.cpp` modules instead of include-order rules, alongside 1, 2 and 4 | Build of both variants | Approved; 5th in order |
+   | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | Approved; 4th in order |
    | 5 | Remove the code of builds that cannot be compiled (ESP8266, classic Bluetooth) | Preprocessed sketch unchanged in both variants | ✅ Done, owner approved 2026-12-07 |
-   | 6 | Make the always-on project switches (`STATUS_PAGE`, `WEB_LOG`, `SUPPLY_SENSE` …) permanent | Preprocessed sketch unchanged | Proposed |
+   | 6 | Make the always-on project switches (`STATUS_PAGE`, `WEB_LOG`, `SUPPLY_SENSE` …) permanent | Preprocessed sketch unchanged | Approved; next (1st in order) |
 
 3. Consider broader refactors after WP6 step 5, and verify byte-exact forwarding. Use `tdd` for one agreed firmware behavior at a time in WP11.
 
