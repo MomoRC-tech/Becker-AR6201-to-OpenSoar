@@ -61,6 +61,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-05](#adr-05) | Update path and Wi-Fi start-up | ✅ Selected |
 | [ADR-06](#adr-06) | KiCad schematic as a derived view of the pin tables | ✅ Selected |
 | [ADR-07](#adr-07) | Supply voltage as OpenVario data on its own port | ✅ Selected |
+| [ADR-08](#adr-08) | Per-app NMEA queue as a socket-free module | ✅ Selected; implementation after WP14 |
 
 <a id="adr-00"></a>
 
@@ -165,6 +166,29 @@ Bench step: [bring-up](../hardware/wiring.md#bring-up) step 3.
 | Later sensors | Further measured values use the same port and the same rules, each with its own approval |
 
 Steps and checks: [supply voltage](../project/firmware-plan.md#supply-voltage).
+
+<a id="adr-08"></a>
+
+### 3.9 ADR-08 — per-app NMEA queue as a socket-free module
+
+> [!TIP]
+> **Selected:**
+> - The per-app queue and its rules (plain cut, line resync and skip, stall and memory-guard timing) move out of `bridge.ino` into a header-only module, `firmware/bridge/app_queue.h`, with no sockets, globals or `millis()` inside.
+> - The loop task keeps the socket work: sending, `client.stop()` and the log lines.
+> - Forwarding stays byte-exact ([R03](requirements.md#requirements)); the move changes no behaviour.
+
+| Item | Rule |
+| --- | --- |
+| Interface | A queue object that owns its buffer: `push` (plain cut, Becker), `pushNav` (line resync and skip, Zander and FLARM), `pending` and `consume` for the socket side, `stalled(now)` and `idle(now, ms)` with the time as an argument |
+| Stall close | The module decides that an app is stalled; the loop closes the socket and logs it |
+| Memory | One queue per connected app from the heap, as now; an app is refused when there is no room. The slots become typed `AppQueue*` pointers instead of `void*` and the `queueOf` macro |
+| Host test | `tools/host_app_queue/app_queue_test.cpp`, built like the [settings test](../../tools/host_settings/settings_test.cpp) and run in CI. One case per rule: plain cut, skip to the next line end, give up after `NAV_RESYNC_MAX`, data without line ends, stall close, memory-guard idle |
+| Current behaviour | The test pins today's behaviour, including the resync give-up that queues data from mid-line and `skipped` set to 1 after a cut. Any change to these is a separate increment |
+| Out of scope | The supply-voltage port's own stall timer (`supply.h`) stays; it can move with the app session module (WP12 candidate 1) |
+| Release | New firmware version; CI build of both variants, [loop check](../../firmware/bridge/README.md#loop-check), resource-table row and one 30-minute bench acceptance run |
+| Timing | Implemented after the aircraft ground test (WP14), or earlier only if a WP14 finding changes the app queue anyway |
+
+Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 
 ---
 
