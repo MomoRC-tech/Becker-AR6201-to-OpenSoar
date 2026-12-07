@@ -421,6 +421,7 @@ INDEX = {
                 ("design/requirements.md", "Requirements", "Requirements, assumptions, risks"),
                 ("project/cost.md", "Hardware cost", "Cost for one bridge"),
                 ("project/existing-installation.md", "Existing installation", "The unit already in the aircraft"),
+                ("project/aircraft-ground-test.md", "Aircraft ground test", "First session in the aircraft"),
                 ("research/sources.md", "Sources", "Evidence register"),
                 ("research/becker-driver.md", "Becker driver", "OpenSoar driver analysis"),
                 ("research/bridge-firmware.md", "Firmware research", "Baseline and alternatives"),

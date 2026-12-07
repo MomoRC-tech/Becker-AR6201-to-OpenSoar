@@ -88,7 +88,7 @@ M1 covers the installed instruments, their interfaces and the navigation baselin
 
 ## 4. 💻 Software and acceptance — later
 
-See the [bridge firmware plan](roadmap.md#firmware-plan) and the [stock OpenSoar driver setup](../research/becker-driver.md#consequences).
+See the [bridge firmware plan](roadmap.md#firmware-plan) and the [stock OpenSoar driver setup](../research/becker-driver.md#consequences). The [aircraft ground test](aircraft-ground-test.md) collects the evidence for the radio items.
 
 | # | Item | What is needed | Unblocks |
 | :-: | --- | --- | --- |

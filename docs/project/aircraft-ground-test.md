@@ -1,0 +1,137 @@
+<a id="top"></a>
+
+<a href="../../README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-home-dark.svg"><img src="../images/nav/top-home.svg" alt="Overview" height="34"></picture></a> <a href="../../docs/README.md#use"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-use-dark.svg"><img src="../images/nav/top-use.svg" alt="Use" height="34"></picture></a> <a href="../../docs/README.md#build"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-build-dark.svg"><img src="../images/nav/top-build.svg" alt="Build" height="34"></picture></a> <a href="../../docs/README.md#firmware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-fw-dark.svg"><img src="../images/nav/top-fw.svg" alt="Firmware" height="34"></picture></a> <a href="../../docs/README.md#project"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/top-project-on-dark.svg"><img src="../images/nav/top-project-on.svg" alt="Project" height="34"></picture></a> <!-- top-bar -->
+
+# 🛩️ Aircraft ground test
+
+How to run the first session with the bridge in the aircraft, wired to the installed Becker radio, Zander and FLARM: what to prepare, which test cards to run, and how the session is captured and evaluated automatically.
+
+> [!NOTE]
+> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are specified, not yet written. Ground only: no flight, no release to service ([WP8](roadmap.md#aircraft-assessment)).
+
+<a href="#scope"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-1-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-1.svg" alt="1 · Goals and rules" height="30"></picture></a> <a href="#tools"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-2-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-2.svg" alt="2 · Session tools" height="30"></picture></a> <a href="#preparation"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-3-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-3.svg" alt="3 · Preparation" height="30"></picture></a> <a href="#test-cards"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-4-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-4.svg" alt="4 · Test cards" height="30"></picture></a> <a href="#after"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-5-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-5.svg" alt="5 · After the session" height="30"></picture></a> <!-- page-menu -->
+
+Related: ❓ [Open items](open-items.md) · 🔌 [Wiring bring-up](../hardware/wiring.md#bring-up) · 📻 [Becker driver](../research/becker-driver.md) · 📈 [Data monitor](../../firmware/bridge/README.md#data-monitor)
+
+---
+
+<a id="scope"></a>
+
+## 1. 🎯 Goals and rules
+
+| Goal | How the session meets it |
+| --- | --- |
+| Proof that the bridge works | Timestamped captures of all three devices, the bridge log and a video of the radio panel, tied to one firmware hash and settings record |
+| Data for the bench | Raw byte files per device and direction, in a format the replay tools read |
+| Questions only real hardware answers | One test card per question, each linked to its [open item](open-items.md) |
+
+- Ground session with the aircraft owner or Tom present; the instruments stay as installed.
+- One capture per card, each at most 30 min. Total session about 3 h.
+- The laptop records; the pilot-side actions follow the prompts of the session tool. A card that needs a person says so in its *Operator* column.
+- Captures stay in a private folder outside the repository: they contain the network name, addresses and aircraft data. Only redacted extracts and findings go into the repository.
+- The radio transmits only in card T7, on a frequency and with a call the owner chooses, as radio rules allow.
+
+> [!WARNING]
+> **Supply protection:** connect the bridge to the aircraft supply only with the selected fuse in its F1 holder at the supply end ([open items 1–3](open-items.md#bench-hardware), [protection](../hardware/power.md#protection)). Without it, a harness fault draws unfused battery current.
+
+---
+
+<a id="tools"></a>
+
+## 2. 🤖 Session tools
+
+Everything runs on a laptop joined to the bridge hotspot, with the normal aircraft firmware. No separate logging firmware: the evidence comes from the firmware that is installed, and the bridge's 128 kB log storage would hold only about a minute of instrument data.
+
+| Tool | What it does |
+| --- | --- |
+| `tools/aircraft_session.py` | Runs the cards in order: prints each instruction, waits for *Enter* or a timer, records the operator's answers to the card's questions, and keeps the capture below running for the whole session. Detects bridge restarts and power cuts by itself and reconnects |
+| `tools/aircraft_report.py` | Reads a session folder and writes `report.md` with the results of every card (see the *Evaluated automatically* column) |
+| `tools/capture_replay.py` | Serves a captured session on the bridge's TCP ports with the original timing, so stock OpenSoar on a phone or PC can be tested against real aircraft data without hardware |
+| Long serial replay | Feeds a captured instrument stream into the bridge through the Uno fixture with its original timing; belongs to the MoBench-Uno repository. The current [Uno replay](../../firmware/uno_bench/README.md) repeats one clip of at most 1,536 bytes per second |
+
+### 2.1 What the session tool captures
+
+| Stream | Source | Completeness |
+| --- | --- | --- |
+| Zander, FLARM | Own TCP clients on ports 10110 and 2000, alongside OpenSoar | Every byte, laptop receive time |
+| Becker, both directions | `/api/monitor` for the radio port, polled every 0.2 s (OpenSoar owns the port; a second client is refused) | Every byte, bridge time at about 5 ms; the tool flags a buffer overrun |
+| Supply voltage | OpenVario sentences on port 4353, once per second | Every second |
+| Bridge log and state | `/api/log` every 2 s (sets the bridge clock), `/api/status` every 5 s, `/api/saved` at the end | Connections, receive errors, heap, Wi-Fi signal, chip temperature, reset reasons |
+| Markers | One per prompt and per *Enter*, plus free text (`m <text>`) | Ties actions to bytes |
+| Clock sync | At the start of each video, film the large clock the tool shows | Ties the video to the capture |
+
+### 2.2 Session folder
+
+```text
+<private folder>/<date>-<time>/
+  session.json        firmware, hash, settings, phone and app versions, operator answers
+  zander.bin, flarm.bin            raw bytes, replayable as they are
+  zander.jsonl, flarm.jsonl        {"t": unix ms, "hex": "..."} per read
+  radio.jsonl         {"t", "bridge_ms", "dir": "from"|"to", "hex"}
+  supply.jsonl, log.jsonl, status.jsonl, markers.jsonl
+  report.md           written by aircraft_report.py
+```
+
+---
+
+<a id="preparation"></a>
+
+## 3. 🧰 Preparation
+
+On the bench, in this order:
+
+- [ ] Write the three tools of [section 2](#tools) and test the report against synthetic Becker frames from the [driver research](../research/becker-driver.md#protocol-details), including the CRC vector and an `A5` inside the payload.
+- [ ] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](../../firmware/uno_bench/README.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
+- [ ] Build the aircraft firmware with the OTA password back on ([open item 4.15](open-items.md#software-and-acceptance)); record its hash in `session.json`.
+- [ ] Install the fixed OpenSoar build (7.46.26.2 or later, [open item 4.14](open-items.md#software-and-acceptance)) on the phone; with older builds the radio frames are cut short.
+- [ ] Fuse and F1 holder fitted ([warning above](#scope)).
+- [ ] Pick two or three unused frequencies for the radio cards with the owner; pass them as `--freqs`.
+
+At the aircraft, before the first power-on:
+
+- [ ] Installation checks 14 and 16 of the [bring-up](../hardware/wiring.md#bring-up): ground resistance and harness end to end.
+- [ ] Phone in its panel mount, laptop on the hotspot, video phone on a stand facing the radio and Zander.
+
+---
+
+<a id="test-cards"></a>
+
+## 4. 🧪 Test cards
+
+Run in this order. *Auto* cards need no input beyond starting them; *guided* cards prompt for one action at a time.
+
+| Card | Mode | Operator | Evaluated automatically | Answers |
+| :-: | --- | --- | --- | --- |
+| T0 Identity | Guided | Photograph type plates, the radio's power-up screen (CM/CH versions), interface 2 menu (baud, Tandem), Zander and FLARM settings, J1 occupancy; type the values at the prompts | Settings record against the bridge's port settings; mismatch flagged | [Installed equipment 1–3](open-items.md#installed-equipment), [J1](open-items.md#bench-hardware) item 7, [radio configuration](open-items.md#software-and-acceptance) item 2 |
+| T1 Startup order | Guided, 3× each | Switch on: bridge first then radio; radio first then bridge; both with the master switch, as the installation allows | Time to bridge reachable, to first bytes per device and to first radio frame; reset reason; supply minimum | Radio status at start ([protocol](open-items.md#software-and-acceptance) item 1), startup behaviour |
+| T2 Radio listen | Guided | OpenSoar's radio entry off; tool owns the radio port and sends nothing. 5 min idle, then on prompt: active, standby, swap, volume, squelch, dual watch | Becker frames decoded and CRC-checked; frame IDs, rates and which action produced which frame; unsolicited frames | Whether and when the radio reports its state, frame IDs (item 1) |
+| T3 Tool commands | Auto + yes/no | Tool sends paired frames (ID 22) with the active channel from T2 and each `--freqs` standby, 10 s apart; answer *panel shows it?* per frame | Bytes sent, reply frames and their delay, matching against the request | Echo, reply or applied state; standby-only sync of the head; reply delay ([items 1, 11, 16](open-items.md#software-and-acceptance)) |
+| T4 Concurrent change | Guided | During a tool command series, turn the standby knob on the prompt | Order of local and remote frames, final state against the panel answer | Concurrent local change (item 1) |
+| T5 OpenSoar radio | Guided | Radio entry on; set standby and active from OpenSoar; reconnect the app; toggle phone Wi-Fi | Frames from the app complete (length, CRC); fresh data after reconnect, timed per port | Stock driver on the real radio ([item 3](open-items.md#software-and-acceptance)), radio ownership (item 11), [WP4](roadmap.md#work-packages) |
+| T6 Navigation | Auto, 30 min | Aircraft outside with GPS fix; OpenSoar running | NMEA sentence types, rates, gaps and checksum errors; GPS fix time; FLARM `$PFLAU`/`$PFLAE`; receive errors; heap minimum; Wi-Fi signal | [Navigation baseline](open-items.md#installed-equipment) item 8, WP11 FLARM input, replay material |
+| T7 Non-interference | Guided | Bridge on/off and Wi-Fi on/off: listen for noise and squelch, read the compass, check that FLARM still warns; one short transmission | Supply dip and any restart during transmit; operator answers per step | Installation check 15, [radio noise](open-items.md#bench-hardware) item 8, [compass](open-items.md#housing) item 4 |
+| T8 Wi-Fi path | Auto, 5 min | Phone in the mount, canopy closed, then open | Dropped connections and reconnects per condition, signal strength where the bridge log reports it | [Wi-Fi path](open-items.md#housing) item 5 |
+| T9 Power cut | Guided | Master switch off for 5 s during traffic, 3× | Bridge back and fresh data in OpenSoar without *Reconnect*, timed; saved log intact | Recovery in the aircraft |
+
+### 4.1 Pass rules
+
+- Bridge: no unexplained restart, no receive errors, byte counts on the bridge match the captures.
+- OpenSoar: fresh data returns by itself after T5 and T9; T3 and T5 frames are complete.
+- Radio: the panel shows every commanded standby; the active channel is never changed by a standby command.
+- Aircraft: no noise or squelch opening from the bridge, no compass change, FLARM warns as before.
+- A failed rule stops that card; continue with the next card unless the failure affects the aircraft.
+
+---
+
+<a id="after"></a>
+
+## 5. 📤 After the session
+
+- [ ] Run `aircraft_report.py` on the session folder; copy the captures to the private archive.
+- [ ] Record the findings as new entries in [sources](../research/sources.md), with redacted excerpts; update the answered rows in [open items](open-items.md) and the [Becker driver](../research/becker-driver.md) protocol tables.
+- [ ] Send the OpenSoar maintainers a short note on how the radio answers, with a T2/T3 excerpt, for the acknowledge handling in the AR62xx driver ([OpenSoaring/OpenSoar#62](https://github.com/OpenSoaring/OpenSoar/pull/62)).
+- [ ] Keep a short replay set (T2, T3, T6) for the bench; it stays private unless it holds no aircraft or network data.
+
+---
+
+<kbd>[⬆️ Back to top](#top)</kbd> <kbd>[🏠 Overview](../../README.md)</kbd>
