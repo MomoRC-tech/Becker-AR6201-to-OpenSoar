@@ -65,7 +65,6 @@ Fit and assembly of the bench build passed (S156).
 | :-: | --- | --- | --- |
 | 1 | Internal harness retention | Check the [floor retainers](../hardware/housing.md#floor-guide), the [ferrite cradle](../hardware/housing.md#ferrite-cradle) and support at the DE-9 breakout, signal runs and board branches against [R11](../design/requirements.md#requirements): movement, chafing and continuity after representative vibration, and cradle retention at the expected loaded temperature | Physical vibration and heat checks |
 | 2 | Ground path rating | Rate the full ground path through the [GND-J splice](../hardware/housing.md#internal-routing) for the documented fault currents | Owner check against the [power page](../hardware/power.md) |
-| 3 | [ESP32-C6 adapter](../../cad/housing/c6-adapter/README.md) fit | On the delivered board: hole positions, J1 side, header tail length. Fit print: sled on the cut pad, deck bridge, three M2 screws, clamp with USB-C pocket, hood over the header wires | Roadmap V7 fit print; owner accepts |
 
 ---
 
@@ -105,7 +104,6 @@ See the [bridge firmware plan](roadmap.md#firmware-plan) and the [stock OpenSoar
 | 12 | Remaining review checks | Code review findings 6–9: UART FIFO margin during flash writes, ROM output on the Zander transmit pin, apps held during a navigation scan, low items | Bridge reliability |
 | 13 | Reconnect and mobile internet | Bench PC recovery in network mode passed (S255). Check [mobile internet](../design/requirements.md#requirements) during fresh GPS on the hotspot. One-phone hotspot reconnect passed (S233–S234). The second-phone background check is follow-up coverage | Step 5 acceptance |
 | 14 | OpenSoar driver corrections | Counted write and host regression submitted: PR [OpenSoaring/OpenSoar#62](https://github.com/OpenSoaring/OpenSoar/pull/62), issue [#63](https://github.com/OpenSoaring/OpenSoar/issues/63), stock-app reproduction (S253). Waiting for the maintainers' answer on the target branch and milestone. Define radio-confirmation behavior separately with protocol item 1. [Issue #5](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5), [failure history](../research/becker-driver.md#failure-history) | WP4/WP5 driver verification |
-| 16 | Start window extension | Whether the 30 s Wi-Fi window after power-on ([ADR-08](../design/architecture.md#adr-08)) stays open while a device is on the hotspot, as recommended; an accepted upload finishes in any case | [Bluetooth mode](roadmap.md#bluetooth-decision) stage M step 3 |
 
 The six-connection limit is deferred for the one-phone workflow. Revisit it if normal reconnects lose data or two-phone operation becomes important. The general TCP-to-UART write refactor is deferred in [issue #3](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/3).
 

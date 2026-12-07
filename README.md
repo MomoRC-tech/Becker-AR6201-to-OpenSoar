@@ -26,7 +26,6 @@ A small box behind the instrument panel reads the glider's instruments and sends
 <a href="docs/manual/user-manual.md#restart" title="Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-recovery-dark.svg"><img src="docs/images/nav/feature-recovery.svg" alt="Recovers from faults: Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep." width="24%"></picture></a>
 <a href="docs/manual/user-manual.md#web-pages" title="Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-browser-dark.svg"><img src="docs/images/nav/feature-browser.svg" alt="Setup in the browser: Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate." width="24%"></picture></a>
 <a href="docs/manual/user-manual.md#web-pages" title="Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-health-dark.svg"><img src="docs/images/nav/feature-health.svg" alt="Health at a glance: Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes." width="24%"></picture></a>
-<a href="docs/project/roadmap.md#bluetooth-decision" title="Version 2 on the same ESP32: Bluetooth instead of Wi-Fi, for less power at 12 V."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-bluetooth-dark.svg"><img src="docs/images/nav/feature-bluetooth.svg" alt="Bluetooth mode: Version 2 on the same ESP32: Bluetooth instead of Wi-Fi, for less power at 12 V." width="24%"></picture></a>
 </p>
 
 <p align="center"><sub>Hover a card for details, click it for the manual.</sub></p>
@@ -49,8 +48,6 @@ A small box behind the instrument panel reads the glider's instruments and sends
 > **Version 1** (ESP32, Wi-Fi) is complete and ready to build, with its own documentation and firmware:
 >
 > 📘 [Version 1 documentation](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/README.md) · 📖 [User manual](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/manual/user-manual.md) · 🔧 [Build guide](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/blob/esp32-original-final/docs/hardware/build-guide.md) · 📦 [Firmware image, build environment and release notes](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final)
->
-> **Version 2** adds a Bluetooth mode on the same ESP32 and is in development; the pages in this repository follow it.
 
 > [!WARNING]
 > Keep aircraft equipment disconnected during bench checks. Connecting the bridge in the aircraft needs separate approval and a check of the installed wiring and radio revision. Leave the existing installation in place as a backup.
@@ -68,7 +65,7 @@ A small box behind the instrument panel reads the glider's instruments and sends
 </p>
 
 > [!NOTE]
-> **Status:** version 1 is frozen; version 2 (Bluetooth mode on the same ESP32) is in development. Current focus and remaining checks: [roadmap](docs/project/roadmap.md#work-packages).
+> **Status:** version 1 is frozen; the Wi-Fi bridge continues in bench acceptance, and Bluetooth mode is [parked](docs/project/bluetooth-parked.md). Current focus and remaining checks: [roadmap](docs/project/roadmap.md#work-packages).
 
 Contributing, or working as a coding agent? Start with the [work instructions](AGENTS.md).
 

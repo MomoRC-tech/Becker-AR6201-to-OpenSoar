@@ -22,7 +22,6 @@ Download the component models and check their original sources and reuse terms b
 | [Standalone AMASS XT30U-M](xt30u-m/README.md) | [MuratovAS’s KiCadLibrary](https://github.com/MuratovAS/KiCadLibrary/blob/ba6956a3ba9bc0938dced1b2eb1ae00a33c9a255/MAS_3DModel/xt30u-m.step) | [Apache 2.0](xt30u-m/LICENSE) |
 | [DIN0204 axial resistors](kicad-din0204/README.md) | KiCad community · [Resistor_THT library](https://kicad.github.io/packages3d/Resistor_THT.html) | [CC BY-SA 4.0 with the KiCad library exception](kicad-din0204/LICENSE.md) |
 | [9-pin D-sub female plug](dsub-9pin/DSUB_9pin_female_plug.STEP) and [straight backshell](dsub-9pin/DSUB_9pin_backshell.STEP) | Manufacturer CAD, renamed and metadata removed; origin: S43 and S52 in [sources](../../docs/research/sources.md#source-register) | Public redistribution permission unverified |
-| [Waveshare ESP32-C6-DEV-KIT-N8 drawing](waveshare-esp32-c6-dev-kit-n8/README.md) | Waveshare · [official download](https://files.waveshare.com/wiki/ESP32-C6-DEV-KIT-N8/ESP32-C6-DEV-KIT-N8_20260204.zip) | No license stated; attribution retained |
 | [MAX490 RS-422 module](rs422-to-ttl-max490/README.md) | Project model based on reference photos | See the model notes for its intended use |
 
 ---

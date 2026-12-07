@@ -32,13 +32,11 @@ TONES = {
     "fw": ("#1f6feb", "#ddf4ff", "#0c2d6b"),
 }
 
-
 def text_width(s, size, bold=False):
     """Rough width for the sans stack above; errs on the wide side."""
     narrow = sum(c in "ilj.,:;|!'· ()" for c in s)
     wide = sum(c in "MWmw@" for c in s)
     return size * (0.56 * (len(s) - narrow - wide) + 0.3 * narrow + 0.85 * wide) * (1.06 if bold else 1.0)
-
 
 def icon(kind, cx, cy, color):
     """White line icon on a coloured disc, 36 px."""
@@ -75,11 +73,9 @@ def icon(kind, cx, cy, color):
         o.append(f'<circle cx="{cx}" cy="{cy + 7}" r="2" fill="#ffffff"/>')
     return o
 
-
 def svg(w, h, body, title, theme):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">\n'
             f'<title>{escape(title)}</title>\n<g font-family="{FONT}">\n' + "\n".join(body) + "\n</g>\n</svg>\n")
-
 
 def save(name, w, h, draw, title):
     """draw(theme_dict, theme_name) -> body list; writes name.svg and name-dark.svg."""
@@ -89,16 +85,13 @@ def save(name, w, h, draw, title):
             f.write(svg(w, h, draw(THEMES[t], t), title, t))
     return name
 
-
 def tint(tone, t):
     c, light, dark = TONES[tone]
     return c, (light if t == "light" else dark)
 
-
 def txt(x, y, s, size, color, bold=False, anchor="start"):
     b = ' font-weight="600"' if bold else ""
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="{anchor}"{b}>{escape(s)}</text>'
-
 
 # ------------------------------------------------------------------ menu cards
 
@@ -112,7 +105,6 @@ def card(name, kind, tone, title, sub, w=300, h=72):
                 txt(68, h / 2 + 17, sub, 13, th["sub"]),
                 f'<path d="M{w - 26} {h / 2 - 6} L{w - 20} {h / 2} L{w - 26} {h / 2 + 6}" fill="none" stroke="{th["arrow"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>']
     return save(name, w, h, draw, f"{title}: {sub}")
-
 
 # --------------------------------------------------------------- feature cards
 # README feature grid: (name, icon, tone, title, two subtitle lines, badge, hover text, link).
@@ -138,11 +130,7 @@ FEATURES = [
     ("health", "battery", "use", "Health at a glance", ("Supply voltage in OpenSoar,", "chart, temperature, records"), None,
      "Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes.",
      "docs/manual/user-manual.md#web-pages"),
-    ("bluetooth", "bluetooth", "busy", "Bluetooth mode", ("Wi-Fi off, Bluetooth on:", "less power at 12 V"), "Version 2",
-     "Version 2 on the same ESP32: Bluetooth instead of Wi-Fi, for less power at 12 V.",
-     "docs/project/roadmap.md#bluetooth-decision"),
 ]
-
 
 def feature_card(name, kind, tone, title, sub, badge, w=280, h=132):
     def draw(th, t):
@@ -160,7 +148,6 @@ def feature_card(name, kind, tone, title, sub, badge, w=280, h=132):
         return o
     return save(f"feature-{name}", w, h, draw, f"{title}: {sub[0]} {sub[1]}")
 
-
 def feature_grid(rel=""):
     """README markup: two rows of four linked cards with hover text."""
     rows = []
@@ -169,7 +156,6 @@ def feature_grid(rel=""):
                  for n, _, _, title, _, _, hover, link in r]
         rows.append('<p align="center">\n' + "\n".join(cells) + "\n</p>")
     return "\n".join(rows)
-
 
 # ------------------------------------------------------------- pills and strips
 
@@ -192,7 +178,6 @@ def pill(name, number, label, tone="neutral", active=False, chevron=False):
             o.append(f'<path d="M{x} {h / 2 - 5} L{x + 5} {h / 2} L{x} {h / 2 + 5}" fill="none" stroke="{th["arrow"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
         return o
     return save(name, round(w + 1), h, draw, f"{number} · {label}")
-
 
 # ---------------------------------------------------------------- state strips
 
@@ -233,7 +218,6 @@ class Strip:
     def save(self, name):
         return save(name, self.w, self.h, self.draw, self.title)
 
-
 def wifi_startup():
     s = Strip(720, 112, "Wi-Fi start-up: join the stored network, otherwise open the hotspot until the next restart")
     s.node("on", 4, 40, 112, "Power on", "or restart", "neutral", start=True)
@@ -244,7 +228,6 @@ def wifi_startup():
     s.edge([(336, 55), (376, 55), (376, 29), (430, 29)], "found", (404, 22))
     s.edge([(336, 71), (376, 71), (376, 83), (430, 83)], "not found", (404, 100))
     return s.save("state-wifi-startup")
-
 
 def settings_trial():
     s = Strip(720, 140, "Settings trial: press Keep within 10 minutes, otherwise the previous settings come back")
@@ -257,7 +240,6 @@ def settings_trial():
     s.edge([(366, 93), (406, 93), (406, 109), (460, 109)], "10 min or 3rd start", (400, 124, "end"))
     s.edge([(250, 62), (250, 30), (322, 30), (322, 60)], "restart: 10 min again", (286, 22))
     return s.save("state-settings-trial")
-
 
 # ---------------------------------------------------------------- preview page
 
@@ -273,7 +255,6 @@ def preview(path, items):
         rows.append(f'<section style="background:{th["bg"]};padding:24px 32px"><h3 style="color:{th["ink"]};font:600 15px sans-serif">{t}</h3>{"".join(blocks)}</section>')
     with open(path, "w", encoding="utf-8") as f:
         f.write('<!doctype html><meta charset="utf-8"><title>Navigation graphics</title><body style="margin:0">' + "".join(rows))
-
 
 # ------------------------------------------------------------- site navigation
 # Every page gets a top bar above its title (one tab per area, the page's area highlighted), a section menu when it has three or more numbered H2 sections, and
@@ -295,7 +276,6 @@ MENU_MARK = "<!-- page-menu -->"
 FOOT_MARK = "<!-- page-footer -->"
 OLD_MENU = "📑 **On this page:**"
 
-
 def tab(name, kind, tone, label, active):
     """Top-bar tab: small icon disc and label; the active tab is tinted."""
     h = 34
@@ -308,7 +288,6 @@ def tab(name, kind, tone, label, active):
                 '<g transform="translate(19 17) scale(0.62) translate(-19 -17)">' + "".join(icon(kind, 19, 17, c)) + "</g>",
                 txt(37, 22, label, 14, th["ink"], bold=True)]
     return save(name, w, h, draw, label)
-
 
 def foot_card(name, direction, title, tone, w=300, h=64):
     """Previous/next card for the page footer."""
@@ -323,7 +302,6 @@ def foot_card(name, direction, title, tone, w=300, h=64):
                 txt(tx, 46, title, 16, th["ink"], bold=True, anchor=a)]
     return save(name, w, h, draw, f"{'Previous' if direction == 'prev' else 'Next'}: {title}")
 
-
 def site_pages():
     """Repository-relative paths of every page that carries site navigation."""
     import glob
@@ -333,10 +311,8 @@ def site_pages():
     rels = sorted(os.path.relpath(p, ROOT).replace("\\", "/") for p in pages)
     return [r for r in rels if not r.startswith(("docs/research/reviews/", "docs/agents/"))]
 
-
 def area_of(rel):
     return next((a for prefix, a in FOLDER_AREA if rel.startswith(prefix)), None)
-
 
 def page_title(rel):
     import re
@@ -344,17 +320,14 @@ def page_title(rel):
     m = re.search(r"^# (.+)$", text, re.M)
     return re.sub(r"^[^\w(]+", "", m.group(1)).strip() if m else rel
 
-
 def up(rel):
     """Relative prefix from the page's folder to the repository root."""
     depth = rel.count("/")
     return "../" * depth
 
-
 def nav_dir(rel):
     """Relative path from the page's folder to docs/images/nav."""
     return os.path.relpath(OUT, os.path.join(ROOT, os.path.dirname(rel))).replace("\\", "/")
-
 
 def top_bar(rel):
     area = area_of(rel)
@@ -364,7 +337,6 @@ def top_bar(rel):
     items = [(f'{r}README.md', "top-home", "Overview")]
     items += [(f'{index}#{anchor}', f"top-{k}" + ("-on" if k == area else ""), label) for k, (_, _, label, anchor) in AREAS.items()]
     return " ".join(f'<a href="{href}">{picture(n, label, nav, height=34)}</a>' for href, n, label in items) + " " + TOP_MARK
-
 
 def footer(rel):
     for path in PATHS:
@@ -383,12 +355,10 @@ def footer(rel):
             return " ".join(cells) + " " + FOOT_MARK
     return None
 
-
 def menu_items(text):
     import re
     return [(re.sub(r"^[^\w(]+", "", title).strip(), anchor)
             for anchor, title in re.findall(r'<a id="([^"]+)"></a>\s*\n## \d+\. (.+)$', text, re.M)]
-
 
 def sync_pages():
     """Rewrite top bar, section menu and footer on every page."""
@@ -430,7 +400,6 @@ def sync_pages():
         with open(path, "w", encoding="utf-8", newline="\r\n") as f:
             f.write("\n".join(lines))
 
-
 # Documentation index (docs/README.md): one card per page, grouped by area. Each group is one
 # line ending in "<!-- index-<area> -->". Paths are relative to docs/.
 INDEX = {
@@ -455,12 +424,10 @@ INDEX = {
                 ("project/existing-installation.md", "Existing installation", "The unit already in the aircraft"),
                 ("research/sources.md", "Sources", "Evidence register"),
                 ("research/becker-driver.md", "Becker driver", "OpenSoar driver analysis"),
-                ("research/bridge-firmware.md", "Firmware research", "Baseline, Bluetooth references"),
-                ("research/bluetooth-board.md", "Bluetooth board", "Board options for Bluetooth"),
+                ("research/bridge-firmware.md", "Firmware research", "Baseline and alternatives"),
                 ("project/bluetooth-parked.md", "Bluetooth (parked)", "Where it stopped, how to resume"),
                 ("research/reviews", "Reviews", "Dated review records")],
 }
-
 
 def sync_index():
     """Generate the index cards and rewrite the card lines in docs/README.md."""
@@ -482,7 +449,6 @@ def sync_index():
     with open(path, "w", encoding="utf-8", newline="\r\n") as f:
         f.write("\n".join(lines))
 
-
 # Step strips: strip key -> (tone, [(label, anchor), ...]); pills joined by chevrons.
 STEPS = {
     "use": ("use", [("Power on", "power-on"), ("Join the Wi-Fi", "join-wifi"),
@@ -491,18 +457,15 @@ STEPS = {
                         ("Harness", "harness"), ("Firmware", "firmware"), ("Bench check", "bench-check")]),
 }
 
-
 def picture(name, alt, rel, height=None, width=None):
     """<picture> markup for a generated graphic; rel = path from the page to docs/images/nav."""
     size = f' height="{height}"' if height else f' width="{width}"' if width else ""
     return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{rel}/{name}-dark.svg">'
             f'<img src="{rel}/{name}.svg" alt="{escape(alt)}"{size}></picture>')
 
-
 def links(prefix, items, rel):
     return " ".join(f'<a href="#{a}">{picture(f"{prefix}-{i}", f"{i} · {l}", rel, height=30)}</a>'
                     for i, (l, a) in enumerate(items, 1))
-
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

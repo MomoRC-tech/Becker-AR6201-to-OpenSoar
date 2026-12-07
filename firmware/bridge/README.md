@@ -313,8 +313,6 @@ Build environment. Record the new versions here when the toolchain is upgraded. 
 | FQBN | `esp32:esp32:esp32:PartitionScheme=min_spiffs,CPUFreq=160` |
 | Libraries | Only those bundled with the board package |
 | Python for `tools/build_bridge.py` | 3.12 |
-| Bluetooth test sketches (`firmware/ble_*`) | Same, plus NimBLE-Arduino 2.5.2 |
-| ESP32-C6 (version 2, compile check only, S262) | FQBN `esp32:esp32:esp32c6:FlashSize=8M,PartitionScheme=default_8MB,CPUFreq=160`, riscv32-esp-elf-gcc 14.4.0 (esp-rv32 2610) from the same board package. `firmware/ble_two_id_test` also needs the build flags in its header |
 
 No credentials file is needed: every build carries the public [default logins](../../docs/manual/user-manual.md#logins) from [`config.h`](config.h) and no network. Set the network on the settings page after the first upload. For a bridge with its own OTA password, change `OTA_PASSWORD` in `config.h` locally before building and do not commit it.
 
