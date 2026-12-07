@@ -330,7 +330,7 @@ For unattended bench tests, build `python tools/build_bridge.py bench-open` (in 
 | Revert | After 8 hours of operating time, counted in NVS across restarts and power cuts, it boots the image that ran before the upload. An OTA upload stops the countdown |
 | Revert after a bench build | A bench build installed over another bench build never reverts (the other slot would be a bench build too): upload a normal build. Normal builds clear the countdown record |
 | Diagnostics | Besides the rows above, a normal build differs only in the three routes below; a hung status task aborts (core dump) instead of restarting |
-| Transmit power | `GET /api/txpower` returns the Wi-Fi transmit power limit as `{"q":78,"dbm":19.50}` (`q` in 0.25 dBm steps); `?q=8..84` sets it first. Not stored: a restart returns to the build's default |
+| Transmit power | `GET /api/txpower` returns the Wi-Fi transmit power limit as `{"q":78,"dbm":19.50}` (`q` in 0.25 dBm steps); `?q=8..84` sets it first. The answer is the step the Wi-Fi driver took, which can be lower than asked; above 17 dBm only a restart gets back the default (S284). Not stored: a restart returns to the build's default |
 | Heap sampler | `GET /api/heapdiag` returns the lowest free byte heap in each of the last 300 seconds, sampled every millisecond (S199) |
 | Core dump | `GET /api/coredump` returns the dump a panic or watchdog reset left in the coredump partition (404 if none). Decode with `esp-coredump info_corefile -t raw -c dump.bin build/bridge-bench-open/bridge.ino.elf` (needs `xtensa-esp32-elf-gdb` from the esp32 board package on the path); keep the ELF of the running build |
 | OTA | Uploads without password, also in a normal build while `OTA_OPEN_DEV` is set. |

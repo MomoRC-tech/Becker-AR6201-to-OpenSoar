@@ -7,7 +7,7 @@
 How the bridge is supplied and grounded, where ground loops close, which currents each wire carries, and what a broken wire does.
 
 > [!NOTE]
-> **Status:** bench design. Separate central 5 V/GND distribution, the ESP32-fed RS-232 supply chain and the supply-voltage divider are selected; the bench bridge is built and its input current at 12 V is read from the supply (S141, S147); all other currents are datasheet values or estimates. Open items: [wiring and parts](../project/open-items.md#bench-hardware).
+> **Status:** bench design. Separate central 5 V/GND distribution, the ESP32-fed RS-232 supply chain and the supply-voltage divider are selected; the bench bridge is built and its input current at 12 V is measured (S141, S147, S284); all other currents are datasheet values or estimates. Open items: [wiring and parts](../project/open-items.md#bench-hardware).
 
 <a href="#supply"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-hardware-power-1-dark.svg"><img src="../images/nav/menu-hardware-power-1.svg" alt="1 · Supply path" height="30"></picture></a> <a href="#ground"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-hardware-power-2-dark.svg"><img src="../images/nav/menu-hardware-power-2.svg" alt="2 · Grounding and loops" height="30"></picture></a> <a href="#currents"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-hardware-power-3-dark.svg"><img src="../images/nav/menu-hardware-power-3.svg" alt="3 · Current assumptions" height="30"></picture></a> <a href="#wire-breaks"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-hardware-power-4-dark.svg"><img src="../images/nav/menu-hardware-power-4.svg" alt="4 · Wire-break cases" height="30"></picture></a> <a href="#protection"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-hardware-power-5-dark.svg"><img src="../images/nav/menu-hardware-power-5.svg" alt="5 · Protection" height="30"></picture></a> <a href="#voltage-sense"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-hardware-power-6-dark.svg"><img src="../images/nav/menu-hardware-power-6.svg" alt="6 · Supply voltage sense" height="30"></picture></a> <!-- page-menu -->
 
@@ -79,7 +79,7 @@ Datasheet and measured values carry their source ID; values without one are esti
 
 | Branch | Wire | Normal | Peak | Worst single break | Basis |
 | --- | --- | --- | --- | --- | --- |
-| Bridge +12 V feed (F1, harness, XT30, UBEC input) | About 22 AWG (owner) | 60–90 mA (up to 1.1 W at 12 V, no instruments); no visible change with Wi-Fi and radio-port traffic | Switch-on inrush, not measured | Short circuit, limited by F1 | Supply readings, S141, S147 |
+| Bridge +12 V feed (F1, harness, XT30, UBEC input) | About 22 AWG (owner) | About 86 mA (1.0 W at 12 V) as hotspot with one client, no instruments; web traffic adds under 1 mA; lowering the Wi-Fi transmit power saves at most 1.5 mA | About 100 mA; switch-on inrush not measured | Short circuit, limited by F1 | Measured, S147, S284 |
 | UBEC 5 V → ESP32 | Board header | ~250 mA | ~500 mA (Wi-Fi) | — | Typical datasheet values |
 | UBEC 5 V → MAX490 board | Board header | ~30 mA | — | — | Typical datasheet value |
 | ESP32 3.3 V → RS-232 modules | Board header | A few mA | — | — | Estimate |
