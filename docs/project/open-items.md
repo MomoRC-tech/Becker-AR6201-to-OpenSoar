@@ -102,7 +102,7 @@ See the [bridge firmware plan](roadmap.md#firmware-plan) and the [stock OpenSoar
 | 9 | Settings under power loss | Interrupt a save and an automatic rollback on a spare ESP32, then check that the stored configuration is complete (S162) | Physical settings persistence |
 | 11 | Becker owner handover | Check delayed replies with the matching radio. The 0.5.29 DE-9 handover passed (S234) | Radio ownership |
 | 12 | Remaining review checks | Code review findings 6–9: UART FIFO margin during flash writes, ROM output on the Zander transmit pin, apps held during a navigation scan, low items | Bridge reliability |
-| 13 | Reconnect and mobile internet | Bench PC recovery in network mode passed (S255). Check [mobile internet](../design/requirements.md#requirements) during fresh GPS on the hotspot. One-phone hotspot reconnect passed (S233–S234). The second-phone background check is follow-up coverage | Step 5 acceptance |
+| 13 | Reconnect and mobile internet | Bench PC recovery in network mode (S255), one-phone hotspot reconnect (S233–S234) and [mobile internet](../design/requirements.md#requirements) during fresh GPS on the hotspot (S285) passed. Owner acceptance of step 5. The second-phone background check is follow-up coverage | Step 5 acceptance |
 | 14 | OpenSoar driver corrections | Counted write and host regression submitted: PR [OpenSoaring/OpenSoar#62](https://github.com/OpenSoaring/OpenSoar/pull/62), issue [#63](https://github.com/OpenSoaring/OpenSoar/issues/63), stock-app reproduction (S253). Waiting for the maintainers' answer on the target branch and milestone. Define radio-confirmation behavior separately with protocol item 1. [Issue #5](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5), [failure history](../research/becker-driver.md#failure-history) | WP4/WP5 driver verification |
 | 15 | OTA password back on | Since 0.5.32 normal builds accept OTA uploads without a password during development (`OTA_OPEN_DEV` in [`config.h`](../../firmware/bridge/config.h)). Remove that line and build with the bridge's own `OTA_PASSWORD` before the aircraft build | Aircraft build |
 
@@ -119,7 +119,7 @@ Use the [normal build](../../firmware/bridge/README.md#build), one [TCP port ent
 | Web restart while phone is locked | ✅ All three instrument sockets and GPS returned after unlock (S234) |
 | Stock AR62xx entry | ✅ Socket recovery and DE-9 loop handover checked on the bench (S233–S234). Actual tuning requires items 1, 2 and 6 |
 | Bench PC in network mode | ✅ Fresh data returned by itself after a web restart and after the app was closed and reopened; [network recovery test](../../tools/network_recovery_test.py) (S255) |
-| Mobile internet over the hotspot | Load a public web page while fresh GPS is visible in OpenSoar (R20) |
+| Mobile internet over the hotspot | ✅ Web access over mobile data while OpenSoar received fresh Zander GPS, after an automatic rejoin (S285) |
 | Second phone, follow-up | With the main phone already receiving, observe the first phone while the second app is backgrounded or its screen is locked |
 
 Use [bridge status and log counters](../../firmware/bridge/README.md#status-page) for socket times. In OpenSoar, use the device list or a changing clock for fresh data. Record which ports had a feed and the versions used.
