@@ -7,7 +7,7 @@
 The single work queue: which work package comes next and what finishes it.
 
 > [!NOTE]
-> **Status:** WP3 bench hardware is complete (S175). **Current focus:** WP6 step 6, the [RAM trim](#ram-trim), waiting for the owner's release. Step 5 bench acceptance is complete (owner, 2026-12-07). The 0.5.29 hotspot phone reconnect, Becker loop and one-hour forwarding checks passed (S233–S236); on 0.5.30 stalled clients are closed (S254) and the bench PC recovers in network mode (S255). The original ESP32 design is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final). Bluetooth mode and the ESP32-C6 board are [parked](bluetooth-parked.md).
+> **Status:** WP3 bench hardware is complete (S175). **Current focus:** WP6 step 6, the [RAM trim](#ram-trim): in 0.5.33, acceptance open on the [radio echo delay](open-items.md#software-and-acceptance) (S286, S287). Step 5 bench acceptance is complete (owner, 2026-12-07). The 0.5.29 hotspot phone reconnect, Becker loop and one-hour forwarding checks passed (S233–S236); on 0.5.30 stalled clients are closed (S254) and the bench PC recovers in network mode (S255). The original ESP32 design is frozen in the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final). Bluetooth mode and the ESP32-C6 board are [parked](bluetooth-parked.md).
 
 <a href="#work-packages"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-1-dark.svg"><img src="../images/nav/menu-project-roadmap-1.svg" alt="1 · Work packages" height="30"></picture></a> <a href="#firmware-plan"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-2-dark.svg"><img src="../images/nav/menu-project-roadmap-2.svg" alt="2 · Bridge firmware plan" height="30"></picture></a> <a href="#milestones"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-3-dark.svg"><img src="../images/nav/menu-project-roadmap-3.svg" alt="3 · Milestones" height="30"></picture></a> <a href="#persistent-telemetry"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-4-dark.svg"><img src="../images/nav/menu-project-roadmap-4.svg" alt="4 · Persistent telemetry and diagnostics (WP11)" height="30"></picture></a> <a href="#test-coverage"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-roadmap-5-dark.svg"><img src="../images/nav/menu-project-roadmap-5.svg" alt="5 · Test coverage for the software phase" height="30"></picture></a> <!-- page-menu -->
 
@@ -21,7 +21,7 @@ Related: ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requir
 
 | Package | Status | Next step | Done when |
 | --- | --- | --- | --- |
-| **WP6 Bridge firmware** | 🟡 **Current focus** | [RAM trim](#ram-trim), after the owner releases it. See [step 6](#firmware-plan) | Automatic recovery and simultaneous wired forwarding are verified in the required modes |
+| **WP6 Bridge firmware** | 🟡 **Current focus** | Owner decision on the [radio echo delay](open-items.md#software-and-acceptance) to close [step 6](#firmware-plan) | Automatic recovery and simultaneous wired forwarding are verified in the required modes |
 | WP11 Persistent telemetry and diagnostics | ⬜ Planned | After WP6 step 5 and the RAM trim, confirm Classic FLARM output. [Work package](#persistent-telemetry) | Retained data is readable on the bridge and offline, and logging and export pass the forwarding and power-cut checks |
 | WP12 Matt Pocock engineering skills | ⬜ Planned | Verify the plugin in Codex and Claude Code, then run a read-only firmware review. [Work package](#engineering-skills) | Both agents load the skills and follow Becker’s project rules. The review identifies any changes worth proposing in a roadmap package |
 | WP10, WP13 Bluetooth mode and ESP32-C6 board | ⏸️ Parked by the owner, 2026-12-07 | Resume from the [parking record](bluetooth-parked.md) | — |
@@ -170,7 +170,7 @@ Each step: build, upload over Wi-Fi, check, update the owning pages, commit.
 | 4 | ✅ **Radio port.** Single owner with dead-owner check, counted writes. Standalone TCP ownership, clean close and byte-exact loopback checked (S114) | Wired bench bridge; [bus-level test](../hardware/wiring.md#bus-test): DE-9 breakout with the radio loop, RS-232 source; serial-feed mode in the test script | Through the radio loop every byte value, bursts and split writes return unchanged; the Zander and FLARM inputs pass the RS-232 feed; nothing arrives after a restart; a second client is refused; after the owner's Wi-Fi is cut, a new client gets the radio port within 45 s; navigation data keeps flowing. Done: radio loop, ownership, restart and dead-owner takeover (S150); RS-232 feed on both inputs, also while an app holds the radio port (S153) |
 | 4a | ✅ **Bridge dials the app.** Automatic phone learning, dial status and reconnect are implemented. Hotspot reconnect passed on 0.5.29 with stock OpenSoar (S233–S234). | Bench bridge, stock OpenSoar | Fresh data returns automatically on the phone |
 | 5 | ✅ **Bench acceptance.** Accepted by the owner, 2026-12-07. On 0.5.29, hotspot phone reconnect and Becker DE-9 handover passed, as did one hour of forwarding with both navigation inputs, the Becker loop and supply telemetry at 160 MHz (S233–S235). 0.5.30 turns mDNS back on (S252). On 0.5.30 the 60 s stall rule closed a stalled Linux client while the normal readers stayed byte-exact; Windows and silent clients are closed earlier by TCP (S236, S254). In network mode the bench PC got fresh data back by itself after a web restart and after the app was closed (S255). On 0.5.32 the phone had web access over mobile data while OpenSoar received fresh GPS on the hotspot (S285). | Finished bridge, bench PC, two serial sources | The PC recovers automatically in network mode. Normal readers get every expected byte under load and the bridge stays up. [Acceptance checklist](open-items.md#software-and-acceptance) |
-| 6 | ⬜ **RAM trim.** Smaller bridge buffers, longer history in the browser, [plan](#ram-trim) | Bench bridge, bench PC, phone | About 13 kB more free heap at idle; the one-hour acceptance run, monitor and log tests pass; browser history survives a reload; new page screenshots |
+| 6 | 🟡 **RAM trim.** Smaller bridge buffers, longer history in the browser, [details](#ram-trim). In 0.5.33; acceptance run not passed (S287) | Bench bridge, bench PC, phone | About 13 kB more free heap at idle; the 30-minute acceptance run, monitor and log tests pass; browser history survives a reload; new page screenshots |
 
 > [!WARNING]
 > Use the jumper loop only while GPIO16, GPIO26 and GPIO32 are not yet soldered to the MAX490 or the RS-232 modules. Once they are, the module output and the jumper would drive the same pin against each other: use the [bus-level test](../hardware/wiring.md#bus-test) at the DE-9 instead.
@@ -204,20 +204,23 @@ Planning only. No additional hardware cost to use the existing sensor.
 
 <a id="ram-trim"></a>
 
-### 2.6 Planned RAM trim (step 6)
+### 2.6 RAM trim (step 6)
 
 Most RAM goes to the Wi-Fi and TCP stack; its packet buffers cause the short heap dips (S199). The bridge's own fixed buffers can shrink because the browser keeps the longer history while a page is open. Static RAM per buffer: S186; 0.5.31 already shares the status task's scratch buffers (about 3.7 kB); the monitor slots are taken only while the page is watched since 0.5.21.
 
 | Part | Bridge RAM | Browser |
 | --- | --- | --- |
-| UART receive buffer | 4 kB → 2 kB per port, still about 1 s at 19200 baud: saves 6 kB of heap | — |
-| Web log | Error, Warning and Info 96 → 64 lines, Debug 48 → 16: saves about 7.4 kB of `.noinit` RAM. Keep 64 lines: they are the only history from before the page was opened and across a restart | Keep up to 10,000 lines (today 1,500) |
-| Data monitor | 64 → 32 slots while watched (14.6 → 7.3 kB) and poll every 0.5 s instead of 1 s, so a poll interval plus a short stall still fits | Keep up to 5,000 lines (today 600) |
-| Both pages | — | Store the collected lines in the browser's local storage so a reload or closed tab keeps them; ask before leaving with unsaved lines (not reliable on phone browsers); **Clear** empties the stored copy |
+| UART receive buffer | 4 kB → one second of data per port, at least 2 kB and at most 4 kB: saves 6 kB of heap at up to 19200 baud | — |
+| Web log | Error, Warning and Info 96 → 64 lines, Debug 48 → 16: saves about 7.4 kB of `.noinit` RAM. Keep 64 lines: they are the only history from before the page was opened and across a restart | Keep up to 10,000 lines |
+| Data monitor | 64 → 32 slots while watched (14.6 → 7.3 kB), reads up to 5 ms apart share a slot, poll every 0.5 s instead of 1 s | Keep up to 5,000 lines |
+| Both pages | — | Store the collected lines in the browser's local storage so a reload or closed tab keeps them; ask before leaving only if storing failed; **Clear** empties the stored copy |
 
-Checks: lowest free heap from `/api/heapdiag` before and after, the [one-hour wired acceptance run](../../firmware/bridge/README.md#slow-app-check) with zero UART errors, `tools/monitor_test.py` and `tools/log_test.py`, a reload on the phone with the history kept, and new page screenshots.
+Checks: lowest free heap from `/api/heapdiag` before and after, the [wired acceptance run](../../firmware/bridge/README.md#slow-app-check) with zero UART errors, `tools/monitor_test.py` and `tools/log_test.py`, a reload on the phone with the history kept, and new page screenshots.
 
-Planning only: implement after the owner releases the step.
+> [!TIP]
+> Acceptance runs are 30 minutes until the bridge is final; extended runs follow at the end of development.
+
+Results: memory and pages S286, forwarding and radio delay S287, figures per build in the [resource table](../../firmware/bridge/README.md#build).
 
 ---
 

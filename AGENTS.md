@@ -40,6 +40,8 @@ One question or behavior change per increment. Before changing logic, identify t
 
 Bridge web pages: after any change to the status, settings or monitor page, run `python tools/status_screenshot.py <bridge address>` against the bridge running that firmware and commit the new `docs/images/status-start.png`, `status-page.png`, `settings-page.png` and `monitor-page.png` with the change.
 
+Bridge firmware versions: add a row on top of the [resource table](firmware/bridge/README.md#build) for every new version and release.
+
 For documentation-only work, check consistency, relative links/anchors, source support and whitespace; do not build applications or run device tests. State what was not tested. Simulation and static analysis are not physical acceptance.
 
 For bench serial work, check the [Uno fixture guide](firmware/uno_bench/README.md) for the available RS-232 sources, wiring and test commands.

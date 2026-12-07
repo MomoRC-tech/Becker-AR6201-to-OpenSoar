@@ -925,7 +925,8 @@ static void serviceRadioPort() {
         }
     }
 
-    if (radio.available()) {
+    if (const int pending = radio.available()) {
+        STAT_PEAK(RADIO_COM, pending);
         const size_t readCount = radio.read(ioBuf, BUFFERSIZE);
         if (readCount > 0) {
             STAT(RADIO_COM, fromDevice, readCount);
@@ -984,8 +985,12 @@ static void wifiInitCapped() {
 #ifdef ESP32
         settingsLoad();  // Project: defaults from config.h, overridden by valid stored values (step 3a)
         lastPhoneLoad();  // increment 3: the phone to dial in network mode
-        for (int num = 0; num < NUM_COM; num++)  // Project: before begin()
-            COM[num]->setRxBufferSize(UART_RX_BUFFER), statusAttachUart(num);
+        for (int num = 0; num < NUM_COM; num++) {  // Project: before begin()
+            // 10 bits per byte: baud / 10 is one second of data. Settings changes restart the bridge.
+            const size_t rx = constrain(settings.port[num].baud / 10, UART_RX_BUFFER_MIN, UART_RX_BUFFER_MAX);
+            COM[num]->setRxBufferSize(rx), statusAttachUart(num);
+            STAT_BUFFER(num, rx);
+        }
         COM[0]->begin(settings.port[0].baud, settingsFrameCode(0), SERIAL0_RXPIN, SERIAL0_TXPIN);  // Project: stored settings
         COM[1]->begin(settings.port[1].baud, settingsFrameCode(1), SERIAL1_RXPIN, SERIAL1_TXPIN);
         COM[2]->begin(settings.port[2].baud, settingsFrameCode(2), SERIAL2_RXPIN, SERIAL2_TXPIN);
@@ -1284,7 +1289,8 @@ static void wifiInitCapped() {
 #endif
 #endif
 
-                if (COM[num]->available()) {
+                if (const int pending = COM[num]->available()) {
+                    STAT_PEAK(num, pending);  // Project: fullest the receive buffer has been
                     int readCount = COM[num]->read(ioBuf, BUFFERSIZE); // Read up to BUFFERSIZE bytes from the serial device.
                     if (readCount == 0)
                         continue;

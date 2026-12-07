@@ -672,6 +672,7 @@ def run_wired(args, feeds):
             ok = ok and before["Becker"]["uart_errors"] == after["Becker"]["uart_errors"]
             print(f"{'PASS' if ok else 'FAIL'} Becker radio loop: {len(pinger.round_trips)} bursts, {pinger.sent} bytes, "
                   f"{pinger.lost} lost, worst round trip {worst:.3f} s, "
+                  f"{sum(t > args.max_delay for t in pinger.round_trips)} over the limit, "
                   f"{'final echo confirmed' if pinger.completed and not pinger.error else pinger.error or 'final echo missing'}")
             results.append(ok)
     print(f"{sum(results)}/{len(results)} checks passed")

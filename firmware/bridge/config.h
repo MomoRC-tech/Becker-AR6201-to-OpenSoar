@@ -54,11 +54,12 @@
 #define JOIN_TIMEOUT_MS 15000         // Project: MODE_STA_AP network join time
 
 #define BUFFERSIZE 1024
-#define UART_RX_BUFFER 4096  // Project: UART receive buffer per port (ESP32), holds
-                             // incoming bytes while the loop waits on a UART write
+#define UART_RX_BUFFER_MIN 2048  // Project: UART receive buffer per port (ESP32), holds
+#define UART_RX_BUFFER_MAX 4096  // incoming bytes while the loop waits on a UART write;
+                                 // about 1 s at the port's baud rate within these limits
 
 #ifdef ESP32
-#define VERSION "0.5.32-ESP32" BENCH_SUFFIX
+#define VERSION "0.5.33-ESP32" BENCH_SUFFIX
 #elif defined(ESP8266)
 #define VERSION "0.3b.1-ESP8266"
 #endif

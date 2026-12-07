@@ -4,15 +4,16 @@
 // while someone watches /monitor. The forwarding loop only
 // copy bytes into a fixed slot under a short spinlock; the web task reads them.
 // Nothing is collected when no monitor page has asked for data for 10 s.
-// 0.5.21: the slots (14.6 kB) are taken from the heap on the first poll and given back
+// 0.5.21: the slots (7.3 kB since 0.5.33) are taken from the heap on the first poll and given back
 // once nobody watches (monTick in the status task).
 //
 // Included by status_page.h inside its ESP32 and STATUS_PAGE block.
 
 #pragma once
 
-#define MON_SLOTS 64       // chunks kept per device
+#define MON_SLOTS 32       // chunks kept per device; the page polls every 0.5 s
 #define MON_BYTES 64       // bytes per chunk; longer reads take several chunks
+#define MON_JOIN_MS 5      // a read this soon after the last one fills the same chunk
 #define MON_IDLE_MS 10000  // stop collecting this long after the last poll
 
 struct MonSlot {
@@ -20,6 +21,8 @@ struct MonSlot {
     uint32_t ms;   // millis() when copied
     uint8_t dir;   // 0 = from device, 1 = to device
     uint8_t len;
+    uint8_t lastMs;  // low byte of millis() of the newest bytes
+    uint8_t open;    // may still grow: not yet sent to a page
     uint8_t data[MON_BYTES];
 };
 
@@ -37,20 +40,38 @@ static inline bool monWatching() {
 static void monAdd(int num, uint8_t dir, const uint8_t* data, size_t len) {
     if (len == 0 || !monWatching()) return;
     const uint32_t now = millis();
+    portENTER_CRITICAL(&monLock);
+    if (!monSlots) {
+        portEXIT_CRITICAL(&monLock);
+        return;
+    }
+    // The UART hands over a few bytes at a time: join them, so the slots hold about 1 s at 19200 baud.
+    MonSlot* s = &monSlots[num][monSeq[num] % MON_SLOTS];
+    bool join = s->open && s->seq == monSeq[num] && s->dir == dir && (uint8_t)(now - s->lastMs) <= MON_JOIN_MS &&
+                now - s->ms < 200;
+    portEXIT_CRITICAL(&monLock);
     while (len) {
-        const uint8_t n = len > MON_BYTES ? MON_BYTES : (uint8_t)len;
         portENTER_CRITICAL(&monLock);
         if (!monSlots) {
             portEXIT_CRITICAL(&monLock);
             return;
         }
-        const uint32_t seq = ++monSeq[num];
-        MonSlot& s = monSlots[num][seq % MON_SLOTS];
-        s.seq = seq;
-        s.ms = now;
-        s.dir = dir;
-        s.len = n;
-        memcpy(s.data, data, n);
+        s = &monSlots[num][monSeq[num] % MON_SLOTS];
+        if (!join || !s->open || s->len >= MON_BYTES) {  // next slot
+            const uint32_t seq = ++monSeq[num];
+            s = &monSlots[num][seq % MON_SLOTS];
+            s->seq = seq;
+            s->ms = now;
+            s->dir = dir;
+            s->len = 0;
+            s->open = 1;
+            join = true;
+        }
+        const size_t room = MON_BYTES - s->len;
+        const uint8_t n = len > room ? (uint8_t)room : (uint8_t)len;
+        memcpy(s->data + s->len, data, n);
+        s->len += n;
+        s->lastMs = (uint8_t)now;
         portEXIT_CRITICAL(&monLock);
         data += n;
         len -= n;
@@ -66,6 +87,7 @@ static void monitorSend(int num, uint32_t since) {
     uint32_t last;
     portENTER_CRITICAL(&monLock);
     last = monSeq[num];
+    if (monSlots) monSlots[num][last % MON_SLOTS].open = 0;  // sent now: later bytes start a new chunk
     portEXIT_CRITICAL(&monLock);
     monLastPoll = millis() | 1u;
 
@@ -138,35 +160,43 @@ button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 <button id="pz" onclick="pause()">Pause</button><button onclick="clr()">Clear</button><button onclick="dl()">Download</button></div>
 <p id="st">Waiting for data</p>
 <pre id="log" aria-live="off"></pre>
-<p class="key"><span class="f">from</span>: sent by the device to the apps. <span class="o">to</span>: sent by an app to the device. Times are seconds since the bridge started. The bridge keeps the data only while this page is open.</p>
+<p class="key"><span class="f">from</span>: sent by the device to the apps. <span class="o">to</span>: sent by an app to the device. Times are seconds since the bridge started. The bridge collects data only while this page is open. This browser keeps up to 5000 lines per device until Clear; the view shows the last 600, Download takes them all.</p>
 </main>
 <script>
-const $=i=>document.getElementById(i),NAMES=['Zander','FLARM','Becker'],MAX=600;
-let port=+(new URLSearchParams(location.search).get('port')||0),mode=port===2?'h':'t',since=0,paused=false,lines=[],part=['',''],lastDir=-1;
+const $=i=>document.getElementById(i),NAMES=['Zander','FLARM','Becker'],MAX=5000,SHOW=600;
+let port=+(new URLSearchParams(location.search).get('port')||0),mode,since,at,paused=false,lines,part,dirty,unstored=false,busy=false;
+const key=()=>'bridgeMon'+port;
+function load(){let k={};try{k=JSON.parse(localStorage.getItem(key())||'{}')}catch(e){}
+mode=k.mode||(port===2?'h':'t');since=k.since||0;at=k.at||0;lines=k.lines||[];part=['',''];dirty=unstored=false}
+function store(){if(!dirty)return;for(let a=lines;;a=a.slice(Math.ceil(a.length/2))){try{localStorage.setItem(key(),JSON.stringify({mode:mode,since:since,at:at,lines:a}));unstored=a.length<lines.length;dirty=false;return}catch(e){if(!a.length){unstored=lines.length>0;return}}}}
 const esc=x=>x.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
 function bytes(x){const b=[];for(let i=0;i<x.length;i+=2)b.push(parseInt(x.substr(i,2),16));return b}
 function txt(b){return b.map(c=>c===13?'':c===10?'\n':c>=32&&c<127?String.fromCharCode(c):'\u00b7').join('')}
 function hex(b){return b.map(c=>c.toString(16).padStart(2,'0').toUpperCase()).join(' ')}
-function push(t,d,s){lines.push({t:t,d:d,s:s});if(lines.length>MAX)lines.splice(0,lines.length-MAX)}
+function push(t,d,s){lines.push([t,d,s]);if(lines.length>MAX)lines.splice(0,lines.length-MAX);dirty=true}
 function add(c){const b=bytes(c.x),t=(c.t/1000).toFixed(3);
 if(mode==='h'){push(t,c.d,hex(b));return}
 let s=part[c.d]+txt(b),k;while((k=s.indexOf('\n'))>=0){push(t,c.d,s.slice(0,k));s=s.slice(k+1)}
 if(s.length>200){push(t,c.d,s);s=''}part[c.d]=s}
 function draw(){const L=$('log'),end=L.scrollTop+L.clientHeight>=L.scrollHeight-20;
-L.innerHTML=lines.map(l=>'<span class="t">'+l.t+'</span> <span class="'+(l.d?'o">to  ':'f">from')+'</span> '+esc(l.s)).join('\n');if(end)L.scrollTop=L.scrollHeight}
-function poll(){fetch('/api/monitor?port='+port+'&since='+since,{cache:'no-store'}).then(r=>r.json()).then(d=>{
-if(d.lost&&since)push((d.now/1000).toFixed(3),0,'... some data was not shown (too much at once)');
-since=d.seq;if(!paused){d.chunks.forEach(add);draw()}
-$('st').textContent=(paused?'Paused. ':'')+(lines.length?lines.length+' lines':'No data yet from '+NAMES[port]+' in this view')}).catch(()=>{$('st').textContent='The bridge is not answering.'})}
+L.innerHTML=lines.slice(-SHOW).map(l=>'<span class="t">'+l[0]+'</span> <span class="'+(l[1]?'o">to  ':'f">from')+'</span> '+esc(l[2])).join('\n');if(end)L.scrollTop=L.scrollHeight}
+function status(){$('st').textContent=(paused?'Paused. ':'')+(lines.length?lines.length+' lines'+(lines.length>SHOW?', last '+SHOW+' shown':''):'No data yet from '+NAMES[port]+' in this view')+(unstored?'. The browser cannot store them all: use Download':'')}
+function poll(){if(busy)return;busy=true;const p=port;fetch('/api/monitor?port='+p+'&since='+since,{cache:'no-store'}).then(r=>r.json()).then(d=>{
+if(p!==port)return;
+if(since&&(d.seq<since||d.now<at)){push((d.now/1000).toFixed(3),0,'... the bridge restarted');since=at=0;draw();return}
+const n=lines.length,lost=d.lost&&since;if(lost)push((d.now/1000).toFixed(3),0,'... some data was not shown (too much at once)');
+since=d.seq;at=d.now;if(!paused)d.chunks.forEach(add);if(lost||!paused&&d.chunks.length||n!==lines.length)draw();status()}).catch(()=>{$('st').textContent='The bridge is not answering.'}).finally(()=>{busy=false})}
 function ui(){$('ports').innerHTML=NAMES.map((n,i)=>'<button aria-pressed="'+(i===port)+'" onclick="setPort('+i+')">'+n+'</button>').join('');
 $('mt').setAttribute('aria-pressed',mode==='t');$('mh').setAttribute('aria-pressed',mode==='h');$('pz').textContent=paused?'Resume':'Pause'}
-function setPort(i){port=i;mode=i===2?'h':'t';since=0;clr();ui();history.replaceState(null,'','?port='+i)}
-function setMode(m){mode=m;clr();ui()}
+function setPort(i){if(i===port)return;store();port=i;load();ui();draw();status();history.replaceState(null,'','?port='+i)}
+function setMode(m){if(m===mode)return;mode=m;clr();ui()}
 function pause(){paused=!paused;ui()}
-function clr(){lines=[];part=['',''];draw()}
-function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(l=>l.t+'\t'+(l.d?'to':'from')+'\t'+l.s).join('\n')+'\n'],{type:'text/plain'}));
+function clr(){lines=[];part=['',''];dirty=true;store();draw();status()}
+function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(l=>l[0]+'\t'+(l[1]?'to':'from')+'\t'+l[2]).join('\n')+'\n'],{type:'text/plain'}));
 a.download='bridge-'+NAMES[port].toLowerCase()+'-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.txt';a.click()}
-ui();poll();setInterval(poll,1000);
+addEventListener('pagehide',store);document.addEventListener('visibilitychange',store);
+addEventListener('beforeunload',e=>{store();if(unstored){e.preventDefault();e.returnValue=''}});
+load();ui();draw();status();poll();setInterval(poll,500);setInterval(store,5000);
 </script>
 )HTML";
 

@@ -56,6 +56,18 @@ def cli_version() -> str:
     return match.group(1) if match else "unknown"
 
 
+def print_resource_row(name: str, sizes: list[str]) -> None:
+    """Row for the resource table in firmware/bridge/README.md; heap columns come from the bench."""
+    version = re.search(r'#define VERSION "([^"]+?)-ESP32"', (SKETCH / "config.h").read_text(encoding="utf-8"))
+    used = [re.search(r"uses (\d+) bytes", line) for line in sizes]
+    flash = next((int(m.group(1)) for m in used if m), None)
+    static = next((int(m.group(1)) for m in (re.search(r"use (\d+) bytes", line) for line in sizes) if m), None)
+    kind = "🔧 bench" if name == "normal" else "🧪 diagnostic"
+    sys.stdout.reconfigure(encoding="utf-8")  # the Windows console code page has no emoji
+    if version and flash and static:
+        print(f"[{name}] resource table, add on top: | **{version.group(1)}** | {kind} | | {flash:,} | {static:,} | | |", flush=True)
+
+
 def build(name: str) -> int:
     build_dir, flag = VARIANTS[name]
     VARIANT_HEADER.unlink(missing_ok=True)
@@ -85,6 +97,7 @@ def build(name: str) -> int:
     image = build_dir / "bridge.ino.bin"
     if image.exists():
         print(f"[{name}] image {image.relative_to(ROOT).as_posix()}, {image.stat().st_size} bytes", flush=True)
+    print_resource_row(name, sizes)
     return 0
 
 

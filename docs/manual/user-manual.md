@@ -145,8 +145,8 @@ Open them in the phone's browser at `http://10.10.10.10/` (hotspot, with mobile 
 | --- | --- | --- | --- |
 | Status | `/` | Firmware, uptime, Wi-Fi signal; one row per device with a green dot while data arrives, baud rate, port, connected apps, errors; with no app connected, whom the bridge dials and why it is not connected yet (*app not listening*: OpenSoar has no *TCP port* entry for this port or is closed); *All settings* | — |
 | <a id="settings"></a>Settings | `/settings` | One section per topic, opened from the menu at the top; *n changed* marks unsaved edits, *check* a refused field. Device profile, baud, frame and port per device, each port with the matching OpenSoar entry; network, join time and phone address; hotspot; supply voltage; chip temperature offset ([calibration](#chip-calibration)). **Detect** finds the baud rate on the Zander and FLARM inputs. **Save and restart**, **Keep**, **Restart bridge**, **Reset to defaults** | — |
-| Data monitor | `/monitor` | The data passing each device, as text or hex; pause and download | — |
-| Web log | `/log` | What the bridge did since the last power cut. The *Saved* view (`/log#saved`) shows the errors and warnings kept through power cuts | — |
+| Data monitor | `/monitor` | The data passing each device, as text or hex; pause and download. The browser keeps up to 5,000 lines per device until **Clear** | — |
+| Web log | `/log` | What the bridge did since the last power cut. The *Saved* view (`/log#saved`) shows the errors and warnings kept through power cuts. The browser keeps up to 10,000 live lines until **Clear** | — |
 
 Passwords are never shown. Leave a password field empty to keep the current one.
 

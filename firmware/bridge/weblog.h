@@ -43,9 +43,9 @@ static char statusScratch[STATUS_SCRATCH_BYTES];
 static const char* const kLogSource[LOG_SOURCES] = {"wifi", "ports", "radio", "settings", "system"};
 
 #define LOG_TEXT 100             // characters per line; longer lines are cut
-#define LOG_EVENTS 96            // Error, Warning and Info lines kept
-#define LOG_DEBUG 48             // Debug lines kept
-#define LOG_MAGIC 0x4C4F4732u    // "LOG2"; change it whenever LogStore changes
+#define LOG_EVENTS 64            // Error, Warning and Info lines kept
+#define LOG_DEBUG 16             // Debug lines kept
+#define LOG_MAGIC 0x4C4F4733u    // "LOG3"; change it whenever LogStore changes
 #define LOG_CLOCK_VALID 1700000000UL  // system time below this (2023) is not set
 #define LOG_CLOCK_SLACK_MS 2000       // a phone time this close is not applied
 

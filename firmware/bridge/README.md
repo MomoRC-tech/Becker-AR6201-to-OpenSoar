@@ -47,7 +47,7 @@ Set in `config.h`; everything else is upstream.
 | Hostname | `wifi-bridgetom`, sent to the router in DHCP and used by OTA, as the OTA loader. mDNS since 0.5.30, in network and hotspot mode: `wifi-bridgetom.local` with the web page (`_http._tcp`, port 80) and the OTA port (`_arduino._tcp`, port 3232) |
 | OTA | ArduinoOTA on the network and on the hotspot. During development (`OTA_OPEN_DEV`, since 0.5.32) without password; the aircraft build sets `OTA_PASSWORD` ([default logins](../../docs/manual/user-manual.md#logins)) |
 | Log output | `DEBUG` off: UART0 serves the Zander, so nothing is printed there. `WEB_LOG` shows the log lines and the ESP32 system messages on the [web log](#web-log); the build stops if both are on |
-| UART receive buffer | 4096 bytes per UART, so bytes are kept while the loop waits on a UART write |
+| UART receive buffer | About 1 s at the port's baud rate, 2048 to 4096 bytes per UART, so bytes are kept while the loop waits on a UART write. `rx_buffer` and `rx_peak` in `/api/status` give its size and the most bytes found waiting since the start |
 | Build-time checks | The build stops if UDP is switched on, if Bluetooth is pointed at the radio port, or if `PROTOCOL_TCP` is not selected |
 | `BATTERY_SAVER` | Fixed so it lowers the transmit power; off |
 | Version | `VERSION` in `config.h`, `0.<plan step>` until bench acceptance; shown on the status page |
@@ -145,8 +145,9 @@ Open *Data monitor* at the bottom of the status page, *Show data* in a device's 
 
 - **What it shows:** the latest data of one device, both directions in time order: *from* = sent by the device to the apps, *to* = sent by an app to the device. Times are seconds since the bridge started.
 - **Text or hex:** text joins NMEA into lines (Zander and FLARM start in text); hex shows every byte (the Becker radio starts in hex). Non-printable bytes show as a dot in text.
-- **Pause, Clear, Download:** Download saves the shown lines as a text file, for example for radio protocol captures.
-- **Collection:** 64 chunks of up to 64 bytes per device, in RAM only. The forwarding loop copies bytes in only while a monitor page has asked for data in the last 10 s; otherwise nothing is collected. If more arrives between two polls than the buffer holds, the page says so.
+- **Pause, Clear, Download:** Download saves the kept lines as a text file, for example for radio protocol captures.
+- **Kept in the browser:** up to 5,000 lines per device, through a reload or a closed tab, until Clear; the view shows the last 600. The page asks before leaving only if the browser could not store them.
+- **Collection:** 32 chunks of up to 64 bytes per device, in RAM only. Reads that follow each other within 5 ms fill the same chunk, so the 32 chunks hold about 1 s at 19200 baud; the page asks every 0.5 s. The forwarding loop copies bytes in only while a monitor page has asked for data in the last 10 s; otherwise nothing is collected. If more arrives between two polls than the buffer holds, the page says so.
 - **Data:** `GET /api/monitor?port=<0-2>&since=<sequence>` returns the newer chunks as hex in JSON.
 
 Bench check: `python tools/monitor_test.py <bridge address>` with the step 2 jumpers.
@@ -165,14 +166,15 @@ Open *Log* at the bottom of the status page, or `http://<bridge address>/log`. N
 | --- | --- |
 | **Important / Events / All** | Errors and warnings / adds Info, what the bridge does (default) / adds Debug details |
 | Source buttons | Show or hide Wi-Fi, Ports, Radio, Settings, System. The browser remembers view and sources |
-| **Pause**, **Clear** | Freeze the view (lines keep arriving) / empty the view; the bridge keeps its lines |
-| **Copy** | Puts the shown lines on the clipboard, with a header: firmware, save time, view. Works over plain `http`, where the browser's clipboard API is blocked, through the older copy command |
+| **Pause**, **Clear** | Freeze the view (lines keep arriving) / empty the view and the browser's stored copy; the bridge keeps its lines |
+| **Copy** | Puts all lines matching the view on the clipboard, with a header: firmware, save time, view. Works over plain `http`, where the browser's clipboard API is blocked, through the older copy command |
 | **Save** | Downloads the same text as `bridge-log-<date>-<time>.txt`. Columns: date and time with milliseconds (`-` when not known), seconds since start, start number, level, source, message |
 
+- **Kept in the browser:** up to 10,000 lines, through a reload or a closed tab, until Clear; the view shows the last 1,500. The page asks before leaving only if the browser could not store them.
 - **Lines:** clock time, level letter (E, W, I, D), source, message. A date line marks each new day. On a PC, hover over the time for the seconds since the start.
 - **Clock:** the bridge has no clock of its own. The log page sends the phone's time with every request; the first one sets the ESP32 clock, and the lines of this start logged before it get their time from it ("Clock set from a phone"). A phone more than 2 s off corrects it ("Clock corrected"). The order of the lines is the order the bridge wrote them; times always run in that order: each start has one clock offset, a line takes its time and its number together under the lock, and a correction re-dates every line of that start, also on an open page. The clock keeps running through a restart, so lines after it get their time at once; after a power cut the time is unknown until a phone opens the log. Unknown times show as seconds after the start, for example `+95.1s`.
 - **Restarts:** grey lines are from before a restart; a separator marks it, and the first line after it names the reset reason (power on, restart by the firmware, crash, watchdog, brownout).
-- **Collection:** errors and warnings also go to the [saved log](#saved-log), which survives a power cut. Always on, in RAM: the last 96 Error/Warning/Info lines and, separately, the last 48 Debug lines (about 16 kB). The buffers sit in `.noinit` RAM, so they survive a restart, crash or watchdog reset, not a power cut. A line is copied under a short lock; nothing blocks and nothing goes to a UART.
+- **Collection:** errors and warnings also go to the [saved log](#saved-log), which survives a power cut. Always on, in RAM: the last 64 Error/Warning/Info lines and, separately, the last 16 Debug lines (about 10 kB). The buffers sit in `.noinit` RAM, so they survive a restart, crash or watchdog reset, not a power cut. A line is copied under a short lock; nothing blocks and nothing goes to a UART.
 - **Counters as lines:** once per second the web task compares the port counters: apps connected, data arriving or quiet for 10 s, receive errors and short writes (at most one line per port every 5 s, with the kind of the last receive error). A refused radio app is logged at most every 30 s, with the number of further refusals. Memory and Wi-Fi signal as Debug every 60 s.
 - **ESP32 system messages:** the ESP-IDF log output is redirected into the log as source System, so none goes out of UART0 on the Zander transmit pin. This core build compiles in only its error messages.
 - **Data:** `GET /api/log?since=<sequence>&clock=<phone time in Unix ms>` returns the newer lines as JSON, oldest first, with `o`, the clock offset of the current start (Unix ms minus ms since start, 0 = not known): `q` sequence, `b` start number, `t` ms since that start, `c` clock time in Unix ms UTC (0 = not known), `l` level, `s` source, `m` message. `lost` is true when lines were overwritten before they were fetched.
@@ -339,6 +341,22 @@ For unattended bench tests, build `python tools/build_bridge.py bench-open` (in 
 > Anyone on the bridge's Wi-Fi can change its settings or upload firmware while the bench build runs. Bench only; check that the version no longer ends in `-BENCH` before the bridge goes near the aircraft.
 
 Without a rebuild: save a network name that does not exist on the settings page. The change runs on [trial](../../docs/manual/user-manual.md#trial), so the old name comes back by itself, or set it back over the hotspot and press *Keep*. A second USB Wi-Fi adapter on the PC can join the hotspot while the first keeps the internet connection; give the second adapter a higher interface metric (for example 100), so Windows keeps internet traffic on the first.
+
+### 11.1 Resource use
+
+Newest on top. Add a row for every new version; `build_bridge.py` prints it with flash and static RAM filled in.
+
+| Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
+| --- | --- | --- | --: | --: | --: | --: |
+| **0.5.33** | 🔧 bench | RAM trim; serial buffers by baud rate, pages keep history | 1,190,196 | 74,894 | — | — |
+| **0.5.33** | 🧪 diagnostic | RAM trim, before the baud-rate sizing; memory measurement | 1,193,780 | 76,086 | 90 kB | 6.5 kB |
+| **0.5.32** | 🔧 bench | Development OTA without password; before the RAM trim | 1,187,092 | 82,550 | — | — |
+| **0.5.32** | 🧪 diagnostic | Baseline before the RAM trim | 1,190,936 | 83,766 | 76 kB | 0.3 kB |
+| **0.5.29** | 🏷️ release `wifi-baseline-v0.5.29` | Wi-Fi baseline: hotspot reconnect and one-hour run passed | — | — | — | — |
+
+- **Kind:** 🏷️ release (with its Git tag) · 🔧 bench, normal build · 🧪 diagnostic, `bench-open` build.
+- **Free heap, idle:** the free figure of `heap …/…/… kB` in the web log, phone on the hotspot with OpenSoar, bench PC joined, web pages closed.
+- **Lowest heap, load:** lowest value of `/api/heapdiag` over 3 minutes: same phone and PC, Zander feed at 80 % of 19200 baud, radio loop, supply port, log and monitor pages polled.
 
 ---
 

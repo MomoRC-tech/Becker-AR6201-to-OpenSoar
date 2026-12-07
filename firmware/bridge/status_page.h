@@ -26,12 +26,19 @@ struct PortStats {
     std::atomic<uint32_t> uartErrors{0};   // receive buffer full, FIFO overflow, framing, parity, break
     std::atomic<uint32_t> shortWrites{0};  // TCP writes that took fewer bytes than offered
     std::atomic<uint8_t> lastError{0};     // hardwareSerial_error_t of the last receive error (web log)
+    std::atomic<uint32_t> rxBuffer{0};     // size of the UART receive buffer
+    std::atomic<uint32_t> rxPeak{0};       // most bytes found waiting in it since the start
 };
 static PortStats portStats[NUM_COM];
 
 #define STAT(num, field, n) portStats[num].field.fetch_add((n), std::memory_order_relaxed)
 #define STAT_RX(num) portStats[num].lastRxMs.store(millis() | 1u, std::memory_order_relaxed)
 #define STAT_CLIENTS(num, n) portStats[num].tcpClients.store((n), std::memory_order_relaxed)
+#define STAT_BUFFER(num, n) portStats[num].rxBuffer.store((n), std::memory_order_relaxed)
+#define STAT_PEAK(num, n) statPeak((num), (n))
+static inline void statPeak(int num, uint32_t n) {  // only the forwarding loop writes it
+    if (n > portStats[num].rxPeak.load(std::memory_order_relaxed)) portStats[num].rxPeak.store(n, std::memory_order_relaxed);
+}
 
 static const char* const kPortName[NUM_COM] = PORT_NAMES;
 
@@ -235,7 +242,7 @@ g();f();hg();setInterval(f,2000);setInterval(hg,30000);
 </script>)HTML";
 
 static String statusJson() {
-    char part[384];  // one port line with all counters at their maximum is about 260 bytes
+    char part[384];  // one port line with all counters at their maximum is about 310 bytes
     String out;
     out.reserve(2560);  // 0.5.26: plus the dial entries. Project 0.5.12: the full answer is about 1.5 kB; no regrowth while it is built
     snprintf(part, sizeof(part), "{\"firmware\":\"Wi-Fi bridge %s\",\"uptime_s\":%llu,", VERSION,
@@ -279,11 +286,11 @@ static String statusJson() {
         snprintf(part, sizeof(part),
                  "%s{\"name\":\"%s\",\"uart\":%d,\"baud\":%lu,\"tcp_port\":%u,"
                  "\"bytes_from_device\":%lu,\"bytes_to_device\":%lu,\"last_data_ms_ago\":%s,"
-                 "\"tcp_clients\":%lu,\"uart_errors\":%lu,\"short_writes\":%lu",
+                 "\"tcp_clients\":%lu,\"uart_errors\":%lu,\"short_writes\":%lu,\"rx_buffer\":%lu,\"rx_peak\":%lu",
                  num ? "," : "", kPortName[num], num, (unsigned long)settings.port[num].baud, settings.port[num].tcpPort,
                  (unsigned long)p.fromDevice.load(), (unsigned long)p.toDevice.load(), age,
                  (unsigned long)p.tcpClients.load(), (unsigned long)p.uartErrors.load(),
-                 (unsigned long)p.shortWrites.load());
+                 (unsigned long)p.shortWrites.load(), (unsigned long)p.rxBuffer.load(), (unsigned long)p.rxPeak.load());
         out += part;
         dialJson(out, num);  // step 4a increment 4
         out += "}";
@@ -510,6 +517,8 @@ static void statusBegin() {
 #define STAT(num, field, n) ((void)0)
 #define STAT_RX(num) ((void)0)
 #define STAT_CLIENTS(num, n) ((void)0)
+#define STAT_BUFFER(num, n) ((void)0)
+#define STAT_PEAK(num, n) ((void)(n))
 #define MON(num, dir, data, len) ((void)0)
 static inline void statusAttachUart(int) {}
 static inline void statusBegin() {}
