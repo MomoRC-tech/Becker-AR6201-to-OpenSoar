@@ -45,7 +45,7 @@ Set in `config.h`; everything else is upstream.
 | --- | --- |
 | Wi-Fi start-up | `MODE_STA_AP` is the only mode: join the network, else open the hotspot. No network built in (set it on the settings page; without one the hotspot opens at once), 15 s join time, hotspot on 2.4 GHz channel 11 (`HOTSPOT_CHANNEL`); behaviour: [user manual](../../docs/manual/user-manual.md#wifi-startup). The join can miss 15 s, at about −90 dBm (S142) and once at −45 dBm (S149); the bench bridge uses 30 s, set on the settings page. The upstream modes `MODE_STA` (network only) and `MODE_AP` (hotspot only) are removed |
 | Hostname | `wifi-bridgetom`, sent to the router in DHCP and used by OTA, as the OTA loader. mDNS since 0.5.30, in network and hotspot mode: `wifi-bridgetom.local` with the web page (`_http._tcp`, port 80) and the OTA port (`_arduino._tcp`, port 3232) |
-| OTA | ArduinoOTA with the OTA password ([default logins](../../docs/manual/user-manual.md#logins)), on the network and on the hotspot |
+| OTA | ArduinoOTA on the network and on the hotspot. During development (`OTA_OPEN_DEV`, since 0.5.32) without password; the aircraft build sets `OTA_PASSWORD` ([default logins](../../docs/manual/user-manual.md#logins)) |
 | Log output | `DEBUG` off: UART0 serves the Zander, so nothing is printed there. `WEB_LOG` shows the log lines and the ESP32 system messages on the [web log](#web-log); the build stops if both are on |
 | UART receive buffer | 4096 bytes per UART, so bytes are kept while the loop waits on a UART write |
 | Build-time checks | The build stops if UDP is switched on, if Bluetooth is pointed at the radio port, or if `PROTOCOL_TCP` is not selected |
@@ -314,7 +314,7 @@ Build environment. Record the new versions here when the toolchain is upgraded. 
 | Libraries | Only those bundled with the board package |
 | Python for `tools/build_bridge.py` | 3.12 |
 
-No credentials file is needed: every build carries the public [default logins](../../docs/manual/user-manual.md#logins) from [`config.h`](config.h) and no network. Set the network on the settings page after the first upload. For a bridge with its own OTA password, change `OTA_PASSWORD` in `config.h` locally before building and do not commit it.
+No credentials file is needed: every build carries the public [default logins](../../docs/manual/user-manual.md#logins) from [`config.h`](config.h) and no network. Set the network on the settings page after the first upload. During development `OTA_OPEN_DEV` in `config.h` turns the OTA password off, so agents can upload unattended. For the aircraft build, remove that line and set the bridge's own `OTA_PASSWORD` locally before building; do not commit it ([open item 15](../../docs/project/open-items.md#software-and-acceptance)).
 
 ```bash
 python tools/build_bridge.py
@@ -329,10 +329,11 @@ For unattended bench tests, build `python tools/build_bridge.py bench-open` (in 
 | Marking | Version ends in `-BENCH`; every start logs a warning with the minutes left |
 | Revert | After 8 hours of operating time, counted in NVS across restarts and power cuts, it boots the image that ran before the upload. An OTA upload stops the countdown |
 | Revert after a bench build | A bench build installed over another bench build never reverts (the other slot would be a bench build too): upload a normal build. Normal builds clear the countdown record |
-| Diagnostics | Besides the rows above, a normal build differs only in the two routes below; a hung status task aborts (core dump) instead of restarting |
+| Diagnostics | Besides the rows above, a normal build differs only in the three routes below; a hung status task aborts (core dump) instead of restarting |
+| Transmit power | `GET /api/txpower` returns the Wi-Fi transmit power limit as `{"q":78,"dbm":19.50}` (`q` in 0.25 dBm steps); `?q=8..84` sets it first. Not stored: a restart returns to the build's default |
 | Heap sampler | `GET /api/heapdiag` returns the lowest free byte heap in each of the last 300 seconds, sampled every millisecond (S199) |
 | Core dump | `GET /api/coredump` returns the dump a panic or watchdog reset left in the coredump partition (404 if none). Decode with `esp-coredump info_corefile -t raw -c dump.bin build/bridge-bench-open/bridge.ino.elf` (needs `xtensa-esp32-elf-gdb` from the esp32 board package on the path); keep the ELF of the running build |
-| OTA | Uploads without password, so a test script can install builds. |
+| OTA | Uploads without password, also in a normal build while `OTA_OPEN_DEV` is set. |
 
 > [!WARNING]
 > Anyone on the bridge's Wi-Fi can change its settings or upload firmware while the bench build runs. Bench only; check that the version no longer ends in `-BENCH` before the bridge goes near the aircraft.
@@ -348,10 +349,10 @@ Without a rebuild: save a network name that does not exist on the settings page.
 The board must run an image with an OTA receiver (OTA loader or this firmware). Arduino IDE: network port `wifi-bridgetom`. Command line, with `espota.py` from the esp32 board package:
 
 ```bash
-python espota.py -i <bridge address> -a "<OTA password>" -f build/bridge/bridge.ino.bin
+python espota.py -i <bridge address> -f build/bridge/bridge.ino.bin
 ```
 
-Shortcut: `python tools/ota_upload.py build/bridge/bridge.ino.bin [bridge address]` (default 10.10.10.10) keeps the OTA password in the Windows Credential Manager (`--store` to enter or replace it, `--forget` to delete it). Assistants prepare the image and the command; the owner starts the upload.
+While `OTA_OPEN_DEV` is set (0.5.32 and later), no password is needed and agents upload themselves. To install over a build with a password (0.5.31 and earlier, or the aircraft build), add `-a "<OTA password>"`, or let the owner run `python tools/ota_upload.py build/bridge/bridge.ino.bin [bridge address]` (default 10.10.10.10), which keeps the password in the Windows Credential Manager (`--store` to enter or replace it, `--forget` to delete it).
 
 There is no serial log; see the [web log](#web-log). Use `wifi-bridgetom.local`, or find the address in the router (name `wifi-bridgetom`); in hotspot mode it is 10.10.10.10.
 

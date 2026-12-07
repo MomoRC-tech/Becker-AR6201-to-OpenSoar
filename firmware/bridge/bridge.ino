@@ -1066,7 +1066,7 @@ static void wifiInitCapped() {
         // Project: password and hostname (R13); messages go to the web log (step 3c)
         ArduinoOTA.setHostname(HOSTNAME);
         ArduinoOTA.setMdnsEnabled(false);  // 0.5.30: mDNS runs once, started above
-#ifndef BENCH_OPEN  // bench build: OTA without password (bench.h)
+#if !defined(BENCH_OPEN) && !defined(OTA_OPEN_DEV)  // bench build (bench.h) and development phase (config.h): no password
         ArduinoOTA.setPassword(OTA_PASSWORD);
 #endif
         ArduinoOTA.onStart([]() {

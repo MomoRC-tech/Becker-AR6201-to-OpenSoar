@@ -80,6 +80,7 @@ static void benchLoop(bool otaStarted) {
 #include <WebServer.h>
 #include <esp_core_dump.h>
 #include <esp_partition.h>
+#include <esp_wifi.h>
 
 // Heap diagnostic (bench only): lowest free byte heap in each second of the last
 // HEAP_DIAG_S seconds, sampled every millisecond by a low-priority task.
@@ -116,6 +117,26 @@ static void benchRoutes(Server& srv) {
         }
         out += "]}";
         srv.send(200, "application/json", out);
+    });
+    // GET /api/txpower[?q=8..84]: Wi-Fi transmit power limit in 0.25 dBm steps,
+    // set first if q is given; not stored, a restart returns to the build's default.
+    // {"q":78,"dbm":19.5} or 400 with {"error":...}
+    srv.on("/api/txpower", HTTP_GET, [&srv]() {
+        if (srv.hasArg("q")) {
+            const long q = srv.arg("q").toInt();
+            const esp_err_t err = (q >= 8 && q <= 84) ? esp_wifi_set_max_tx_power((int8_t)q) : ESP_ERR_INVALID_ARG;
+            if (err != ESP_OK) {
+                srv.send(400, "application/json", "{\"error\":\"q must be 8 to 84 (" + String(esp_err_to_name(err)) + ")\"}");
+                return;
+            }
+            LOGI(LOG_WIFI, "Bench: transmit power limit set to %ld.%02ld dBm", q * 25 / 100, q * 25 % 100);
+        }
+        int8_t q = 0;
+        if (esp_wifi_get_max_tx_power(&q) != ESP_OK) {
+            srv.send(500, "application/json", "{\"error\":\"not readable\"}");
+            return;
+        }
+        srv.send(200, "application/json", "{\"q\":" + String(q) + ",\"dbm\":" + String(q / 4.0, 2) + "}");
     });
     srv.on("/api/coredump", HTTP_GET, [&srv]() {
         size_t addr = 0, size = 0;

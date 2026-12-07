@@ -27,6 +27,10 @@
 #define WIFI_PASSWORD ""
 #define HOTSPOT_PASSWORD "BridgeTom-setup"  // at least 8 characters (WPA2); changeable on the settings page
 #define OTA_PASSWORD "BridgeTom-ota"        // OTA upload (the settings page has no login since 0.5.17)
+// Project: development phase, owner decision 2026-12-07: OTA uploads need no
+// password, so agents can upload unattended. Remove this line before the
+// aircraft build (docs/project/open-items.md, software item 15).
+#define OTA_OPEN_DEV
 
 // Project: tools/build_bridge.py bench-open writes bridge_variant.h (ignored by Git).
 #if __has_include("bridge_variant.h")
@@ -54,7 +58,7 @@
                              // incoming bytes while the loop waits on a UART write
 
 #ifdef ESP32
-#define VERSION "0.5.31-ESP32" BENCH_SUFFIX
+#define VERSION "0.5.32-ESP32" BENCH_SUFFIX
 #elif defined(ESP8266)
 #define VERSION "0.3b.1-ESP8266"
 #endif
