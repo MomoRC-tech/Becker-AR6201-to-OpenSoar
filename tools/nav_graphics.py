@@ -457,6 +457,7 @@ INDEX = {
                 ("research/becker-driver.md", "Becker driver", "OpenSoar driver analysis"),
                 ("research/bridge-firmware.md", "Firmware research", "Baseline, Bluetooth references"),
                 ("research/bluetooth-board.md", "Bluetooth board", "Board options for Bluetooth"),
+                ("project/bluetooth-parked.md", "Bluetooth (parked)", "Where it stopped, how to resume"),
                 ("research/reviews", "Reviews", "Dated review records")],
 }
 

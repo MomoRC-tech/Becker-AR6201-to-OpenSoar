@@ -21,7 +21,7 @@ Related: ❓ [Open items](open-items.md) · 🎯 [Requirements](../design/requir
 
 | Package | Status | Next step | Done when |
 | --- | --- | --- | --- |
-| **WP13 Bluetooth mode (option B)** | 🟡 **Current focus** | B.7 passed (S276). Next: design the update-loader flash layout; sizes need the owner's decision. [Stages](#bluetooth-decision) | Stage 4 adopted by the owner |
+| WP13 Bluetooth mode (option B) | ⏸️ Parked by the owner, 2026-12-07. B.7 passed (S276) | Resume with the update-loader flash layout: [parking record](bluetooth-parked.md). [Stages](#bluetooth-decision) | Stage 4 adopted by the owner |
 | WP10 Version 2 board | ⏸️ Parked by [ADR-08](../design/architecture.md#adr-08): gate V2 not passed on the C6 (S270). V1, V4 and the V7 CAD are done. [Migration](#v2-migration) | Only for a later option D | [V10](#v2-migration) release published |
 | WP11 Persistent telemetry and diagnostics | ⬜ Planned | After the Bluetooth RAM baseline (stage R) and the flash layout (stage M step 1), confirm Classic FLARM output. [Work package](#persistent-telemetry) | Retained data is readable on the bridge and offline, and logging and export pass the forwarding, power-cut and Bluetooth start-window checks |
 | WP12 Matt Pocock engineering skills | ⬜ Planned | Verify the plugin in Codex and Claude Code, then run a read-only firmware review. [Work package](#engineering-skills) | Both agents load the skills and follow Becker’s project rules. The review identifies any changes worth proposing in a roadmap package |
