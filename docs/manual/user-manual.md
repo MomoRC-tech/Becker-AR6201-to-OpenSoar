@@ -185,6 +185,7 @@ The bridge subtracts the room temperature from its earliest reading of this star
 | Network mode: after a power cut, devices that were receiving show *No data* | The app still holds old TCP connections (S190, S193–S195, S197; planned restarts close them, S198) | Switch the phone's Wi-Fi off and on once; the apps reopen all ports within about 30 s. Or in the app, go to **Menu → Config → Devices**, select each affected bridge device and press **Reconnect**. Check that fresh data returns on the active feeds |
 | Settings changed back by themselves | *Keep* was not pressed in time | Save again, reconnect and press *Keep* |
 | OpenSoar cannot connect to the radio | Another device already owns the Becker port | Close OpenSoar on the other device |
+| Data or radio replies stall for a few seconds about once a minute | OpenSoar keeps retrying a Bluetooth device that is not there, which holds up the phone's Wi-Fi (S288) | In **Menu → Config → Devices**, disable the unused Bluetooth entries |
 | No green dot for Zander or FLARM | Wrong baud rate, or the instrument is off | Press **Detect** on the settings page; check the [wiring](../hardware/wiring.md#overview) |
 
 ---
