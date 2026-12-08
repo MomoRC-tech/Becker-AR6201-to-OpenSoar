@@ -119,6 +119,7 @@ Parts: [parts list](../hardware/modules.md#parts-list).
 > **Selected:**
 > - Flash an OTA loader once over USB on the bench; all later firmware goes over Wi-Fi ([R13](requirements.md#requirements)). Built with Arduino-ESP32, like both firmware candidates, which include ArduinoOTA (S95).
 > - Partition scheme **Minimal SPIFFS (1.9MB APP with OTA)**, `min_spiffs.csv`: two app slots of about 1.9 MB each (S94). OTA cannot change the partition table, so every later build uses the same scheme.
+> - For the WP11 log ([ADR-13](#adr-13); owner, 2026-12-08) the bridge firmware moves to its own table, applied once over USB: two app slots of 1.75 MB and a 384 kB file system, with NVS, otadata and coredump at their `min_spiffs` offsets. Until that flash, builds stay on `min_spiffs`.
 > - Wi-Fi start-up ([R12](requirements.md#requirements)): join the configured network; if that fails, open the bridge's own password-protected hotspot. OTA works in both modes.
 > - Every firmware image keeps an OTA receiver. The bridge firmware ([ADR-02](#adr-02)) uses ArduinoOTA with the same password and partition scheme.
 
@@ -128,6 +129,7 @@ Parts: [parts list](../hardware/modules.md#parts-list).
 | Bridge firmware | Same start-up and hotspot name; hotspot address 10.10.10.10, as on today's bridge ([configuration](../project/existing-installation.md#configuration)) |
 | Availability | Hotspot and OTA stay available as long as the bridge is powered |
 | Board setting | ESP32 Dev Module, partition scheme as above; PlatformIO: `board_build.partitions = min_spiffs.csv` |
+| WP11 table | `nvs` 0x9000/0x5000, `otadata` 0xE000/0x2000, `app0` 0x10000/0x1C0000, `app1` 0x1D0000/0x1C0000, `spiffs` 0x390000/0x60000, `coredump` 0x3F0000/0x10000, as `partitions.csv` beside the sketch (Arduino-ESP32 3.3.13 copies it into the build). Settings and the lifetime record stay; the file system is formatted again, so the saved log starts empty. An older firmware still runs on it but formats the file system again |
 | Credentials | Bridge firmware: one set of public default logins in `config.h`, the same in every build ([default logins](../manual/user-manual.md#logins)); no network built in, it is set on the settings page and stored on the ESP32. The hotspot password is changeable there; a different OTA password needs a local build. The OTA loader's [hotspot-only build](../../firmware/ota-loader/README.md#variants) uses the same defaults. The bench-only build `bench-open` drops the OTA password ([firmware](../../firmware/bridge/README.md#build)) |
 | Recovery | An image without OTA, or one that fails at boot, needs USB: hood and USB cap off ([power rules](../hardware/power.md#supply)) |
 
@@ -294,7 +296,14 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Time | Elapsed time per start; UTC from a valid `$GPRMC` (WP11 step 2) |
 | Export | CSV: minutes, events, aircraft met. Every row carries record format, firmware version, start number and UTC; an empty cell means not known |
 | Views | Flights, Traffic (summary, proximity chart, close-call replay, list), What happened, Timeline; offline on the phone. Throwaway [prototype](../../tools/prototypes/wp11_log/README.md) on invented data (S304) |
-| Size | Estimate: a busy 5-hour flight needs about 20 kB (S304). Record format, storage and rotation are WP11's next decisions ([roadmap](../project/roadmap.md)) |
+| Storage | About 300 kB of the 384 kB file system ([ADR-05](#adr-05)); the saved log keeps its 64 kB. Estimate: about 15 busy 5-hour flights (about 20 kB each, S304), 30–40 club flights, or about 100 hours with little traffic |
+| Record stream | One stream of records of several kinds (minute, event, aircraft met, close-call part), each with kind, length and checksum, and the format version. After a power cut, reading stops at the first bad checksum; older records stay valid |
+| Rotation | Segment files of 8 kB; when full, the oldest segment is deleted. The page shows how far back the log goes and has a clear button |
+| Write timing | The status task appends once a minute: the minute record and the events and encounters since. A planned restart or firmware update saves the partial minute. A power cut, such as the master switch after landing, loses at most the last minute |
+| Download | The bridge converts records to CSV while sending; no CSV is stored |
+| No-track count | Per flight, the number of aircraft with "no track" met; no time, distance or direction |
+| Memory | At most 16 aircraft followed at once; a 30 s history only for aircraft closer than 1 km (about 4 kB, estimate). Further aircraft count in the minute values only |
+| Increments | Test-first, each with its own version and acceptance run: 1. record stream and rotation as a PC-tested module, with power cuts during a write; 2. minute records and events; 3. FLARM traffic; 4. viewer. The USB flash for the new table comes before increment 1 is installed |
 
 ---
 
