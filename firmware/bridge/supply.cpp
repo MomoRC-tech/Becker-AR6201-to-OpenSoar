@@ -11,6 +11,7 @@
 #include "app_ports.h"
 #include "app_session.h"
 #include "config.h"
+#include "flight_log.h"
 #include "lifetime.h"
 #include "settings.h"
 #include "status_page.h"
@@ -227,6 +228,7 @@ static void supplySecond(float volts, float raw, bool ok) {
     }
     badSince = 0;
     lifetimeSupply(volts);
+    flightLogSupply(volts);
     if (first) {
         LOGI(LOG_SYSTEM, "Supply voltage %.2f V", volts);
         first = false;
@@ -265,7 +267,10 @@ static int closeSupplyApps() {
     return closed;
 }
 int StatusRestartSide::closeApps() { return closeSupplyApps(); }
-void StatusRestartSide::save() { lifetimeSaveNow(); }
+void StatusRestartSide::save() {
+    lifetimeSaveNow();
+    flightLogSaveNow();
+}
 StatusRestartSide statusRestartSide;
 
 // Called from the status task loop every few milliseconds, except during a planned restart.

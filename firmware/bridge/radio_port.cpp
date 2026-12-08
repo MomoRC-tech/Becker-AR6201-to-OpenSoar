@@ -14,6 +14,7 @@
 
 #include "app_ports.h"
 #include "config.h"
+#include "flight_log.h"
 #include "monitor.h"
 #include "settings.h"
 #include "status_page.h"
@@ -186,6 +187,7 @@ void serviceRadioPort() {
             STAT(RADIO_COM, fromDevice, readCount);
             STAT_RX(RADIO_COM);
             MON(RADIO_COM, 0, ioBuf, readCount);
+            flightLogRadio(ioBuf, readCount);  // channel changes for the flight log
             // Project (step 5): queued, never waited for; the session closes rather than lose bytes.
             if (owner.fd() >= 0 && queueForApp(RADIO_COM, 0, ioBuf, readCount) > 0) {
                 STAT(RADIO_COM, shortWrites, 1);

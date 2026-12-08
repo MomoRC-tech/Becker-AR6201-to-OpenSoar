@@ -3,6 +3,8 @@
 
 #include "status_page.h"
 
+#include "flight_log.h"
+
 #include <WebServer.h>
 #include <atomic>
 #include <esp_timer.h>
@@ -441,8 +443,10 @@ static void statusTask(void*) {
     benchRoutes(statusServer);  // bench.h: core dump download
 #endif
     savedRoutes();
+    flightLogRoutes();
     lifetimeBegin();
     savedLogBegin();
+    flightLogBegin();
     supplyBegin();
     statusServer.onNotFound([]() { statusServer.send(404, "text/plain", "Not found"); });
     statusServer.begin();
@@ -454,7 +458,10 @@ static void statusTask(void*) {
         settingsTrialCheck();
         lastPhonePersistTick();
         logTick();
-        if (!plannedRestart.tick((int)RestartTask::Status)) supplyTick();  // a restart from the loop task: close the voltage port's apps
+        if (!plannedRestart.tick((int)RestartTask::Status)) {  // a restart from the loop task: close the voltage port's apps
+            supplyTick();
+            flightLogTick();
+        }
         chipTempTick();
         lifetimeTick();
         savedLogTick();

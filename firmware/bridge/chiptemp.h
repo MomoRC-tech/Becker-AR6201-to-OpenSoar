@@ -34,6 +34,7 @@ extern ChipTempSample chipBootSample;  // the reading at setup entry, before Wi-
 void chipTempCaptureBoot();      // first thing in setup(), before Wi-Fi heats the chip
 void chipTempTick();             // from the status task loop every few milliseconds
 void chipTempJson(String& out);  // part of /api/status
+float chipTempNow();             // degrees Celsius with the offset, NAN = no reading
 // For the Debug line every 60 s: "; chip 47 °C", "; chip 85 °C raw" without an offset
 // (short: the line is near LOG_TEXT already), or empty without a reading.
 const char* chipTempText();

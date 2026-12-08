@@ -46,6 +46,10 @@ jobs:
         run: |
           g++ -std=c++17 -fsanitize=address,undefined tools/host_record_stream/record_stream_test.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-record-stream-test
           /tmp/bridge-record-stream-test
+      - name: Host flight data test
+        run: |
+          g++ -std=c++17 -fsanitize=address,undefined tools/host_flight_data/flight_data_test.cpp firmware/bridge/flight_data.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-flight-data-test
+          /tmp/bridge-flight-data-test
       - name: Documentation check
         run: |
           if [ -f tools/check_docs.py ]; then

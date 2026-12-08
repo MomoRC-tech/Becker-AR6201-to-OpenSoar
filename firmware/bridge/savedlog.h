@@ -1,7 +1,7 @@
 // Project: saved log (firmware plan step 3g). ESP32 only.
 //
 // Errors, warnings and one line per start, kept through power cuts in a file on
-// the flash file system (LittleFS on the 128 kB "spiffs" partition). The web log
+// the flash file system (LittleFS on the "spiffs" partition). The web log
 // keeps everything in RAM until power off; this file keeps what matters after
 // switch-off. At most every 10 s the status task copies new Error and Warning
 // lines from the web log and appends them in one write. Lines written just
@@ -28,5 +28,6 @@
 void savedLogBegin();         // once, in the status task after lifetimeBegin()
 void savedLogTick();          // from the status task loop every few milliseconds
 void savedClear();            // settings page: delete both files
+bool savedFsReady();          // the file system is mounted (flight_log.cpp uses it too)
 void savedJson(String& out);  // part of /api/status
 void savedRoutes();           // GET /saved and GET /api/saved

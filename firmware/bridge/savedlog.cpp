@@ -142,6 +142,8 @@ void savedLogTick() {
     savedFlushIfDue();
 }
 
+bool savedFsReady() { return savedReady; }
+
 void savedClear() {
     if (!savedReady) return;
     LittleFS.remove(SAVED_OLD);

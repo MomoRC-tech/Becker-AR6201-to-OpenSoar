@@ -98,6 +98,8 @@ void chipTempTick() {
     }
 }
 
+float chipTempNow() { return chipTempC; }
+
 // Part of /api/status.
 void chipTempJson(String& out) {
     out += F(",\"chip_temp\":{\"celsius\":");

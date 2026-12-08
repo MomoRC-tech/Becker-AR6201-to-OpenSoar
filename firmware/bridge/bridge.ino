@@ -34,6 +34,7 @@
 #include "settings_page.h"  // Project: settings page (step 3a); the planned-restart handshake object
 #include "monitor.h"  // Project: data monitor (step 3b)
 #include "chiptemp.h"  // Project: ESP32 chip temperature (step 3e)
+#include "flight_log.h"  // Project: flight log (ADR-13)
 
 #ifdef BENCH_OPEN  // Project: bench build (bench.h)
 #include <esp_ota_ops.h>
@@ -318,6 +319,7 @@ static void wifiInitCapped() {
                     STAT(num, fromDevice, readCount);  // Project: count
                     STAT_RX(num);
                     MON(num, 0, ioBuf, readCount);  // Project: data monitor (step 3b)
+                    flightLogNav(num, ioBuf, readCount);  // Project: GPS time and position for the flight log
                     for (byte cln = 0; cln < MAX_NMEA_CLIENTS; cln++) {
                         if (TCPClient[num][cln])
                             if (queueNavForApp(num, cln, ioBuf, readCount) > 0) STAT(num, shortWrites, 1);  // Project (step 5): skipped

@@ -1,0 +1,212 @@
+// Host test of the flight log's data (firmware/bridge/flight_data.h, ADR-13).
+//
+// From the repository root (under WSL on Windows):
+// g++ -std=c++17 -fsanitize=address,undefined tools/host_flight_data/flight_data_test.cpp firmware/bridge/flight_data.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-flight-data-test
+// /tmp/bridge-flight-data-test
+//
+// Sentences and radio frames are synthetic. Frames are those of
+// docs/research/becker-driver.md#protocol-details.
+
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#ifdef NDEBUG
+#error "Build the host flight data test with assertions enabled"
+#endif
+
+#include "../../firmware/bridge/flight_data.h"
+
+static bool feed(NmeaReader& nmea, const std::string& text) {
+    return nmea.feed(reinterpret_cast<const uint8_t*>(text.data()), text.size());
+}
+
+static const char* const RMC = "$GPRMC,123519.00,A,4807.038,N,01131.000,E,022.4,084.4,081226,,*3F\r\n";
+static const char* const GGA = "$GPGGA,123519.00,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*69\r\n";
+
+// ---- GPS --------------------------------------------------------------------------
+
+static void gpsFix() {
+    NmeaReader nmea;
+    assert(!nmea.fix().valid);
+    assert(feed(nmea, RMC));
+    GpsFix f = nmea.fix();
+    assert(f.valid && f.utc == 1796733319u);  // 2026-12-08 12:35:19
+    assert(f.lat == 4811730 && f.lon == 1151667);
+    assert(f.speed == 415 && !f.hasAlt);  // 22.4 kn = 41.5 km/h
+    assert(feed(nmea, GGA));
+    f = nmea.fix();
+    assert(f.hasAlt && f.alt == 545);
+}
+
+// South and west, another talker, split across reads at every place.
+static void gpsSplit() {
+    const std::string line = "$GNRMC,000000,A,3351.500,S,15112.250,W,0.0,,010127,,*27\r\n";
+    for (size_t cut = 0; cut < line.size() - 2; cut++) {
+        NmeaReader nmea;
+        const bool first = feed(nmea, "garbage*00\r\n" + line.substr(0, cut));
+        const bool second = feed(nmea, line.substr(cut));
+        assert(!first && second);
+        assert(nmea.fix().utc == 1798761600u && nmea.fix().lat == -3385833 && nmea.fix().lon == -15120417);
+    }
+}
+
+// A bad checksum, a void fix, an overlong line and other sentences change nothing.
+static void gpsRejects() {
+    NmeaReader nmea;
+    std::string bad = RMC;
+    bad[20] = '9';
+    assert(!feed(nmea, bad));
+    assert(!feed(nmea, "$GPRMC,123520,V,,,,,,,081226,,*39\r\n"));
+    assert(!feed(nmea, "$GPRMC," + std::string(300, '1') + "*00\r\n"));
+    assert(!feed(nmea, GGA));  // height alone is no fix
+    assert(!nmea.fix().valid);
+    assert(feed(nmea, RMC));
+}
+
+// ---- radio ------------------------------------------------------------------------
+
+typedef std::vector<uint8_t> Bytes;
+
+static int feed(RadioReader& radio, const Bytes& bytes, RadioChannels& out) {
+    int found = 0;
+    for (uint8_t b : bytes) found += radio.feed(b, out);
+    return found;
+}
+
+static void radioFrames() {
+    RadioReader radio;
+    RadioChannels c = {};
+    assert(feed(radio, {0xA5, 0x14, 0x05, 0x16, 0x00, 0x00, 0x03, 0x70, 0x53, 0x17}, c) == 1);
+    assert(c.activeKhz == 118000 && c.standbyKhz == 123500);
+    // A5 inside the payload, after noise and half a frame.
+    assert(feed(radio, {0x00, 0xA5, 0x14, 0x05, 0xA5, 0x14, 0x05, 0x16, 0x03, 0x20, 0x03, 0xA5, 0x6F, 0x69}, c) == 1);
+    assert(c.activeKhz == 123000 && c.standbyKhz == 123830);
+    assert(feed(radio, {0xA5, 0x14, 0x05, 0x16, 0x03, 0x20, 0x00, 0x83, 0xE5, 0xBE}, c) == 1);
+    assert(c.standbyKhz == 118815);
+    // Bad CRC: nothing.
+    assert(feed(radio, {0xA5, 0x14, 0x05, 0x16, 0x03, 0x20, 0x00, 0x83, 0xE5, 0xBF}, c) == 0);
+}
+
+// ---- minute, records, CSV ----------------------------------------------------------
+
+static std::string row(const Stamp&, RecordKind kind, const uint8_t* payload, size_t length, RecordKind want) {
+    uint8_t buf[300];
+    RecordBatch batch(buf, sizeof(buf));
+    assert(length && batch.add(kind, payload, length));
+    Record r;
+    r.format = buf[0];
+    r.kind = (RecordKind)buf[1];
+    r.length = buf[2];
+    memcpy(r.payload, buf + 3, r.length);
+    char out[400];
+    const size_t n = csvRow(r, want, out, sizeof(out));
+    assert(n == strlen(n ? out : ""));
+    return std::string(out, n);
+}
+
+static const Stamp STAMP = {7, 125, 1796733319u, {0, 5, 42}};
+
+static void minuteToCsv() {
+    MinuteSum sum;
+    sum.supplySecond(12.50f, 11.5f);
+    sum.supplySecond(11.40f, 11.5f);
+    sum.supplySecond(12.70f, 11.5f);
+    sum.chip(46.6f);
+    sum.chip(47.4f);
+    sum.wifi(2, -60);
+    sum.wifi(1, -71);
+    sum.wifi(2, -50);
+    sum.heap(90000);
+    sum.heap(61000);
+    sum.heap(88000);
+    sum.port(0, 4000, 0, 1);
+    sum.port(0, 5000, 2, 0);
+    sum.port(2, 20, 0, 1);
+    NmeaReader nmea;
+    feed(nmea, RMC);
+    feed(nmea, GGA);
+    sum.gps(nmea.fix());
+    MinuteData m;
+    sum.take(m);
+    uint8_t p[RECORD_PAYLOAD_MAX];
+    const size_t n = packMinute(STAMP, m, p);
+    assert(n == 61);
+    assert(row(STAMP, RecordKind::Minute, p, n, RecordKind::Minute) ==
+           "1,0.5.42,7,125,2026-12-08T12:35:19Z,11.40,12.20,12.70,1,47,1,-71,5000,2,1,0,0,0,20,0,1,61000,48.11730,11.51667,545,41.5\n");
+    assert(row(STAMP, RecordKind::Minute, p, n, RecordKind::Event).empty());
+}
+
+// The next minute starts afresh: counters give the increase, unknown values stay empty.
+static void emptyMinute() {
+    MinuteSum sum;
+    MinuteData m;
+    sum.port(1, 300, 4, 2);
+    sum.take(m);
+    sum.port(1, 450, 4, 0);
+    sum.take(m);
+    uint8_t p[RECORD_PAYLOAD_MAX];
+    const Stamp noClock = {8, 60, 0, {0, 5, 42}};
+    const size_t n = packMinute(noClock, m, p);
+    assert(row(noClock, RecordKind::Minute, p, n, RecordKind::Minute) ==
+           "1,0.5.42,8,60,,,,,0,,,,0,0,0,150,0,0,0,0,0,,,,,\n");
+}
+
+static void eventsToCsv() {
+    uint8_t p[RECORD_PAYLOAD_MAX];
+    size_t n = packStart(STAMP, "power on, \"cold\"", p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
+           "1,0.5.42,7,125,2026-12-08T12:35:19Z,start,power on   cold ,,\n");
+    n = packRadio(STAMP, RadioChannels{123005, 0}, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
+           "1,0.5.42,7,125,2026-12-08T12:35:19Z,radio,,123.005,\n");
+}
+
+// A record of another format or a short one gives no row; the headers match the rows.
+static void csvEdges() {
+    Record r = {};
+    r.format = 2;
+    r.kind = RecordKind::Minute;
+    r.length = 61;
+    char out[400];
+    assert(csvRow(r, RecordKind::Minute, out, sizeof(out)) == 0);
+    r.format = 1;
+    r.length = 10;
+    assert(csvRow(r, RecordKind::Minute, out, sizeof(out)) == 0);
+    auto columns = [](const char* s) {
+        int n = 1;
+        for (; *s; s++) n += *s == ',';
+        return n;
+    };
+    assert(columns(csvHeader(RecordKind::Minute)) == 26 && columns(csvHeader(RecordKind::Event)) == 9);
+}
+
+// Network mode: the number of phones is not known, the signal is.
+static void networkMode() {
+    MinuteSum sum;
+    sum.wifi(-1, -80);
+    sum.wifi(-1, -66);
+    MinuteData m;
+    sum.take(m);
+    uint8_t p[RECORD_PAYLOAD_MAX];
+    const Stamp noClock = {8, 60, 0, {0, 5, 42}};
+    const size_t n = packMinute(noClock, m, p);
+    assert(row(noClock, RecordKind::Minute, p, n, RecordKind::Minute).rfind("1,0.5.42,8,60,,,,,0,,,-80,", 0) == 0);
+}
+
+int main() {
+    gpsFix();
+    gpsSplit();
+    gpsRejects();
+    radioFrames();
+    minuteToCsv();
+    emptyMinute();
+    eventsToCsv();
+    csvEdges();
+    networkMode();
+    printf("flight data host test: 9 cases passed\n");
+    return 0;
+}
