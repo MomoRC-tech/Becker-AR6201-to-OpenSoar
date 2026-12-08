@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297). Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297); `.h/.cpp` modules (ADR-12) selected. Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -65,6 +65,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; in 0.5.34 (S294) |
 | [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected; in 0.5.35 (S296) |
 | [ADR-11](#adr-11) | Planned-restart handshake module | ✅ Selected; in 0.5.36 (S297) |
+| [ADR-12](#adr-12) | `.h/.cpp` modules instead of include-order rules | ✅ Selected; in three increments, 0.5.37–0.5.39 |
 
 <a id="adr-00"></a>
 
@@ -245,6 +246,26 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Host test | `tools/host_planned_restart/planned_restart_test.cpp`, run in CI, with a fake clock that runs the other task's tick while the caller waits; one case per rule in issue #8, plus a mutation check |
 | Release | Firmware 0.5.36: CI build, resource-table row, [loop check](../../firmware/bridge/README.md#loop-check), a settings-page restart and a firmware update with apps connected. No 5-minute acceptance run: forwarding and buffers are unchanged ([test plan](../project/testing.md)) |
 | Implemented | Firmware 0.5.36, 2026-12-08: host test in CI; firmware update and settings-page restart close all four app connections with a FIN, log the same line, and keep the lifetime operating time; loop check passes (S297) |
+
+<a id="adr-12"></a>
+
+### 3.12 ADR-12 — `.h/.cpp` modules instead of include-order rules
+
+> [!TIP]
+> **Selected** (owner, 2026-12-08; spec in [issue #9](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/9)):
+> - Each firmware module becomes `name.h`, the interface (types, constants, `extern` declarations, function declarations), and `name.cpp`, the definitions. Every file includes what it uses, so no rule about include order remains.
+> - `bridge.ino` keeps `setup()`, `loop()` and the forwarding loop.
+> - The bridge behaves as before.
+
+| Item | Rule |
+| --- | --- |
+| Header-only | `app_queue.h`, `app_session.h` and `planned_restart.h` (socket-free and host-tested; the app queue is on the forwarding hot path), `nav_sentences.h`, `config.h`, `credentials.h`. `device_image.h` is included by the status page's `.cpp` only |
+| Shared state | Each shared object has one owning `.cpp` and an `extern` declaration in that module's header; no catch-all globals header. Functions used in one file only stay `static` |
+| Start-up order | No global's constructor uses another file's global; holding a reference is fine |
+| Layout | Flat in `firmware/bridge/`, as before |
+| Increments | Each with its own version and push. **a**, 0.5.37: `weblog`, `settings` (the settings host test also compiles `settings.cpp`). **b**, 0.5.38: `lifetime`, `savedlog`, `chiptemp`, `monitor`, `log_page`, `settings_page`, `supply`, `status_page`. **c**, 0.5.39: `bridge.ino`'s own modules: app ports and dial status, radio port, `nav_scan`, `bench` |
+| Checks | Each increment: CI build of both variants, flash and static RAM within about 1 % of the previous version, [loop check](../../firmware/bridge/README.md#loop-check), the planned-restart check, status, settings and log pages load. Increment c moves forwarding code and adds a 5-minute acceptance run ([test plan](../project/testing.md)) |
+| End of WP12 | After increment c, WP12's closing 30-minute run on 0.5.39, with network-mode dialling ([ADR-10](#adr-10)) |
 
 ---
 
