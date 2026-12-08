@@ -3,15 +3,18 @@
 import json
 import math
 from datetime import date
+from html import escape
 from pathlib import Path
 import re
 import subprocess
 
-from nav_graphics import THEMES, svg, text_width, txt
+from nav_graphics import THEMES, svg, text_width, tint, txt
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = "docs/images/ai-usage"
+# Historical estimates documented in README.md. Refreshing CodeBurn totals leaves them fixed.
+TIME_ESTIMATES = [("Est. active AI time", ">75 h"), ("Timed bench tests", ">3 h")]
 
 
 def run(*args, cwd=None):
@@ -77,18 +80,25 @@ def compact_tokens(tokens):
 def badge_row(metrics, theme):
     colors = THEMES[theme]
     body = []
-    x = 0
-    for label, value in metrics:
-        label_width = math.ceil(text_width(label, 12)) + 16
-        width = label_width + math.ceil(text_width(value, 12, bold=True)) + 20
-        body.extend([
-            f'<rect x="{x + .5}" y=".5" width="{width - 1}" height="25" rx="8" '
-            f'fill="{colors["card"]}" stroke="{colors["line"]}"/>',
-            txt(x + 8, 17, label, 12, colors["sub"]),
-            txt(x + label_width + 1, 17, value, 12, colors["ink"], bold=True),
-        ])
-        x += width + 6
-    return svg(x - 6, 26, body, alt_text(metrics), theme)
+    width = 0
+    rows = (metrics[:3], metrics[3:]) if len(metrics) > 3 else (metrics,)
+    tones = (("busy", "good", "ref"), ("use", "build"))
+    for row_index, (row, row_tones) in enumerate(zip(rows, tones)):
+        x, y = 0, row_index * 32
+        for (label, value), tone in zip(row, row_tones):
+            accent, fill = tint(tone, theme)
+            label_width = math.ceil(text_width(label, 12)) + 19
+            pill_width = label_width + math.ceil(text_width(value, 12, bold=True)) + 17
+            body.extend([
+                f'<rect x="{x + .5}" y="{y + .5}" width="{pill_width - 1}" height="25" rx="8" '
+                f'fill="{fill}" stroke="{accent}" stroke-opacity=".55"/>',
+                f'<circle cx="{x + 9}" cy="{y + 13}" r="2.5" fill="{accent}"/>',
+                txt(x + 15, y + 17, label, 12, colors["ink"]),
+                txt(x + label_width + 1, y + 17, value, 12, colors["ink"], bold=True),
+            ])
+            x += pill_width + 6
+        width = max(width, x - 6)
+    return svg(width, len(rows) * 32 - 6, body, alt_text(metrics), theme)
 
 
 def alt_text(metrics):
@@ -108,13 +118,14 @@ def replace_block(readme, name, content, newline):
 def main():
     try:
         metrics, coverage = snapshot(codeburn_reports())
+        metrics.extend(TIME_ESTIMATES)
         path = ROOT / "README.md"
         readme = path.read_bytes().decode("utf-8")
         newline = "\r\n" if "\r\n" in readme else "\n"
         markup = (
             '<a href="#ai-development-usage"><picture>'
             f'<source media="(prefers-color-scheme: dark)" srcset="{ASSETS}/badges-dark.svg">'
-            f'<img src="{ASSETS}/badges.svg" alt="{alt_text(metrics)}"></picture></a>'
+            f'<img src="{ASSETS}/badges.svg" alt="{escape(alt_text(metrics))}"></picture></a>'
         )
         updated = replace_block(readme, "ai-usage-badges", markup, newline)
         updated = replace_block(updated, "ai-usage-coverage", coverage, newline)
