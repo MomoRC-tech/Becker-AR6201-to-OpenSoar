@@ -266,7 +266,7 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Increments | Each with its own version and push. **a**, 0.5.37: `weblog`, `settings` (the settings host test also compiles `settings.cpp`). **b**, 0.5.38: `lifetime`, `savedlog`, `chiptemp`, `monitor`, `log_page`, `settings_page`, `supply`, `status_page`. **c**, 0.5.39: `bridge.ino`'s own modules: app ports and dial status, radio port, `nav_scan`, `bench` |
 | Checks | Each increment: CI build of both variants, flash and static RAM within about 1 % of the previous version, [loop check](../../firmware/bridge/README.md#loop-check), the planned-restart check, status, settings and log pages load. Increment c moves forwarding code and adds a 5-minute acceptance run ([test plan](../project/testing.md)) |
 | End of WP12 | After increment c, WP12's closing 30-minute run on 0.5.39, with network-mode dialling ([ADR-10](#adr-10)) |
-| Implemented | 2026-12-08: weblog and settings in 0.5.37 (S298), the web-side modules in 0.5.38 (S299), app ports, radio port, navigation scan and bench helpers in 0.5.39 (S300). Restart, loop and page checks the same as before; the 0.5.39 acceptance run matches 0.5.35 apart from a lower memory minimum (69 kB), to be watched in the closing run |
+| Implemented | 2026-12-08: weblog and settings in 0.5.37 (S298), the web-side modules in 0.5.38 (S299), app ports, radio port, navigation scan and bench helpers in 0.5.39 (S300). Restart, loop and page checks the same as before; the 0.5.39 acceptance run matches 0.5.35 apart from a lower memory minimum (69 kB), which did not recur in WP12's closing 30-minute run (78 kB, S301) |
 
 ---
 
