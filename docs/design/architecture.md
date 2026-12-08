@@ -301,7 +301,47 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Write timing | The status task appends once a minute: the minute record and the events since. A planned restart or firmware update saves the partial minute. A power cut, such as the master switch after landing, loses at most the last minute |
 | Download | The bridge converts records to CSV while sending; no CSV is stored |
 | No-track count | Per flight, the number of aircraft with "no track" met; no time, distance or direction. Their IDs stay in RAM only, to count each once |
+| Privacy | [Data protection and FLARM](#log-privacy) |
 | Increments | Test-first, each with its own version and acceptance run: 1. record stream and rotation as a PC-tested module, with power cuts during a write; 2. minute records and events; 3. FLARM traffic; 4. viewer. Increment 1 is not installed on its own; the USB flash for the new table and the bench run come with increment 2 (owner, 2026-12-08) |
+
+<a id="log-privacy"></a>
+
+### 3.14 Flight log: data protection and FLARM
+
+The project's own assessment of the [ADR-13](#adr-13) design, 2026-12-08, from S303, S305 and S306. It is not legal advice, and neither FLARM nor a data protection authority has confirmed it.
+
+> [!TIP]
+> **Result:** the design is meant to conform with FLARM's "no track" rule and with the GDPR (DSGVO). The tables show what supports this and what is unconfirmed.
+
+**FLARM**
+
+| Rule (S305, S303) | Design |
+| --- | --- |
+| Data of an aircraft with `NoTrack=1` is not stored | Left out of all minute values; no ID, position, distance or height is written |
+| Removing the ID does not free a position from that rule | No path or replay of any aircraft is stored |
+| The flag must be known to be respected | Without it (data port protocol below 8): no distance or height of other aircraft |
+| Stealth data may be used after landing | Stored as FLARM sends it |
+
+Reading of the project, not stated in the sources: a per-flight count of "no track" aircraft, and the time and level of their warnings, are not data of a track.
+
+**GDPR (DSGVO)** — if it applies, other pilots may be identifiable by matching time and position with other records (S306).
+
+| Point | Design and assessment |
+| --- | --- |
+| Purpose | The pilot's safety debrief and fault finding on the bridge |
+| Legal basis | Legitimate interest, Art. 6(1)(f) |
+| Necessity, data minimisation | No ID, type or path; other aircraft appear as minute values and warnings |
+| Balance of interests | Data stays on the bridge, nothing is uploaded or published; "no track" is respected |
+| Storage limit | Oldest entries are overwritten; a clear button |
+| Access | No login on the web pages: the Wi-Fi password is the only protection |
+| The pilot's own data | Position and radio frequencies of whoever flies. In a shared aircraft, tell the pilots about the log |
+
+**Unconfirmed** ([open item 21](../project/open-items.md#software-and-acceptance)):
+
+- No ruling or FLARM statement on this use was found (S306).
+- Warnings of aircraft without "no track" keep direction, distance and height difference. S306 suggests checking whether time and level are enough.
+- A missing "no track" flag is not consent (S306).
+- Receiving FLARM in Germany has its own rule on intended recipients (TDDDG §5, S306), assessed there for direct radio reception; the bridge reads the wired data port only.
 
 ---
 

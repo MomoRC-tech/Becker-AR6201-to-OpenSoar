@@ -7,7 +7,7 @@
 How to connect the bridge to OpenSoar, how it behaves and what to do when something looks wrong.
 
 > [!NOTE]
-> **Status:** Stock OpenSoar recovered synthetic Zander data on the hotspot with normal firmware 0.5.29 (S233–S234). See the [remaining bench checks](../project/open-items.md#software-and-acceptance).
+> **Status:** Stock OpenSoar recovered synthetic Zander data on the hotspot with normal firmware 0.5.29 (S233–S234). See the [remaining bench checks](../project/open-items.md#software-and-acceptance). The [flight log](#flight-log) is not in the firmware yet.
 
 <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-1-dark.svg"><img src="../images/nav/menu-manual-user-manual-1.svg" alt="1 · Quick start" height="30"></picture></a> <a href="#behaviour"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-2-dark.svg"><img src="../images/nav/menu-manual-user-manual-2.svg" alt="2 · How it behaves" height="30"></picture></a> <a href="#web-pages"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-3-dark.svg"><img src="../images/nav/menu-manual-user-manual-3.svg" alt="3 · Web pages" height="30"></picture></a> <a href="#troubleshooting"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-4-dark.svg"><img src="../images/nav/menu-manual-user-manual-4.svg" alt="4 · Troubleshooting" height="30"></picture></a> <!-- page-menu -->
 
@@ -168,6 +168,19 @@ The ESP32's sensor reads far too high, by a different amount on each chip (about
 The bridge subtracts the room temperature from its earliest reading of this start and stores the difference (0 to 60 °C) as the offset; the result is accurate to about ±5 °C. Calibration is offered only after a start from power off. The offset stays through restarts and updates; set it by hand in the same field, or 0 to remove it. A new offset also corrects the highest chip temperature already in the lifetime record.
 
 ---
+
+<a id="flight-log"></a>
+
+### 3.2 Flight log and privacy
+
+| Question | Answer |
+| --- | --- |
+| What is logged | Your flight (time, one position a minute, height, speed, radio frequencies), the bridge's health, and FLARM warnings |
+| What about other aircraft | No ID, no type, no track. Each minute only: how many, the nearest one's distance and height difference, and the farthest one heard |
+| Aircraft with FLARM "no track" | Only counted. A warning from one keeps its time and level |
+| Where the data is | On the bridge only, until you download it. The oldest entries are overwritten; a button clears the log |
+| Who can read it | Anyone on the bridge's Wi-Fi: [change the default password](#logins) |
+| Data protection | Designed to follow FLARM's "no track" rule and to keep as little as possible under the GDPR (DSGVO). Our own assessment, not legal advice; not confirmed by FLARM or an authority ([details](../design/architecture.md#log-privacy)) |
 
 <a id="troubleshooting"></a>
 
