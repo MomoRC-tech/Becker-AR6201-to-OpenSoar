@@ -111,8 +111,8 @@ FEATURES = [
     ("instruments", "gauge", "use", "Instruments on your phone", ("Zander ZS1 and Classic FLARM", "in stock OpenSoar, no cable"), None,
      "Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi.",
      "docs/manual/user-manual.md#connect-opensoar"),
-    ("radio", "radio", "use", "Radio from OpenSoar", ("Becker AR6201 through the", "built-in AR62xx driver"), None,
-     "The Becker AR6201 gets its own port; OpenSoar controls it with its built-in AR62xx driver.",
+    ("radio", "radio", "use", "Radio from OpenSoar", ("Becker AR6201 standby tuning", "through the built-in AR62xx driver"), "Coming soon",
+     "Coming soon: Becker AR6201 standby tuning from OpenSoar through its built-in AR62xx driver.",
      "docs/manual/user-manual.md#connect-opensoar"),
     ("internet", "globe", "use", "Phone keeps its internet", ("Mobile data stays on while", "the phone is on the hotspot"), None,
      "The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking.",
@@ -148,11 +148,11 @@ def feature_card(name, kind, tone, title, sub, badge, w=280, h=132):
     return save(f"feature-{name}", w, h, draw, f"{title}: {sub[0]} {sub[1]}")
 
 def feature_grid(rel=""):
-    """README markup: two rows of four linked cards with hover text."""
+    """README markup for linked feature cards, two per row."""
     rows = []
-    for r in (FEATURES[:4], FEATURES[4:]):
-        cells = [f'<a href="{rel}{link}" title="{escape(hover)}">{picture(f"feature-{n}", f"{title}: {hover}", rel + "docs/images/nav", width="24%")}</a>'
-                 for n, _, _, title, _, _, hover, link in r]
+    for start in range(0, len(FEATURES), 2):
+        cells = [f'<a href="{rel}{link}" title="{escape(hover)}">{picture(f"feature-{n}", f"{title}: {hover}", rel + "docs/images/nav", width="48%")}</a>'
+                 for n, _, _, title, _, _, hover, link in FEATURES[start:start + 2]]
         rows.append('<p align="center">\n' + "\n".join(cells) + "\n</p>")
     return "\n".join(rows)
 
@@ -478,7 +478,7 @@ if __name__ == "__main__":
     # README: three user paths, then three developer cards
     cards = [card("card-build", "chip", "build", "Build one", "Parts to bench check"),
              card("card-setup", "wifi", "use", "Set it up", "Wi-Fi and OpenSoar in 4 steps"),
-             card("card-use", "book", "use", "Use and fix", "Pages, behaviour, troubleshooting"),
+             card("card-use", "book", "use", "Troubleshoot", "Connection and data problems"),
              card("card-dev-roadmap", "map", "ref", "Roadmap and status", "Current focus, next steps"),
              card("card-dev-docs", "list", "ref", "All documentation", "Design, research, sources"),
              card("card-dev-firmware", "code", "ref", "Firmware and tools", "Build, upload, bench tests")]
