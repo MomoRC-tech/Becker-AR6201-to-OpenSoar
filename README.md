@@ -1,7 +1,11 @@
 <a id="top"></a>
+<a id="ai-development-usage"></a>
 
 <p align="center">
-  <a href="https://github.com/MomoRC-tech"><img src="docs/images/momorc-brand.png" width="72" alt="MomoRC"></a>
+  <a href="https://github.com/MomoRC-tech"><img src="docs/images/momorc-brand.png" width="72" align="middle" alt="MomoRC"></a>
+<!-- ai-usage-badges:start -->
+  <img src="docs/images/ai-usage/badges-dark.svg" width="68%" align="middle" alt="AI tokens: 5.23B · Est. API cost: $1,982 · AI sessions: ≥547 · Est. active AI time: &gt;75 h · Bench test target: &gt;6 h">
+<!-- ai-usage-badges:end -->
 </p>
 
 <h1 align="center"><img src="docs/images/mosoarconnect-emblem.svg" width="36" alt=""> MoSoarConnect</h1>
@@ -69,28 +73,6 @@
 </p>
 
 Contributing? Start with the [work instructions](AGENTS.md). Earlier snapshots are in [GitHub Releases](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases).
-
-<a id="ai-development-usage"></a>
-
-### AI development usage
-
-<!-- ai-usage-badges:start -->
-<a href="#ai-development-usage"><img src="docs/images/ai-usage/badges-dark.svg" alt="AI tokens: 5.23B · Est. API cost: $1,982 · AI sessions: ≥547 · Est. active AI time: &gt;75 h · Bench test target: &gt;6 h"></a>
-<!-- ai-usage-badges:end -->
-
-The usage totals summarize locally recorded Codex and Claude Code sessions attributed to this repository and its Git worktrees. Tokens include cache reads and writes. The estimated cost uses CodeBurn's API list prices in USD. Subscription billing is separate. Older logs and cloud-only sessions may be missing, so the snapshot can undercount usage.
-
-<!-- ai-usage-coverage:start -->
-Recorded activity 2025-12-19 to 2026-12-08 · Snapshot 2026-12-08.
-<!-- ai-usage-coverage:end -->
-
-The hour badges show an AI activity estimate through 2026-12-08 and a bench-testing target.
-
-- **Active AI time** uses gaps between recorded events within Codex turns and Claude Code prompt-response activity, plus matched test-command intervals. Overlapping sessions count once. Ignoring gaps longer than 1–5 minutes gave roughly 80–95 elapsed hours. The estimate can include short waits.
-- **Bench test target** is more than 6 h of cumulative testing, including upcoming runs.
-- **Timed bench tests** counts about 3 h 18 min of distinct runs with explicit durations. It includes the heap soak, forwarding acceptance, and power-cut tests. Some tests ran unattended or overlapped with AI activity. [Source register entries S199, S235, S287, S291, S292, S294, S296, S300 and S301](docs/research/sources.md#source-register).
-
-To refresh the usage totals, run `python -B tools/update_ai_usage.py` on the Windows PC with CodeBurn installed and review the README and SVG diff. The generator publishes aggregate values and dates only.
 
 ---
 

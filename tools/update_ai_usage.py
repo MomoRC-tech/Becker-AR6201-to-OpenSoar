@@ -2,7 +2,6 @@
 
 import json
 import math
-from datetime import date
 from html import escape
 from pathlib import Path
 import re
@@ -60,14 +59,9 @@ def snapshot(reports):
     if tokens <= 0 or sessions <= 0 or not math.isfinite(cost) or cost < 0:
         raise ValueError("CodeBurn returned invalid aggregate usage.")
 
-    days = [date.fromisoformat(row["date"]) for report in reports for row in report["daily"]]
     prefix = "≥" if any(total["sessionCountBasis"] != "identity" for total in totals) else ""
-    metrics = [("AI tokens", compact_tokens(tokens)), ("Est. API cost", f"${cost:,.0f}"),
-               ("AI sessions", f"{prefix}{sessions:,}")]
-    coverage = f"Recorded activity {min(days)} to {max(days)} · Snapshot {date.today()}."
-    if any(report["unpricedModels"] for report in reports):
-        coverage += " The estimate excludes unpriced usage."
-    return metrics, coverage
+    return [("AI tokens", compact_tokens(tokens)), ("Est. API cost", f"${cost:,.0f}"),
+            ("AI sessions", f"{prefix}{sessions:,}")]
 
 
 def compact_tokens(tokens):
@@ -117,17 +111,14 @@ def replace_block(readme, name, content, newline):
 
 def main():
     try:
-        metrics, coverage = snapshot(codeburn_reports())
+        metrics = snapshot(codeburn_reports())
         metrics.extend(FIXED_TIME_BADGES)
         path = ROOT / "README.md"
         readme = path.read_bytes().decode("utf-8")
         newline = "\r\n" if "\r\n" in readme else "\n"
-        markup = (
-            '<a href="#ai-development-usage">'
-            f'<img src="{ASSETS}/badges-dark.svg" alt="{escape(alt_text(metrics))}"></a>'
-        )
+        markup = (f'  <img src="{ASSETS}/badges-dark.svg" width="68%" align="middle" '
+                  f'alt="{escape(alt_text(metrics))}">')
         updated = replace_block(readme, "ai-usage-badges", markup, newline)
-        updated = replace_block(updated, "ai-usage-coverage", coverage, newline)
         assets = ROOT / ASSETS
         assets.mkdir(parents=True, exist_ok=True)
         (assets / "badges.svg").write_text(badge_row(metrics, "light"), encoding="utf-8", newline="\n")
