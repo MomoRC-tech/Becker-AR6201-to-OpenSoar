@@ -2,6 +2,10 @@
 
 # ✈️ Wi-Fi Bridge: Glider Avionics to OpenSoar
 
+<!-- ai-usage-badges:start -->
+<a href="#ai-development-usage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-usage/badges-dark.svg"><img src="docs/images/ai-usage/badges.svg" alt="AI tokens: 5.2B · Est. API cost: $1,976 · AI sessions: ≥545"></picture></a>
+<!-- ai-usage-badges:end -->
+
 <p align="center">
   <a href="docs/images/product-teaser.png"><img src="docs/images/product-teaser.png" width="100%" alt="Your glider instruments. On your phone. Illustrated glider cockpit with a compact Wi-Fi Bridge tucked behind the instrument panel and a clearly labelled enlarged product view. Wi-Fi connects it to OpenSoar on a phone. Features: Classic FLARM traffic and position, Zander ZS1 flight and navigation data, planned Becker AR6201 radio standby tuning, and browser setup and monitoring."></a>
 </p>
@@ -68,6 +72,18 @@ A small box behind the instrument panel reads the glider's instruments and sends
 > **Status:** version 1 is frozen; the Wi-Fi bridge continues in bench acceptance, and Bluetooth mode is [parked](docs/project/bluetooth-parked.md). Current focus and remaining checks: [roadmap](docs/project/roadmap.md#work-packages).
 
 Contributing, or working as a coding agent? Start with the [work instructions](AGENTS.md).
+
+<a id="ai-development-usage"></a>
+
+### AI development usage
+
+The badges summarize locally recorded Codex and Claude Code sessions attributed to this repository and its Git worktrees. Tokens include cache reads and writes. The estimated cost uses CodeBurn's API pricing in USD. Subscription billing is separate. Older logs and cloud-only sessions may be missing, so the snapshot can undercount usage.
+
+<!-- ai-usage-coverage:start -->
+Recorded activity 2025-12-19 to 2026-12-08 · Snapshot 2026-12-08.
+<!-- ai-usage-coverage:end -->
+
+To refresh the snapshot, run `python -B tools/update_ai_usage.py` on the Windows PC with CodeBurn installed and review the README and SVG diff. The generator publishes aggregate values and dates only.
 
 ---
 
