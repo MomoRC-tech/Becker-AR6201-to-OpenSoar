@@ -23,8 +23,9 @@
 <a href="#developers"><img src="docs/images/nav/card-developers-dark.svg" alt="For developers: roadmap, firmware and docs" width="48%"></a>
 </p>
 
-> [!TIP]
-> **Want one built for you?** I’m happy to build a MoSoarConnect unit on request.
+<p align="center">
+  <img src="docs/images/nav/card-build-request-dark.svg" width="400" alt="Want one built for you? I’m happy to build a MoSoarConnect on request.">
+</p>
 
 > [!NOTE]
 > **Status:** The bridge has been bench-tested. The aircraft ground test is pending. See the [roadmap](docs/project/roadmap.md#work-packages) for current status.

@@ -95,16 +95,18 @@ def txt(x, y, s, size, color, bold=False, anchor="start"):
 
 # ------------------------------------------------------------------ menu cards
 
-def card(name, kind, tone, title, sub, w=300, h=72, *, highlighted=False):
+def card(name, kind, tone, title, sub, w=300, h=72, *, highlighted=False, show_arrow=True):
     def draw(th, t):
         c, surface = tint(tone, t)
         fill, stroke = (surface, c) if highlighted else (th["card"], th["line"])
-        return [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="12" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>',
-                f'<rect x="0.75" y="{h / 2 - 16}" width="3.5" height="32" rx="1.75" fill="{c}"/>',
-                *icon(kind, 38, h / 2, c),
-                txt(68, h / 2 - 3, title, 17, th["ink"], bold=True),
-                txt(68, h / 2 + 17, sub, 13, th["sub"]),
-                f'<path d="M{w - 26} {h / 2 - 6} L{w - 20} {h / 2} L{w - 26} {h / 2 + 6}" fill="none" stroke="{th["arrow"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>']
+        elements = [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="12" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>',
+                    f'<rect x="0.75" y="{h / 2 - 16}" width="3.5" height="32" rx="1.75" fill="{c}"/>',
+                    *icon(kind, 38, h / 2, c),
+                    txt(68, h / 2 - 3, title, 17, th["ink"], bold=True),
+                    txt(68, h / 2 + 17, sub, 13, th["sub"])]
+        if show_arrow:
+            elements.append(f'<path d="M{w - 26} {h / 2 - 6} L{w - 20} {h / 2} L{w - 26} {h / 2 + 6}" fill="none" stroke="{th["arrow"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
+        return elements
     return save(name, w, h, draw, f"{title}: {sub}")
 
 # --------------------------------------------------------------- feature cards
@@ -477,11 +479,14 @@ def links(prefix, items, rel):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    # README: user paths, developer entry point, then developer links
+    # README: user paths, build offer and developer links
     cards = [card("card-build", "chip", "build", "Build one", "Parts to bench check"),
              card("card-setup", "wifi", "use", "Set it up", "Wi-Fi and OpenSoar in 4 steps"),
              card("card-use", "book", "use", "Troubleshoot", "Connection and data problems"),
              card("card-developers", "code", "dev", "For developers", "Roadmap, firmware and docs", highlighted=True),
+             card("card-build-request", "chip", "good", "Want one built for you?",
+                  "I’m happy to build a MoSoarConnect on request.", w=400,
+                  highlighted=True, show_arrow=False),
              card("card-dev-roadmap", "map", "ref", "Roadmap and status", "Current focus, next steps"),
              card("card-dev-docs", "list", "ref", "All documentation", "Design, research, sources"),
              card("card-dev-firmware", "code", "ref", "Firmware and tools", "Build, upload, bench tests")]
