@@ -253,9 +253,9 @@ static void supplySecond(float volts, float raw, bool ok) {
     supplySendSentence(volts);
 }
 
-// Status task only: the voltage port's part of a planned restart (bridge.ino, closeNavApps).
-static void closeSupplyApps() {
-    if (supplyAppsClosed) return;
+// The status task's part of a planned restart (planned_restart.h calls it once): the voltage
+// port's apps, then the lifetime counters, so no operating time is lost.
+static int closeSupplyApps() {
     int closed = 0;
     for (int i = 0; i < 8 && supplyServer.hasClient(); i++) {
         WiFiClient c = supplyServer.accept();
@@ -268,16 +268,16 @@ static void closeSupplyApps() {
         const int fd = a.client.fd();
         if (fd >= 0 && shutdown(fd, SHUT_RDWR) == 0) closed++;
     }
-    supplyAppsClosedN = closed;
-    supplyAppsClosed = true;
+    return closed;
 }
+struct StatusRestartSide : RestartSide {
+    int closeApps() override { return closeSupplyApps(); }
+    void save() override { lifetimeSaveNow(); }
+};
+static StatusRestartSide statusRestartSide;
 
-// Called from the status task loop every few milliseconds.
+// Called from the status task loop every few milliseconds, except during a planned restart.
 static void supplyTick() {
-    if (appsClosing) {  // a planned restart from the loop task (firmware update)
-        closeSupplyApps();
-        return;
-    }
     if (!settings.supplySensor) return;
     supplyServeApps();
     supplySession.tick(millis());  // step 4a: the bridge also dials the app

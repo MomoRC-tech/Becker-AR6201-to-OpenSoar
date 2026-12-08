@@ -29,6 +29,7 @@
 #include "config.h"
 #include "weblog.h"  // Project: web log (step 3c); before every module that logs
 #include "app_session.h"  // Project (ADR-10): app sessions; before the sketch prototypes that use it
+#include "planned_restart.h"  // Project (ADR-11): planned-restart handshake between the tasks
 
 #ifdef BENCH_OPEN  // Project: bench build (bench.h)
 #include <esp_ota_ops.h>
@@ -54,13 +55,9 @@ WiFiServer server_2(SERIAL2_TCP_PORT);
 WiFiServer* server[NUM_COM] = {&server_0, &server_1, &server_2};
 WiFiClient TCPClient[NUM_COM][MAX_NMEA_CLIENTS];
 
-// Planned restart (0.5.18): every task stops accepting and closes the app sockets it owns,
-// so the apps see the close and no connection accepted meanwhile survives into the reboot
-// (S198). The loop task owns Zander, FLARM and Becker, the status task the voltage port.
-static volatile bool appsClosing = false;       // a restart follows: stop accepting, close apps
-static volatile bool navAppsClosed = false;     // loop task done
-static volatile bool supplyAppsClosed = false;  // status task done
-static volatile int navAppsClosedN = 0, supplyAppsClosedN = 0;
+// Planned restart (0.5.18; module since 0.5.36, planned_restart.h): every task stops accepting
+// and closes the app sockets it owns. The loop task owns Zander, FLARM and Becker, the status
+// task the voltage port. The handshake object is in settings_page.h.
 
 // Accept what is pending (hasClient() may hold an accepted socket that end() would leave
 // open), close it, stop listening, then send a FIN on every app socket of this server.
@@ -90,15 +87,17 @@ static_assert(DIAL_TARGETS == SESSION_TARGETS, "app_session.h: SESSION_TARGETS")
 static SessionShared appSessions;
 static void loopSessionDropPending();  // loop task
 
-// Loop task only.
-static void closeNavApps() {
-    if (navAppsClosed) return;
+// The loop task's part of a planned restart (planned_restart.h calls it once).
+static int closeNavApps() {
     int closed = 0;
     loopSessionDropPending();
     for (int num = 0; num < NUM_COM; num++) closed += closeServerApps(*server[num], TCPClient[num], MAX_NMEA_CLIENTS);
-    navAppsClosedN = closed;
-    navAppsClosed = true;
+    return closed;
 }
+struct NavRestartSide : RestartSide {
+    int closeApps() override { return closeNavApps(); }
+};
+static NavRestartSide navRestartSide;
 
 // Project (0.5.21): one transfer buffer instead of two per port (6 kB). Only the loop task
 // uses it, and each use ends (data written to the UART or queued for the apps) before the next.
@@ -747,7 +746,7 @@ static void wifiInitCapped() {
         });
         ArduinoOTA.onEnd([]() {
             LOGI(LOG_SYSTEM, "Firmware update received, restarting");
-            closeAppsBeforeRestart(true);  // loop task; apps reconnect to the new firmware by themselves
+            plannedRestart.prepare((int)RestartTask::Loop);  // ArduinoOTA reboots; apps reconnect to the new firmware by themselves
         });
         ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
             static unsigned int reported = 0;  // quarters reported
@@ -797,14 +796,12 @@ static void wifiInitCapped() {
         delay(200);
         abort();  // core dump with every task's stack
 #else
-        closeAppsBeforeRestart(true);
-        ESP.restart();
+        plannedRestart.restart((int)RestartTask::Loop);
 #endif
     }
 
     void loop() {
-        if (appsClosing) {  // a planned restart from the status task: no more accepts or forwarding
-            closeNavApps();
+        if (plannedRestart.tick((int)RestartTask::Loop)) {  // a planned restart from the status task: no more accepts or forwarding
             delay(10);
             return;
         }

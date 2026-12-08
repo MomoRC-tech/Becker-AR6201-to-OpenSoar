@@ -38,6 +38,10 @@ jobs:
         run: |
           g++ -std=c++17 -fsanitize=address,undefined tools/host_app_session/app_session_test.cpp -o /tmp/bridge-app-session-test
           /tmp/bridge-app-session-test
+      - name: Host planned restart test
+        run: |
+          g++ -std=c++17 -fsanitize=address,undefined tools/host_planned_restart/planned_restart_test.cpp -o /tmp/bridge-planned-restart-test
+          /tmp/bridge-planned-restart-test
       - name: Documentation check
         run: |
           if [ -f tools/check_docs.py ]; then

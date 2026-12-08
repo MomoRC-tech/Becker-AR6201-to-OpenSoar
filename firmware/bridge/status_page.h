@@ -479,7 +479,7 @@ static void statusTask(void*) {
         settingsTrialCheck();
         lastPhonePersistTick();
         logTick();
-        supplyTick();
+        if (!plannedRestart.tick((int)RestartTask::Status)) supplyTick();  // a restart from the loop task: close the voltage port's apps
         chipTempTick();
         lifetimeTick();
         savedLogTick();

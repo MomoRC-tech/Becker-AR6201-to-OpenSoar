@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) selected. Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297). Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -64,7 +64,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | ADR-08 | Reserved for the parked Bluetooth decision ([parked work](../project/bluetooth-parked.md)) | 🧊 Parked |
 | [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; in 0.5.34 (S294) |
 | [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected; in 0.5.35 (S296) |
-| [ADR-11](#adr-11) | Planned-restart handshake module | ✅ Selected; planned for 0.5.36 |
+| [ADR-11](#adr-11) | Planned-restart handshake module | ✅ Selected; in 0.5.36 (S297) |
 
 <a id="adr-00"></a>
 
@@ -244,6 +244,7 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Stays outside | The socket code of each task's close, the app session module ([ADR-10](#adr-10)), `.h/.cpp` split (candidate 3) |
 | Host test | `tools/host_planned_restart/planned_restart_test.cpp`, run in CI, with a fake clock that runs the other task's tick while the caller waits; one case per rule in issue #8, plus a mutation check |
 | Release | Firmware 0.5.36: CI build, resource-table row, [loop check](../../firmware/bridge/README.md#loop-check), a settings-page restart and a firmware update with apps connected. No 5-minute acceptance run: forwarding and buffers are unchanged ([test plan](../project/testing.md)) |
+| Implemented | Firmware 0.5.36, 2026-12-08: host test in CI; firmware update and settings-page restart close all four app connections with a FIN, log the same line, and keep the lifetime operating time; loop check passes (S297) |
 
 ---
 
