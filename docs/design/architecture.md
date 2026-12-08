@@ -336,7 +336,7 @@ Reading of the project, not stated in the sources: a per-flight count of "no tra
 | Access | No login on the web pages: the Wi-Fi password is the only protection |
 | The pilot's own data | Position and radio frequencies of whoever flies. In a shared aircraft, tell the pilots about the log |
 
-**Unconfirmed** ([open item 21](../project/open-items.md#software-and-acceptance)):
+**Unconfirmed** (accepted as it is for a hobby project; owner, 2026-12-08):
 
 - No ruling or FLARM statement on this use was found (S306).
 - Warnings of aircraft without "no track" keep direction, distance and height difference. S306 suggests checking whether time and level are enough.
