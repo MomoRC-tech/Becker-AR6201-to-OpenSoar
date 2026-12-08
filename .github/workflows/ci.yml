@@ -30,6 +30,10 @@ jobs:
         run: |
           g++ -std=c++17 -fsanitize=address,undefined -Itools/host_settings tools/host_settings/settings_test.cpp -o /tmp/bridge-settings-test
           /tmp/bridge-settings-test
+      - name: Host app queue test
+        run: |
+          g++ -std=c++17 -fsanitize=address,undefined tools/host_app_queue/app_queue_test.cpp -o /tmp/bridge-app-queue-test
+          /tmp/bridge-app-queue-test
       - name: Documentation check
         run: |
           if [ -f tools/check_docs.py ]; then

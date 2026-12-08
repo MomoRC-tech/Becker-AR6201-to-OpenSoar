@@ -30,11 +30,11 @@ Radio acceptance and reply bytes are checked on the real radio, not inferred fro
 
 Not every change needs every test: repeat the rows of each area the change touches.
 
-- **GitHub, every push:** the [CI workflow](../../.github/workflows/ci.yml) runs the Python tool tests, the host settings test and the docs check (`check_docs.py`: relative links and anchors).
+- **GitHub, every push:** the [CI workflow](../../.github/workflows/ci.yml) runs the Python tool tests, the host tests ([settings](../../tools/host_settings/settings_test.cpp), [app queue](../../tools/host_app_queue/app_queue_test.cpp)) and the docs check (`check_docs.py`: relative links and anchors).
 - **GitHub, firmware changes:** it also builds the normal and bench-open images with the recorded toolchain.
 - **Bench:** the rows below, on the assembled bench bridge (commands in the [firmware README](../../firmware/bridge/README.md)). Wi-Fi, phones, power cuts and serial timing need the hardware; the ESP32 emulators have no Wi-Fi.
 - **Moving checks to GitHub:** firmware logic that runs without the ESP32 gets a host test like [`settings_test.cpp`](../../tools/host_settings/settings_test.cpp), then CI runs it on every push.
-- **One rule at a time:** when a change touches an area anyway, move that area's decision rule out of the ESP32 calls into a small function with its inputs as arguments (time, station list, socket result) and add a host test for it. No refactor for its own sake. Candidates, most changed first: dial schedule, app buffer and stall close, radio ownership, supply sentence, log ring.
+- **One rule at a time:** when a change touches an area anyway, move that area's decision rule out of the ESP32 calls into a small function with its inputs as arguments (time, station list, socket result) and add a host test for it. No refactor for its own sake. Candidates, most changed first: dial schedule, radio ownership, supply sentence, log ring. Done: app queue and stall close (0.5.34).
 
 | Change | Repeat |
 | --- | --- |

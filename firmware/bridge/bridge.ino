@@ -260,31 +260,16 @@ static void radioStationDisconnected(WiFiEvent_t, WiFiEventInfo_t info) {
     portEXIT_CRITICAL(&radioStationLock);
 }
 
-// Project (step 5): apps are sent to without waiting. The core's write() waits up to 10 s
-// for an app that does not read and holds up every port meanwhile (S119). Each app has a
-// small queue for data its socket cannot take yet (send buffer or segment queue full while
-// the phone's acknowledgements are on their way); the loop sends it on the next passes.
-#define APP_QUEUE 2048  // bytes per app, about 1 s at 19200 baud
-#define NAV_RESYNC_MAX 512  // skip at most this many bytes looking for a line end (NMEA sentences are up to 82)
-struct AppQueue {
-    uint16_t len;
-    uint16_t skipped;     // Zander and FLARM: bytes dropped since data stopped fitting; 0 = in step
-    uint32_t progressAt;  // last time the app took data, or its queue was empty
-    uint8_t data[APP_QUEUE];
-};
+#include "app_queue.h"  // Project (step 5, module since 0.5.34): per-app queue and its rules (ADR-09)
 // 0.5.15: a queue is taken from the heap only while its app is connected (a phone uses
 // four, about 8 kB), not for all twelve slots (24 kB). The heap ran out under load (S186).
-// void*, since the sketch's generated prototypes come before the struct.
-static void* appQueues[NUM_COM][MAX_NMEA_CLIENTS];
-#define queueOf(num, cln) (*static_cast<AppQueue*>(appQueues[num][cln]))
+static AppQueue* appQueues[NUM_COM][MAX_NMEA_CLIENTS];
 
 // Gives a newly accepted app an empty queue. False when the heap has no room for one.
 static bool openAppQueue(int num, int cln) {
-    if (!appQueues[num][cln]) appQueues[num][cln] = malloc(sizeof(AppQueue));
+    if (!appQueues[num][cln]) appQueues[num][cln] = static_cast<AppQueue*>(malloc(sizeof(AppQueue)));
     if (!appQueues[num][cln]) return false;
-    queueOf(num, cln).len = 0;
-    queueOf(num, cln).skipped = 0;
-    queueOf(num, cln).progressAt = millis();
+    appQueues[num][cln]->reset(millis());
     return true;
 }
 
@@ -299,73 +284,33 @@ static void freeAppQueue(int num, int cln) {
 #define APP_MEMORY_GUARD (16 * 1024)
 #define APP_GUARD_IDLE_MS 1000
 
-// Adds data to the app's queue. Returns the number of bytes that did not fit.
+// Adds data to the app's queue (Becker: plain cut). Returns the number of bytes that did not fit.
 static size_t queueForApp(int num, int cln, const uint8_t* data, size_t size) {
-    if (!appQueues[num][cln]) return size;
-    AppQueue& q = queueOf(num, cln);
-    if (q.len == 0) q.progressAt = millis();
-    const size_t room = APP_QUEUE - q.len;
-    const size_t n = size < room ? size : room;
-    memcpy(q.data + q.len, data, n);
-    q.len += n;
-    return size - n;
+    AppQueue* q = appQueues[num][cln];
+    return q ? q->push(data, size, millis()) : size;
 }
 
-static const uint8_t* lastLineEnd(const uint8_t* data, size_t size) {
-    for (size_t i = size; i > 0; i--)
-        if (data[i - 1] == '\n') return data + i;
-    return nullptr;
-}
-
-// Zander and FLARM (0.5.10): like queueForApp, but an app that falls behind skips whole
-// lines, so it never gets the start of one sentence joined to the end of another. When
-// data stops fitting, the queue is cut back to its last line end and incoming data is
-// dropped up to the next line end. Data without line ends (no NMEA) is cut as before.
+// Zander and FLARM: an app that falls behind skips whole lines (AppQueue::pushNav).
 // Returns the number of bytes dropped.
 static size_t queueNavForApp(int num, int cln, const uint8_t* data, size_t size) {
-    if (!appQueues[num][cln]) return size;
-    AppQueue& q = queueOf(num, cln);
-    size_t dropped = 0;
-    if (q.skipped > 0) {
-        const uint8_t* end = static_cast<const uint8_t*>(memchr(data, '\n', size));
-        if (!end && q.skipped + size < NAV_RESYNC_MAX) {
-            q.skipped += size;
-            return size;
-        }
-        const size_t skip = end ? (size_t)(end + 1 - data) : 0;  // no line end in sight: give up waiting
-        q.skipped = 0;
-        data += skip;
-        size -= skip;
-        dropped = skip;
-    }
-    if (size == 0) return dropped;
-    const size_t rest = queueForApp(num, cln, data, size);
-    if (rest == 0) return dropped;
-    const uint8_t* keep = lastLineEnd(q.data, q.len);
-    if (!keep) return dropped + rest;  // no line structure: plain cut
-    const size_t cut = q.len - (size_t)(keep - q.data);
-    q.len -= cut;
-    q.skipped = 1;
-    return dropped + rest + cut;
+    AppQueue* q = appQueues[num][cln];
+    return q ? q->pushNav(data, size, millis()) : size;
 }
 
 // Sends as much of the queue as the app's socket takes now. False when the connection
 // is lost; errorOut then holds the reason.
 static bool flushAppQueue(WiFiClient& client, int num, int cln, int& errorOut, bool memoryLow = false) {
-    if (!appQueues[num][cln]) return true;
-    AppQueue& q = queueOf(num, cln);
-    if (q.len == 0) return true;
-    if (memoryLow && millis() - q.progressAt >= APP_GUARD_IDLE_MS) return true;  // lagging app: wait for memory
+    AppQueue* q = appQueues[num][cln];
+    if (!q || q->len == 0) return true;
+    if (memoryLow && q->idle(millis(), APP_GUARD_IDLE_MS)) return true;  // lagging app: wait for memory
     const int fd = client.fd();
     if (fd < 0) {
         errorOut = 0;
         return false;
     }
-    const int sent = send(fd, q.data, q.len, MSG_DONTWAIT);
+    const int sent = send(fd, q->data, q->len, MSG_DONTWAIT);
     if (sent > 0) {
-        memmove(q.data, q.data + sent, q.len - sent);
-        q.len -= sent;
-        q.progressAt = millis();
+        q->consume(sent, millis());
         return true;
     }
     errorOut = errno;
@@ -399,7 +344,7 @@ static void serviceNavApps(int num) {
                  client.remoteIP().toString().c_str(), error);
             client.stop();
             freeAppQueue(num, cln);
-        } else if (queueOf(num, cln).len > 0 && millis() - queueOf(num, cln).progressAt >= APP_STALL_CLOSE_MS) {
+        } else if (appQueues[num][cln]->stalled(millis(), APP_STALL_CLOSE_MS)) {
             LOGW(LOG_PORTS, "%s: app %s took no data for %lu s, closed", kPortName[num],
                  client.remoteIP().toString().c_str(), (unsigned long)(APP_STALL_CLOSE_MS / 1000));
             client.stop();

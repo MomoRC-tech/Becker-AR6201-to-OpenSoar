@@ -49,7 +49,7 @@
 #define UART_RX_BUFFER_MAX 4096  // incoming bytes while the loop waits on a UART write;
                                  // about 1 s at the port's baud rate within these limits
 
-#define VERSION "0.5.33-ESP32" BENCH_SUFFIX
+#define VERSION "0.5.34-ESP32" BENCH_SUFFIX
 
 #define MAX_NMEA_CLIENTS 4     // max TCP clients
 #define APP_STALL_CLOSE_MS 60000UL  // Project: close a Zander/FLARM app that took no data for this long; until then it skips data (step 5)

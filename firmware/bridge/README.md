@@ -348,6 +348,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.34** | 🔧 bench | Per-app NMEA queue as a host-tested module ([ADR-09](../../docs/design/architecture.md#adr-09)); feature build switches removed. Same behaviour as 0.5.33 (S294) | 1,190,244 | 74,894 | — | — |
 | **0.5.33** | 🔧 bench | RAM trim; serial buffers by baud rate, pages keep history | 1,190,196 | 74,894 | — | — |
 | **0.5.33** | 🧪 diagnostic | RAM trim, before the baud-rate sizing; memory measurement | 1,193,780 | 76,086 | 90 kB | 6.5 kB |
 | **0.5.32** | 🔧 bench | Development OTA without password; before the RAM trim | 1,187,092 | 82,550 | — | — |

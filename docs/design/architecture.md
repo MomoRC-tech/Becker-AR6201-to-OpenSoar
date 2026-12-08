@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) selected, implementation next in WP12. Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294). Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -62,7 +62,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-06](#adr-06) | KiCad schematic as a derived view of the pin tables | ✅ Selected |
 | [ADR-07](#adr-07) | Supply voltage as OpenVario data on its own port | ✅ Selected |
 | ADR-08 | Reserved for the parked Bluetooth decision ([parked work](../project/bluetooth-parked.md)) | 🧊 Parked |
-| [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; implementation in WP12, before WP14 |
+| [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; in 0.5.34 (S294) |
 
 <a id="adr-00"></a>
 
@@ -180,14 +180,14 @@ Steps and checks: [supply voltage](../project/firmware-plan.md#supply-voltage).
 
 | Item | Rule |
 | --- | --- |
-| Interface | A queue object that owns its buffer: `push` (plain cut, Becker), `pushNav` (line resync and skip, Zander and FLARM), `pending` and `consume` for the socket side, `stalled(now)` and `idle(now, ms)` with the time as an argument |
+| Interface | A queue object that owns its buffer: `push` (plain cut, Becker), `pushNav` (line resync and skip, Zander and FLARM), `data`/`len` and `consume` for the socket side, `stalled(now, ms)` and `idle(now, ms)` with the time and limit as arguments |
 | Stall close | The module decides that an app is stalled; the loop closes the socket and logs it |
 | Memory | One queue per connected app from the heap, as now; an app is refused when there is no room. The slots become typed `AppQueue*` pointers instead of `void*` and the `queueOf` macro |
 | Host test | `tools/host_app_queue/app_queue_test.cpp`, built like the [settings test](../../tools/host_settings/settings_test.cpp) and run in CI. One case per rule: plain cut, skip to the next line end, give up after `NAV_RESYNC_MAX`, data without line ends, stall close, memory-guard idle |
 | Current behaviour | The test pins today's behaviour, including the resync give-up that queues data from mid-line and `skipped` set to 1 after a cut. Any change to these is a separate increment |
 | Out of scope | The supply-voltage port's own stall timer (`supply.h`) stays; it can move with the app session module (WP12 candidate 1) |
 | Release | New firmware version; CI build of both variants, [loop check](../../firmware/bridge/README.md#loop-check), resource-table row and a 5-minute bench acceptance run ([test plan](../project/testing.md)) |
-| Timing | Second WP12 candidate, after candidate 6 and before the aircraft ground test (WP14) |
+| Implemented | Firmware 0.5.34, 2026-12-08: host test in CI, loop check and 5-minute acceptance run the same as 0.5.33 (S294) |
 
 Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 
