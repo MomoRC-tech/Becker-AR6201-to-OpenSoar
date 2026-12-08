@@ -9,6 +9,9 @@
 // build does not stay installed. An OTA upload in the meantime stops the countdown.
 #pragma once
 
+#include "config.h"
+#include "weblog.h"
+
 #ifdef BENCH_OPEN
 
 #include <Preferences.h>
@@ -17,13 +20,13 @@
 #define BENCH_NS "bench"
 #define BENCH_SAVE_MIN 15  // NVS write interval; a restart loses at most this much
 
-static uint32_t benchMinutes = 0;  // operating minutes of this image so far
-static bool benchNoRevert = false; // the other slot holds an earlier bench build, not a normal one
+inline uint32_t benchMinutes = 0;  // operating minutes of this image so far
+inline bool benchNoRevert = false; // the other slot holds an earlier bench build, not a normal one
 
 // Identifies this image, so a new bench upload starts its own countdown.
-static const char* benchBuildId() { return __DATE__ " " __TIME__; }
+inline const char* benchBuildId() { return __DATE__ " " __TIME__; }
 
-static void benchSave() {
+inline void benchSave() {
     Preferences p;
     if (!p.begin(BENCH_NS, false)) return;
     p.putString("id", benchBuildId());
@@ -35,8 +38,8 @@ static void benchSave() {
 // Once at start-up, after the web log is ready. Normal builds erase the "bench"
 // namespace (benchForget), so a stored id from another build means the image in
 // the other slot is a bench build too: reverting to it would never end.
-static void heapDiagBegin();
-static void benchBegin() {
+inline void heapDiagBegin();
+inline void benchBegin() {
     heapDiagBegin();
     Preferences p;
     if (p.begin(BENCH_NS, true)) {
@@ -58,7 +61,7 @@ static void benchBegin() {
 }
 
 // From loop(). otaStarted: an OTA upload is running, which replaces this image anyway.
-static void benchLoop(bool otaStarted) {
+inline void benchLoop(bool otaStarted) {
     static uint32_t lastMs = 0;
     if (otaStarted || millis() - lastMs < 60000UL) return;
     lastMs = millis();
@@ -85,9 +88,9 @@ static void benchLoop(bool otaStarted) {
 // Heap diagnostic (bench only): lowest free byte heap in each second of the last
 // HEAP_DIAG_S seconds, sampled every millisecond by a low-priority task.
 #define HEAP_DIAG_S 300
-static uint32_t heapDiagMin[HEAP_DIAG_S];
-static volatile uint32_t heapDiagNow = 0;  // the second being sampled
-static void heapDiagTask(void*) {
+inline uint32_t heapDiagMin[HEAP_DIAG_S];
+inline volatile uint32_t heapDiagNow = 0;  // the second being sampled
+inline void heapDiagTask(void*) {
     uint32_t sec = millis() / 1000, low = UINT32_MAX;
     for (;;) {
         const uint32_t s = millis() / 1000, f = heap_caps_get_free_size(MALLOC_CAP_8BIT);
@@ -101,10 +104,10 @@ static void heapDiagTask(void*) {
         vTaskDelay(1);
     }
 }
-static void heapDiagBegin() { xTaskCreate(heapDiagTask, "heapdiag", 2048, nullptr, 1, nullptr); }
+inline void heapDiagBegin() { xTaskCreate(heapDiagTask, "heapdiag", 2048, nullptr, 1, nullptr); }
 
 template <typename Server>
-static void benchRoutes(Server& srv) {
+inline void benchRoutes(Server& srv) {
     // GET /api/heapdiag: {"now":s,"min":[[s,bytes],...]} oldest first
     srv.on("/api/heapdiag", HTTP_GET, [&srv]() {
         const uint32_t now = heapDiagNow;
@@ -164,7 +167,7 @@ static void benchRoutes(Server& srv) {
 
 // Normal builds: forget a bench build's countdown, so a later bench build knows
 // that the image in the other slot is a normal one (bench.h, benchBegin).
-static void benchForget() {
+inline void benchForget() {
     Preferences p;
     if (!p.begin("bench", true)) return;  // no bench build ever ran
     const bool had = p.isKey("id");

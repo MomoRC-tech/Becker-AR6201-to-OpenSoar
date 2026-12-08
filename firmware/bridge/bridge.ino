@@ -28,9 +28,16 @@
 #include <atomic>
 
 #include "config.h"
-#include "weblog.h"  // Project: web log (step 3c); before every module that logs
-#include "app_session.h"  // Project (ADR-10): app sessions; before the sketch prototypes that use it
+#include "weblog.h"  // Project: web log (step 3c)
+#include "app_session.h"  // Project (ADR-10): app sessions
 #include "planned_restart.h"  // Project (ADR-11): planned-restart handshake between the tasks
+#include "app_ports.h"  // Project (ADR-12): declarations of the app port objects defined in this file
+#include "settings.h"  // Project: stored settings (step 3a)
+#include "nav_scan.h"  // Project: navigation scan; its definitions are below until increment c
+#include "status_page.h"  // Project: status page and counters (step 3)
+#include "settings_page.h"  // Project: settings page (step 3a); the planned-restart handshake object
+#include "monitor.h"  // Project: data monitor (step 3b)
+#include "chiptemp.h"  // Project: ESP32 chip temperature (step 3e)
 
 #ifdef BENCH_OPEN  // Project: bench build (bench.h)
 #include <esp_ota_ops.h>
@@ -81,11 +88,7 @@ static int closeServerApps(WiFiServer& srv, WiFiClient* clients, int count) {
 // rules (dialler, socket budget, last phone) are in app_session.h (ADR-10): each task has its
 // own AppSession for its ports, and what crosses the tasks sits in appSessions. A dialled
 // session sits in an ordinary app slot and is closed with the others before a restart.
-#define DIAL_TARGETS MAX_NMEA_CLIENTS  // phones per port, within the app limit
-static_assert(DIAL_TARGETS == SESSION_TARGETS, "app_session.h: SESSION_TARGETS");
-#define DIAL_SUPPLY NUM_COM  // status page index of the voltage port's dial entries
-#define DIAL_PORTS (NUM_COM + 1)
-static SessionShared appSessions;
+SessionShared appSessions;  // declared in app_ports.h, with DIAL_TARGETS, DIAL_SUPPLY and DIAL_PORTS
 static void loopSessionDropPending();  // loop task
 
 // The loop task's part of a planned restart (planned_restart.h calls it once).
@@ -95,10 +98,8 @@ static int closeNavApps() {
     for (int num = 0; num < NUM_COM; num++) closed += closeServerApps(*server[num], TCPClient[num], MAX_NMEA_CLIENTS);
     return closed;
 }
-struct NavRestartSide : RestartSide {
-    int closeApps() override { return closeNavApps(); }
-};
-static NavRestartSide navRestartSide;
+int NavRestartSide::closeApps() { return closeNavApps(); }
+NavRestartSide navRestartSide;
 
 // Project (0.5.21): one transfer buffer instead of two per port (6 kB). Only the loop task
 // uses it, and each use ends (data written to the UART or queued for the apps) before the next.
@@ -106,13 +107,155 @@ uint8_t ioBuf[BUFFERSIZE];
 
 uint16_t i1[NUM_COM] = {0, 0, 0};
 
-#include "settings.h"     // Project: stored settings (step 3a)
-#define NAV_DETECTION
-#include "nav_scan.h"
+// Navigation scan (declared in nav_scan.h; increment c moves it into nav_scan.cpp).
+// The bridge loop owns the UART. The settings task submits commands and reads snapshots.
+static portMUX_TYPE navLock = portMUX_INITIALIZER_UNLOCKED;
+static NavResult navResult;
+std::atomic<int> navPort{-1};
+std::atomic<bool> navCancel{false}, navRxError{false};
+
+NavResult navSnapshot() {
+    portENTER_CRITICAL(&navLock);
+    NavResult copy = navResult;
+    portEXIT_CRITICAL(&navLock);
+    return copy;
+}
+
+// Called only from the single HTTP task. Publish the port last, when the request is ready.
+unsigned navStart(int port) {
+    if (navPort.load() >= 0) return 0;
+    portENTER_CRITICAL(&navLock);
+    unsigned id = navResult.id + 1;
+    if (!id) id = 1;
+    navResult = {};
+    navResult.id = id;
+    navResult.port = port;
+    navResult.state = NavState::Listening;
+    navCancel.store(false);
+    navRxError.store(false);
+    navPort.store(port);
+    portEXIT_CRITICAL(&navLock);
+    return id;
+}
+
+class NavigationScan {
+    static constexpr uint32_t probeMs = 2200, evidenceMs = 5500, measureMs = 1200, limitMs = 55000;
+    NavSentences parser;
+    NavResult result;
+    uint32_t started = 0, attempt = 0;
+    unsigned rateIndex = 0;
+    uint32_t estimate = 0;
+    bool active = false, measuring = false, measured = false, sawBytes = false;
+
+    void publish() {
+        portENTER_CRITICAL(&navLock);
+        navResult = result;
+        portEXIT_CRITICAL(&navLock);
+    }
+
+    void configure(uint32_t baud, const char* frame) {
+        const int p = result.port;
+        COM[p]->begin(baud, frameCode(frame[0] - '0', frame[1], frame[2] - '0'),
+                      p == 0 ? SERIAL0_RXPIN : SERIAL1_RXPIN, p == 0 ? SERIAL0_TXPIN : SERIAL1_TXPIN);
+        uart_flush_input(uart_port_t(p));
+    }
+
+    void listen(uint32_t baud, const char* frame, uint32_t now) {
+        configure(baud, frame);
+        parser = {};
+        result.baud = baud;
+        strlcpy(result.frame, frame, sizeof(result.frame));
+        result.counts = {};
+        result.state = NavState::Listening;
+        attempt = now;
+        publish();
+    }
+
+    void stopMeasurement() {
+        uart_bitrate_res_t sample{};
+        measuring = false;
+        if (uart_detect_bitrate_stop(uart_port_t(result.port), false, &sample) != ESP_OK) return;
+        sawBytes |= sample.edge_cnt != 0;
+        if (sample.edge_cnt < 8 || !sample.low_period || !sample.high_period) return;
+        const uint32_t rate = 2ULL * sample.clk_freq_hz / (sample.low_period + sample.high_period);
+        for (uint32_t candidate : kSerialRates)
+            if (rate >= candidate * 9 / 10 && rate <= candidate * 11 / 10) estimate = candidate;
+    }
+
+    void finish(NavState state) {
+        if (measuring) stopMeasurement();
+        const auto& original = settings.port[result.port];
+        configure(original.baud, original.frame);
+        result.state = state;
+        active = false;
+        publish();
+        navPort.store(-1);  // UART is restored before a second scan can start.
+    }
+
+    void nextRate(uint32_t now) {
+        const auto& original = settings.port[result.port];
+        // Index zero is the pulse estimate. Skip duplicate baud/frame pairs.
+        while (rateIndex <= sizeof(kSerialRates) / sizeof(kSerialRates[0])) {
+            unsigned i = rateIndex++;
+            uint32_t rate = i ? kSerialRates[i - 1] : estimate;
+            if (!rate || (i && rate == estimate) || (rate == original.baud && !strcmp(original.frame, "8N1"))) continue;
+            listen(rate, "8N1", now);
+            return;
+        }
+        finish(sawBytes || navRxError.load() ? NavState::Undecoded : NavState::Quiet);
+    }
+
+public:
+    void tick(int port) {
+        const uint32_t now = millis();
+        if (!active) {
+            active = true;
+            result = navSnapshot();
+            started = now;
+            rateIndex = estimate = 0;
+            measured = measuring = sawBytes = false;
+            const auto& original = settings.port[port];
+            listen(original.baud, original.frame, now);
+        }
+        if (navCancel.load()) { finish(NavState::Cancelled); return; }
+        if (measuring) {
+            if (now - attempt < measureMs) return;
+            stopMeasurement();
+            nextRate(now);
+            return;
+        }
+        // One bounded read per loop pass leaves the radio and the other input serviceable.
+        size_t n = COM[port]->read(ioBuf, BUFFERSIZE);
+        sawBytes |= n != 0;
+        for (size_t i = 0; i < n; ++i) parser.feed(ioBuf[i]);
+        result.counts = parser.counts;
+        const bool evidence = result.counts.flarm || result.counts.zander || result.counts.generic;
+        if (now - attempt < (evidence ? evidenceMs : probeMs) && now - started < limitMs) return;
+        if (result.counts.sufficient()) { finish(NavState::Found); return; }
+        if (now - started >= limitMs) {
+            finish(sawBytes || navRxError.load() ? NavState::Undecoded : NavState::Quiet);
+            return;
+        }
+        if (!measured) {
+            measured = true;
+            measuring = uart_detect_bitrate_start(uart_port_t(port), nullptr) == ESP_OK;
+            if (measuring) {
+                result.state = NavState::Measuring;
+                attempt = now;
+                publish();
+                return;
+            }
+        }
+        nextRate(now);
+    }
+};
+
+static NavigationScan navScan;
+
 // Every app connection: TCP keepalive after 5 s idle, three probes 3 s apart, so the
 // connection of a phone that left (Wi-Fi off, out of range) is closed after about 14 s
 // even on a quiet port. The core turns keepalive on at accept, with lwIP's 2 h default.
-static bool appKeepalive(WiFiClient& c) {
+bool appKeepalive(WiFiClient& c) {
     const int idle = 5, interval = 3, probes = 3;
     return c.setSocketOption(IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle)) == 0 &&
            c.setSocketOption(IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval)) == 0 &&
@@ -120,75 +263,71 @@ static bool appKeepalive(WiFiClient& c) {
 }
 
 // The network of the app sessions (app_session.h): lwIP sockets and the Wi-Fi functions.
-struct BridgeNet : SessionNet {
-    bool hotspot() override { return WiFi.getMode() & WIFI_AP; }
-    bool joined() override { return WiFi.status() == WL_CONNECTED; }
-    uint32_t ownIp() override { return (uint32_t)WiFi.localIP(); }
-    uint32_t gatewayIp() override { return (uint32_t)WiFi.gatewayIP(); }
-    uint32_t hotspotIp() override { return (uint32_t)WiFi.softAPIP(); }
-    uint32_t hotspotMask() override { return (uint32_t)NETMASK; }
-    uint32_t phoneSetting() override { return settings.phoneIp; }
-    int stations(uint32_t* ips, int max) override {
-        wifi_sta_list_t stations;
-        wifi_sta_mac_ip_list_t addresses;
-        addresses.num = 0;
-        if (esp_wifi_ap_get_sta_list(&stations) == ESP_OK) esp_wifi_ap_get_sta_list_with_ip(&stations, &addresses);
-        int n = 0;
-        for (int i = 0; i < addresses.num && n < max; i++) ips[n++] = addresses.sta[i].ip.addr;
-        return n;
+bool BridgeNet::hotspot() { return WiFi.getMode() & WIFI_AP; }
+bool BridgeNet::joined() { return WiFi.status() == WL_CONNECTED; }
+uint32_t BridgeNet::ownIp() { return (uint32_t)WiFi.localIP(); }
+uint32_t BridgeNet::gatewayIp() { return (uint32_t)WiFi.gatewayIP(); }
+uint32_t BridgeNet::hotspotIp() { return (uint32_t)WiFi.softAPIP(); }
+uint32_t BridgeNet::hotspotMask() { return (uint32_t)NETMASK; }
+uint32_t BridgeNet::phoneSetting() { return settings.phoneIp; }
+int BridgeNet::stations(uint32_t* ips, int max) {
+    wifi_sta_list_t stations;
+    wifi_sta_mac_ip_list_t addresses;
+    addresses.num = 0;
+    if (esp_wifi_ap_get_sta_list(&stations) == ESP_OK) esp_wifi_ap_get_sta_list_with_ip(&stations, &addresses);
+    int n = 0;
+    for (int i = 0; i < addresses.num && n < max; i++) ips[n++] = addresses.sta[i].ip.addr;
+    return n;
+}
+int BridgeNet::connectStart(uint32_t ip, uint16_t port, int& error) {
+    const int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (fd < 0) {
+        error = errno;  // no socket left
+        return -1;
     }
-    int connectStart(uint32_t ip, uint16_t port, int& error) override {
-        const int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-        if (fd < 0) {
-            error = errno;  // no socket left
-            return -1;
-        }
-        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
-        sockaddr_in addr = {};
-        addr.sin_family = AF_INET;
-        addr.sin_port = htons(port);
-        addr.sin_addr.s_addr = ip;
-        if (connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 && errno != EINPROGRESS) {
-            error = errno;
-            close(fd);
-            return -1;
-        }
-        return fd;
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+    sockaddr_in addr = {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    addr.sin_addr.s_addr = ip;
+    if (connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 && errno != EINPROGRESS) {
+        error = errno;
+        close(fd);
+        return -1;
     }
-    ConnectState connectPoll(int fd, int& error) override {
-        fd_set writable, failed;
-        FD_ZERO(&writable);
-        FD_ZERO(&failed);
-        FD_SET(fd, &writable);
-        FD_SET(fd, &failed);
-        timeval now = {0, 0};
-        const int ready = select(fd + 1, nullptr, &writable, &failed, &now);
-        if (ready == 0) return ConnectState::Pending;
-        int result = 0;
-        socklen_t len = sizeof(result);
-        if (ready < 0 || getsockopt(fd, SOL_SOCKET, SO_ERROR, &result, &len) != 0 || result != 0) {
-            error = result ? result : errno;
-            return ConnectState::Failed;
-        }
-        return ConnectState::Connected;
+    return fd;
+}
+ConnectState BridgeNet::connectPoll(int fd, int& error) {
+    fd_set writable, failed;
+    FD_ZERO(&writable);
+    FD_ZERO(&failed);
+    FD_SET(fd, &writable);
+    FD_SET(fd, &failed);
+    timeval now = {0, 0};
+    const int ready = select(fd + 1, nullptr, &writable, &failed, &now);
+    if (ready == 0) return ConnectState::Pending;
+    int result = 0;
+    socklen_t len = sizeof(result);
+    if (ready < 0 || getsockopt(fd, SOL_SOCKET, SO_ERROR, &result, &len) != 0 || result != 0) {
+        error = result ? result : errno;
+        return ConnectState::Failed;
     }
-    void connectClose(int fd) override { close(fd); }
-    void log(char level, const char* line) override {
-        if (level == 'W') LOGW(LOG_PORTS, "%s", line);
-        else LOGI(LOG_PORTS, "%s", line);
-    }
-};
-static BridgeNet bridgeNet;
+    return ConnectState::Connected;
+}
+void BridgeNet::connectClose(int fd) { close(fd); }
+void BridgeNet::log(char level, const char* line) {
+    if (level == 'W') LOGW(LOG_PORTS, "%s", line);
+    else LOGI(LOG_PORTS, "%s", line);
+}
+BridgeNet bridgeNet;
 
 // A dialled socket, set up as accepted ones: blocking (sends use MSG_DONTWAIT), no delay and
 // keepalive. False: the caller closes it.
-static bool dialledSetup(int fd, WiFiClient& session) {
+bool dialledSetup(int fd, WiFiClient& session) {
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) & ~O_NONBLOCK);
     session.setNoDelay(true);
     return appKeepalive(session);
 }
-
-static void lastPhonePersistTick();  // status task
 
 using DialStatus = SessionRow;  // address, attempts, state
 
@@ -197,7 +336,7 @@ static portMUX_TYPE dialStatusLock = portMUX_INITIALIZER_UNLOCKED;
 
 // Each task publishes only the ports it owns, from status index first on. The lock protects
 // the copy and is released before the status task formats JSON or writes to the network.
-static void publishDialStatus(const AppSession& session, int first, int count) {
+void publishDialStatus(const AppSession& session, int first, int count) {
     static uint32_t publishedAt[DIAL_PORTS];
     const uint32_t now = millis();
     if (now - publishedAt[first] < 100) return;
@@ -212,7 +351,7 @@ static void publishDialStatus(const AppSession& session, int first, int count) {
     }
 }
 
-static void dialJson(String& out, int p) {
+void dialJson(String& out, int p) {
     DialStatus snapshot[DIAL_TARGETS];
     portENTER_CRITICAL(&dialStatusLock);
     memcpy(snapshot, dialStatus[p], sizeof(snapshot));
@@ -230,8 +369,6 @@ static void dialJson(String& out, int p) {
     }
     out += "]";
 }
-
-#include "status_page.h"  // Project: status page and counters (step 3)
 
 // The Wi-Fi event task only marks a departed owner. The bridge loop owns sockets.
 static portMUX_TYPE radioStationLock = portMUX_INITIALIZER_UNLOCKED;
@@ -431,7 +568,7 @@ static void lastPhoneLoad() {
     nvs_close(nvs);
 }
 
-static void lastPhonePersistTick() {
+void lastPhonePersistTick() {
     const uint32_t ip = appSessions.lastPhone.load();
     if (!ip || ip == savedPhoneIp) return;
 
