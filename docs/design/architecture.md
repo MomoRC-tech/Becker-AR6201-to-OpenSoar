@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296). Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) selected. Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -64,6 +64,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | ADR-08 | Reserved for the parked Bluetooth decision ([parked work](../project/bluetooth-parked.md)) | 🧊 Parked |
 | [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; in 0.5.34 (S294) |
 | [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected; in 0.5.35 (S296) |
+| [ADR-11](#adr-11) | Planned-restart handshake module | ✅ Selected; planned for 0.5.36 |
 
 <a id="adr-00"></a>
 
@@ -214,11 +215,35 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Accept over a dialled slot | Callers tell the module when an accepted app takes a slot; a dialled target there waits 3 s before its next attempt |
 | Supply stall | The module's stall check ends a supply app that took no data for 60 s, with the same reason text. `supply.h` calls it after each sentence send, as before: a check every tick would also close apps while there is no plausible reading and no sentence is sent. Zander and FLARM keep the `AppQueue` stall check ([ADR-09](#adr-09)) |
 | Status rows | The module returns address, attempts and state per target. `bridge.ino` keeps the copy under the lock, the 100 ms publish pace and the JSON |
-| Planned restart | `dropPending()` closes the connects in progress for the task's ports. The restart handshake stays for WP12 candidate 4 |
-| Stays outside | Radio ownership and handover ([ADR-01](#adr-01)), the app queue ([ADR-09](#adr-09)), the restart handshake, `.h/.cpp` split (candidate 3) |
+| Planned restart | `dropPending()` closes the connects in progress for the task's ports. The restart handshake is [ADR-11](#adr-11) |
+| Stays outside | Radio ownership and handover ([ADR-01](#adr-01)), the app queue ([ADR-09](#adr-09)), the restart handshake ([ADR-11](#adr-11)), `.h/.cpp` split (candidate 3) |
 | Host test | `tools/host_app_session/app_session_test.cpp`, built like the app queue test and run in CI, with a fake clock, network and ports. One case per rule in issue #7's testing list, plus the supply stall |
 | Release | Firmware 0.5.35: CI build of both variants, resource-table row, [loop check](../../firmware/bridge/README.md#loop-check) and a 5-minute hotspot acceptance run ([test plan](../project/testing.md)). Network-mode dialling on the device: WP12's closing 30-minute run |
 | Implemented | Firmware 0.5.35, 2026-12-08: host test in CI, loop check and 5-minute acceptance run the same as 0.5.34 (S296) |
+
+<a id="adr-11"></a>
+
+### 3.11 ADR-11 — planned-restart handshake module
+
+> [!TIP]
+> **Selected** (owner, 2026-12-08; spec in [issue #8](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/8)):
+> - The handshake that closes every app socket before a planned restart ([S198](../research/sources.md)) moves into one header-only module, `firmware/bridge/planned_restart.h`: the closing flag, each task's done state and count, the wait for the other task, the log line, the FIN wait and the reboot.
+> - No sockets inside: each task plugs in an adapter that closes its own apps. The time, the waiting and the reboot come through a system adapter.
+> - Every planned restart of the running bridge goes through it.
+
+| Item | Rule |
+| --- | --- |
+| Task adapters | Loop task: Zander, FLARM and Becker (connects in progress dropped, pending connections accepted and closed, listeners ended, `shutdown()` on every app socket). Status task: the supply-voltage port the same way, then the lifetime counters saved. Each returns the number of connections closed |
+| Ticks | Each task calls the module's tick; while a restart is under way it does its part once and reports "closing", and the task stops accepting and forwarding |
+| Sites | Settings-page and network self-check restarts (`restartSoon`), the settings trial revert, the end of a firmware update and the stuck-status-task restart. The hotspot failure in `setup()` (no apps yet) and the bench build's time-up restart stay as they are |
+| Firmware update | The module runs the handshake without rebooting: ArduinoOTA reboots after its end callback |
+| Lifetime counters | Saved by the status task during its part, so a firmware update also keeps its operating time. A stuck status task saves nothing, as before |
+| Timing | Close the own apps, wait up to 1 s for the other task, log, 300 ms for the FINs, reboot. The web handler keeps its 800 ms answer delay before the call; the trial revert drops its extra 200 ms |
+| Log | `Restart: N app connection(s) closed`, with ` (one task did not answer in 1 s)` after a timeout; wording unchanged |
+| Both tasks at once | The first request starts the handshake; a second one does its own part if not done yet and waits for the same handshake. Each task closes its apps only once |
+| Stays outside | The socket code of each task's close, the app session module ([ADR-10](#adr-10)), `.h/.cpp` split (candidate 3) |
+| Host test | `tools/host_planned_restart/planned_restart_test.cpp`, run in CI, with a fake clock that runs the other task's tick while the caller waits; one case per rule in issue #8, plus a mutation check |
+| Release | Firmware 0.5.36: CI build, resource-table row, [loop check](../../firmware/bridge/README.md#loop-check), a settings-page restart and a firmware update with apps connected. No 5-minute acceptance run: forwarding and buffers are unchanged ([test plan](../project/testing.md)) |
 
 ---
 

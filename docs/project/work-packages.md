@@ -84,7 +84,7 @@ For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM 
    | 1 | One app session module for the dialler, the socket budget, the supply-voltage port and the last phone; it can take over the supply port's stall timer (`supply.h`) | Host test of the dial schedule; acceptance run | ✅ Done in 0.5.35 ([ADR-10](../design/architecture.md#adr-10), S296; [issue #7](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/7)) |
    | 2 | NMEA queue per app without sockets, host-tested like `tools/host_settings` | Host test of line resync; acceptance run | ✅ Done in 0.5.34 ([ADR-09](../design/architecture.md#adr-09), S294) |
    | 3 | `.h/.cpp` modules instead of include-order rules, alongside 1, 2 and 4 | Build of both variants | Approved; after 4 |
-   | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | Approved; next |
+   | 4 | One module for the planned-restart handshake between the tasks | Settings-restart and OTA checks | In progress ([ADR-11](../design/architecture.md#adr-11); [issue #8](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/8)) |
    | 5 | Remove the code of builds that cannot be compiled (ESP8266, classic Bluetooth) | Preprocessed sketch unchanged in both variants | ✅ Done, owner approved 2026-12-07 |
    | 6 | Make the always-on project switches (`STATUS_PAGE`, `WEB_LOG`, `SUPPLY_SENSE` …) permanent | Preprocessed sketch unchanged | ✅ Done, owner approved 2026-12-08; `DEBUG` and `BATTERY_SAVER` removed too |
 
