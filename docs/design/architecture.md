@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) selected. Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296). Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -63,7 +63,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-07](#adr-07) | Supply voltage as OpenVario data on its own port | ✅ Selected |
 | ADR-08 | Reserved for the parked Bluetooth decision ([parked work](../project/bluetooth-parked.md)) | 🧊 Parked |
 | [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; in 0.5.34 (S294) |
-| [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected |
+| [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected; in 0.5.35 (S296) |
 
 <a id="adr-00"></a>
 
@@ -205,19 +205,20 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Item | Rule |
 | --- | --- |
 | Objects | One session object per task for the ports it owns (loop task: Zander, FLARM, Becker; status task: supply voltage). A shared object holds what crosses tasks, as atomics: both app socket counts, the one-connect-in-progress flag and the network-mode target |
-| Network adapter | Start a non-blocking connect, poll it (pending, connected, failed with a reason), finish the socket setup (blocking mode, no delay, keepalive), close it; the hotspot station list with addresses; own address, hotspot address and mask, gateway, hotspot or network mode, connected; the log output |
-| Port adapter | Free slot, session state of a slot (gone, alive, reset by the app, closed by the app; Becker and supply report gone or alive only), take over a connected socket, end a session with a reason, count of open sessions, TCP port and name. Supply also reports when its app last took data |
+| Network adapter | Start a non-blocking connect, poll it (pending, connected, failed with a reason), close it; the hotspot station list with addresses; own address, hotspot address and mask, gateway, settings-page phone address, hotspot or network mode, connected; the log output |
+| Port adapter | Free slot, open slots, how the app left an open session (alive, reset, closed; Becker and supply always say alive), take over a connected socket (socket setup included: blocking mode, no delay, keepalive), end a session, TCP port, name and the wording of the end line. Supply also reports when its app last took data |
 | Dial schedule | Retry 3 s; connect timeout 1 s; after 3 silent attempts in a row every 30 s; any answer resets the count. One connect in progress across both tasks. A finished connect with no free slot (Becker: the radio got an owner) is dropped without counting as a failure. Setup or take-over failure counts as "error" |
 | Targets | Hotspot: one target per station address inside the hotspot subnet, station list read once a second; a station that leaves ends its session. Network mode: the loop task chooses once a second (settings page → last phone seen → gateway; never the own address) and stores it in the shared object; the status task reads it |
 | Last phone | The module decides which accepted address counts (not with a settings-page address, not in hotspot mode, not the own or an invalid address). Loading and saving it in flash stays in `bridge.ino` |
 | Budget | 6 app connections across all ports and both tasks; accepted and dialled sessions count the same. The accept check answers "take" or "refuse" and paces the refusal line to one per 30 s. Slot choice, radio readiness, keepalive and queue memory stay with the callers |
 | Accept over a dialled slot | Callers tell the module when an accepted app takes a slot; a dialled target there waits 3 s before its next attempt |
-| Supply stall | The tick ends a supply app that took no data for 60 s, with today's reason text. Checked every tick instead of once a second, so the close comes at 60.0 s instead of 60–61 s. Zander and FLARM keep the `AppQueue` stall check ([ADR-09](#adr-09)) |
+| Supply stall | The module's stall check ends a supply app that took no data for 60 s, with the same reason text. `supply.h` calls it after each sentence send, as before: a check every tick would also close apps while there is no plausible reading and no sentence is sent. Zander and FLARM keep the `AppQueue` stall check ([ADR-09](#adr-09)) |
 | Status rows | The module returns address, attempts and state per target. `bridge.ino` keeps the copy under the lock, the 100 ms publish pace and the JSON |
 | Planned restart | `dropPending()` closes the connects in progress for the task's ports. The restart handshake stays for WP12 candidate 4 |
 | Stays outside | Radio ownership and handover ([ADR-01](#adr-01)), the app queue ([ADR-09](#adr-09)), the restart handshake, `.h/.cpp` split (candidate 3) |
 | Host test | `tools/host_app_session/app_session_test.cpp`, built like the app queue test and run in CI, with a fake clock, network and ports. One case per rule in issue #7's testing list, plus the supply stall |
 | Release | Firmware 0.5.35: CI build of both variants, resource-table row, [loop check](../../firmware/bridge/README.md#loop-check) and a 5-minute hotspot acceptance run ([test plan](../project/testing.md)). Network-mode dialling on the device: WP12's closing 30-minute run |
+| Implemented | Firmware 0.5.35, 2026-12-08: host test in CI, loop check and 5-minute acceptance run the same as 0.5.34 (S296) |
 
 ---
 

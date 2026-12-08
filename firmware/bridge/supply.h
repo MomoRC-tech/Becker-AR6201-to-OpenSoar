@@ -95,10 +95,14 @@ static void supplyCloseMinute() {
 
 // ---- OpenVario port -------------------------------------------------------------
 
-static void supplyAppClose(SupplyApp& a, const char* why) {
-    LOGI(LOG_PORTS, "Supply voltage: app %s %s", a.client.remoteIP().toString().c_str(), why);
+static void supplyAppEnd(SupplyApp& a) {
     a.client.stop();
     a.pendLen = 0;
+}
+
+static void supplyAppClose(SupplyApp& a, const char* why) {
+    LOGI(LOG_PORTS, "Supply voltage: app %s %s", a.client.remoteIP().toString().c_str(), why);
+    supplyAppEnd(a);
 }
 
 static uint32_t supplyAppCount() {
@@ -108,7 +112,6 @@ static uint32_t supplyAppCount() {
     return n;
 }
 
-// Step 4a (0.5.21): hooks for the dialer in bridge.ino; status task only.
 static int supplyFreeSlot() {
     for (int i = 0; i < MAX_NMEA_CLIENTS; i++)
         if (supplyApps[i].client.fd() < 0) return i;
@@ -116,23 +119,50 @@ static int supplyFreeSlot() {
 }
 static void supplyAdopt(int slot, WiFiClient& session) {
     SupplyApp& a = supplyApps[slot];
-    assignAppSocket(DIAL_SUPPLY, slot, a.client, session);
+    a.client = session;
     a.progressAt = millis();
     a.pendLen = 0;
 }
-static int supplySlotFd(int slot) { return supplyApps[slot].client.fd(); }
-static void supplyEndSlot(int slot, const char* why) { supplyAppClose(supplyApps[slot], why); }
+
+// Step 4a (0.5.21), ADR-10: the voltage port in the status task's app session (app_session.h).
+struct SupplySessionPort : SessionPort {
+    const char* name() override { return "Supply voltage"; }
+    uint16_t tcpPort() override { return settings.supplyTcp; }
+    int slots() override { return MAX_NMEA_CLIENTS; }
+    int freeSlot() override { return supplyFreeSlot(); }
+    bool open(int slot) override { return supplyApps[slot].client.fd() >= 0; }
+    bool takeOver(int slot, int fd) override {
+        WiFiClient session(fd);  // owns the socket from here
+        if (!dialledSetup(fd, session)) {
+            session.stop();
+            return false;
+        }
+        supplyAdopt(slot, session);
+        return true;
+    }
+    void end(int slot) override { supplyAppEnd(supplyApps[slot]); }
+    const char* endLine() override { return "%s: app %s %s"; }  // as supplyAppClose
+    uint32_t remoteIp(int slot) override { return (uint32_t)supplyApps[slot].client.remoteIP(); }
+    bool progressAt(int slot, uint32_t& at) override {
+        at = supplyApps[slot].progressAt;
+        return true;
+    }
+};
+static SupplySessionPort supplySessionPort;
+static SessionPort* const supplySessionPorts[1] = {&supplySessionPort};
+static AppSession supplySession(appSessions, 1, bridgeNet, supplySessionPorts, 1);  // status task only
 
 static void supplyServeApps() {
-    supplyAppSockets.store(supplyAppCount());  // 0.5.21: socket budget (bridge.ino)
     if (supplyServer.hasClient()) {
         WiFiClient c = supplyServer.accept();
         const int slot = supplyFreeSlot();
-        if (slot >= 0 && c.fd() >= 0 && !appBudgetFree()) {
-            refuseOverBudget("Supply voltage", c);
+        if (slot >= 0 && c.fd() >= 0 && !supplySession.budgetFree()) {  // 0.5.21: socket budget
+            supplySession.refused(0, (uint32_t)c.remoteIP(), millis());
+            c.stop();
         } else if (slot >= 0 && c.fd() >= 0) {
             appKeepalive(c);  // 0.5.17: a vanished app is closed after about 14 s
             supplyAdopt(slot, c);
+            supplySession.slotTaken(0, slot, millis());
             supplyApps[slot].client.setNoDelay(true);
             LOGI(LOG_PORTS, "Supply voltage: app %s connected, %lu connected", c.remoteIP().toString().c_str(),
                  (unsigned long)supplyAppCount());
@@ -168,7 +198,8 @@ static void supplySendSentence(float volts) {
     uint8_t sum = 0;
     for (const char* p = body; *p; p++) sum ^= (uint8_t)*p;
     const int len = snprintf(line, sizeof(line), "$%s*%02X\r\n", body, sum);
-    for (SupplyApp& a : supplyApps) {
+    for (int i = 0; i < MAX_NMEA_CLIENTS; i++) {
+        SupplyApp& a = supplyApps[i];
         if (a.client.fd() < 0) continue;
         bool ok = true;
         if (a.pendLen) ok = supplySend(a, a.pend, a.pendLen);  // finish the last sentence first
@@ -179,7 +210,7 @@ static void supplySendSentence(float volts) {
             supplyNow.skipped++;  // the app is behind: skip this one, as on the device ports
         }
         if (!ok) supplyAppClose(a, "connection lost");
-        else if (millis() - a.progressAt >= APP_STALL_CLOSE_MS) supplyAppClose(a, "took no data for a minute, closed");
+        else supplySession.stallCheck(0, i, millis(), APP_STALL_CLOSE_MS);  // ADR-10
     }
 }
 
@@ -232,7 +263,7 @@ static void closeSupplyApps() {
         c.stop();
     }
     supplyServer.end();
-    closeDialPending(DIAL_SUPPLY, DIAL_SUPPLY);  // step 4a
+    supplySession.dropPending();  // step 4a
     for (SupplyApp& a : supplyApps) {
         const int fd = a.client.fd();
         if (fd >= 0 && shutdown(fd, SHUT_RDWR) == 0) closed++;
@@ -249,7 +280,8 @@ static void supplyTick() {
     }
     if (!settings.supplySensor) return;
     supplyServeApps();
-    dialAppsTick(DIAL_SUPPLY, DIAL_SUPPLY);  // step 4a: the bridge also dials the app
+    supplySession.tick(millis());  // step 4a: the bridge also dials the app
+    publishDialStatus(supplySession, DIAL_SUPPLY, 1);
     static uint32_t blockAt = 0, secondAt = 0;
     static uint8_t blocks = 0, good = 0;
     static float secSum = 0, secRaw = 0;

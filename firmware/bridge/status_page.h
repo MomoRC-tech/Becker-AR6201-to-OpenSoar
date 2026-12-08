@@ -261,10 +261,10 @@ static String statusJson() {
         snprintf(part, sizeof(part), "\"wifi\":{\"mode\":\"network\",\"ip\":\"%s\",\"rssi_dbm\":%d",
                  WiFi.localIP().toString().c_str(), (int)WiFi.RSSI());
         out += part;
-        if (const uint32_t to = dialNetTarget.load()) {  // step 4a increment 4: the phone the bridge dials
+        if (const uint32_t to = appSessions.netTarget.load()) {  // step 4a increment 4: the phone the bridge dials
             static const char* const kSource[] = {"settings page", "last phone seen", "gateway"};
             snprintf(part, sizeof(part), ",\"dial_to\":\"%s\",\"dial_source\":\"%s\"", IPAddress(to).toString().c_str(),
-                     kSource[dialNetSource.load() % 3]);
+                     kSource[appSessions.netSource.load() % 3]);
             out += part;
         }
         out += "},";
