@@ -281,14 +281,14 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 > **Selected** (owner, 2026-12-08; WP11):
 > - The bridge keeps a log for the pilot's debrief and for diagnosis: one record a minute, events, and a FLARM traffic debrief.
 > - It reads copies of the Zander, FLARM and radio data only. Forwarded bytes stay unchanged, and it never sends anything to FLARM or the radio.
-> - Other aircraft: no ID, record or path is stored; only counts, the nearest distance per minute and warnings (owner, 2026-12-08; S305, S306). Aircraft flagged "no track" are left out of these values.
+> - Other aircraft: no ID, record or path is stored; only counts, the nearest aircraft's distance and height difference per minute, the farthest aircraft heard and warnings (owner, 2026-12-08; S305, S306). Aircraft flagged "no track" are left out of these values and only counted.
 
 | Item | Rule |
 | --- | --- |
 | Questions it answers | **Pilot:** flights and their times; height, ground speed and rough track; radio frequencies used; FLARM warnings; traffic met. **Diagnosis:** restart and its reason, low supply, chip temperature, an instrument gone silent, the phone dropped off, a session left open, low memory, serial receive errors |
-| Minute record | Supply lowest, mean and highest, seconds below the threshold; chip temperature; phones on Wi-Fi and the weakest signal; per port: bytes received, receive errors, connected apps; lowest free memory; one GPS point (position, GPS height, ground speed); FLARM: sending, GPS and power state, aircraft received, aircraft within 1 km, nearest aircraft's distance |
+| Minute record | Supply lowest, mean and highest, seconds below the threshold; chip temperature; phones on Wi-Fi and the weakest signal; per port: bytes received, receive errors, connected apps; lowest free memory; one GPS point (position, GPS height, ground speed); FLARM: sending, GPS and power state, aircraft received, nearest aircraft's distance and height difference, aircraft within 1 km, farthest aircraft heard |
 | Events | Start with reset reason; radio active and standby frequency as the radio reports a change; FLARM warning (level, kind, direction, distance, height difference); FLARM error; FLARM versions |
-| Aircraft met | Counts and the nearest distance in the minute record, and FLARM warnings. No record, path or replay of another aircraft (S305, S306) |
+| Aircraft met | The FLARM values of the minute record, FLARM warnings and the no-track count. No record, path or replay of another aircraft (S305, S306) |
 | No track | FLARM data port protocol 8 or later carries the flag: flagged aircraft are left out of the minute values; their warnings keep time and level only. Without the flag: of the FLARM values only sending, GPS and power state, aircraft received, and warnings with time and level; and the status page names the FLARM setting that enables the traffic debrief (S303) |
 | Stealth | Stored as FLARM sends it (altitude noise, no speed); use after landing is allowed (S303) |
 | FLARM setting | Recommended: output `91` (all sentences, protocol 9) at 19,200 baud or more ([open item 3](../project/open-items.md#installed-equipment)). Changing it in the aircraft is a separate step with the owner's approval at the ground test |
@@ -300,6 +300,7 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Rotation | Segment files of 8 kB; when full, the oldest segment is deleted. The page shows how far back the log goes and has a clear button |
 | Write timing | The status task appends once a minute: the minute record and the events since. A planned restart or firmware update saves the partial minute. A power cut, such as the master switch after landing, loses at most the last minute |
 | Download | The bridge converts records to CSV while sending; no CSV is stored |
+| No-track count | Per flight, the number of aircraft with "no track" met; no time, distance or direction. Their IDs stay in RAM only, to count each once |
 | Increments | Test-first, each with its own version and acceptance run: 1. record stream and rotation as a PC-tested module, with power cuts during a write; 2. minute records and events; 3. FLARM traffic; 4. viewer. Increment 1 is not installed on its own; the USB flash for the new table and the bench run come with increment 2 (owner, 2026-12-08) |
 
 ---
