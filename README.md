@@ -3,7 +3,7 @@
 # ✈️ Wi-Fi Bridge: Glider Avionics to OpenSoar
 
 <!-- ai-usage-badges:start -->
-<a href="#ai-development-usage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-usage/badges-dark.svg"><img src="docs/images/ai-usage/badges.svg" alt="AI tokens: 5.23B · Est. API cost: $1,982 · AI sessions: ≥547 · Est. active AI time: &gt;75 h · Timed bench tests: &gt;3 h"></picture></a>
+<a href="#ai-development-usage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-usage/badges-dark.svg"><img src="docs/images/ai-usage/badges.svg" alt="AI tokens: 5.23B · Est. API cost: $1,982 · AI sessions: ≥547 · Est. active AI time: &gt;75 h · Bench test target: &gt;6 h"></picture></a>
 <!-- ai-usage-badges:end -->
 
 <p align="center">
@@ -83,9 +83,10 @@ The usage totals summarize locally recorded Codex and Claude Code sessions attri
 Recorded activity 2025-12-19 to 2026-12-08 · Snapshot 2026-12-08.
 <!-- ai-usage-coverage:end -->
 
-The hour badges are fixed estimates through 2026-12-08.
+The hour badges show an AI activity estimate through 2026-12-08 and a bench-testing target.
 
 - **Active AI time** uses gaps between recorded events within Codex turns and Claude Code prompt-response activity, plus matched test-command intervals. Overlapping sessions count once. Ignoring gaps longer than 1–5 minutes gave roughly 80–95 elapsed hours. The estimate can include short waits.
+- **Bench test target** is more than 6 h of cumulative testing, including upcoming runs.
 - **Timed bench tests** counts about 3 h 18 min of distinct runs with explicit durations. It includes the heap soak, forwarding acceptance, and power-cut tests. Some tests ran unattended or overlapped with AI activity. [Source register entries S199, S235, S287, S291, S292, S294, S296, S300 and S301](docs/research/sources.md#source-register).
 
 To refresh the usage totals, run `python -B tools/update_ai_usage.py` on the Windows PC with CodeBurn installed and review the README and SVG diff. The generator publishes aggregate values and dates only.

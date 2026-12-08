@@ -13,8 +13,8 @@ from nav_graphics import THEMES, svg, text_width, tint, txt
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = "docs/images/ai-usage"
-# Historical estimates documented in README.md. Refreshing CodeBurn totals leaves them fixed.
-TIME_ESTIMATES = [("Est. active AI time", ">75 h"), ("Timed bench tests", ">3 h")]
+# The fixed estimate and target are documented in README.md.
+FIXED_TIME_BADGES = [("Est. active AI time", ">75 h"), ("Bench test target", ">6 h")]
 
 
 def run(*args, cwd=None):
@@ -118,7 +118,7 @@ def replace_block(readme, name, content, newline):
 def main():
     try:
         metrics, coverage = snapshot(codeburn_reports())
-        metrics.extend(TIME_ESTIMATES)
+        metrics.extend(FIXED_TIME_BADGES)
         path = ROOT / "README.md"
         readme = path.read_bytes().decode("utf-8")
         newline = "\r\n" if "\r\n" in readme else "\n"
