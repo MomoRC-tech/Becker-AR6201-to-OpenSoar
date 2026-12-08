@@ -22,7 +22,7 @@
 #define RECORD_PAYLOAD_MAX 255
 #define RECORD_OVERHEAD 5  // format, kind, length, CRC
 
-enum class RecordKind : uint8_t { Minute = 1, Event = 2, Encounter = 3, CloseCall = 4 };
+enum class RecordKind : uint8_t { Minute = 1, Event = 2 };
 
 struct Record {
     uint8_t format;
