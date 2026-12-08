@@ -77,7 +77,7 @@ Contributing, or working as a coding agent? Start with the [work instructions](A
 
 ### AI development usage
 
-The badges summarize locally recorded Codex and Claude Code sessions attributed to this repository and its Git worktrees. Tokens include cache reads and writes. The estimated cost uses CodeBurn's API pricing in USD. Subscription billing is separate. Older logs and cloud-only sessions may be missing, so the snapshot can undercount usage.
+The badges summarize locally recorded Codex and Claude Code sessions attributed to this repository and its Git worktrees. Tokens include cache reads and writes. The estimated cost uses CodeBurn's API list prices in USD. Subscription billing is separate. Session count indicates activity. Active work time is still unmeasured because session durations include idle gaps and can overlap. Older logs and cloud-only sessions may be missing, so the snapshot can undercount usage.
 
 <!-- ai-usage-coverage:start -->
 Recorded activity 2025-12-19 to 2026-12-08 · Snapshot 2026-12-08.
