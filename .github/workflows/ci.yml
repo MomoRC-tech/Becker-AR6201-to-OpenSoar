@@ -42,6 +42,10 @@ jobs:
         run: |
           g++ -std=c++17 -fsanitize=address,undefined tools/host_planned_restart/planned_restart_test.cpp -o /tmp/bridge-planned-restart-test
           /tmp/bridge-planned-restart-test
+      - name: Host record stream test
+        run: |
+          g++ -std=c++17 -fsanitize=address,undefined tools/host_record_stream/record_stream_test.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-record-stream-test
+          /tmp/bridge-record-stream-test
       - name: Documentation check
         run: |
           if [ -f tools/check_docs.py ]; then

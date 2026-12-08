@@ -288,7 +288,7 @@ Errors, warnings and one line per start, kept through power cuts ([plan](../../d
 | Start numbers | From the [lifetime record](#lifetime-record), so they keep counting through power cuts; *Reset lifetime record* starts them again at 1 |
 | Times | The clock time if the bridge knew it when the line was saved, otherwise seconds after that start (`+95.1s`) |
 | Flash writes | The status task appends new lines at most every 10 s, in one write; opening the page does not add a write, so the last few seconds may follow on the next reload. Lines written just before a crash or restart are still in RAM at the next start and are saved then. If more lines arrive than the RAM log holds before they are saved, a warning line says so |
-| Storage | LittleFS on the 128 kB `spiffs` partition, formatted on first use. File `/saved.log`; above 32 kB it becomes `/saved.old` and the older one is deleted, so both stay below about 64 kB. Survives OTA updates; a full flash erase over USB clears it |
+| Storage | LittleFS on the `spiffs` partition (384 kB with [`partitions.csv`](partitions.csv), 128 kB on a board still on `min_spiffs`; [ADR-05](../../docs/design/architecture.md#adr-05)), formatted on first use. File `/saved.log`; above 32 kB it becomes `/saved.old` and the older one is deleted, so both stay below about 64 kB. Survives OTA updates; a full flash erase over USB clears it |
 | Saved view | Lines grouped by start, errors red, warnings amber; *Reload*, *Save* as a text file. Read-only |
 | Clear | Settings page, *Records*, *Clear saved log* |
 
@@ -302,7 +302,7 @@ Bench check: `python tools/records_test.py <bridge address>` also checks the sav
 
 ## 11. 🔨 Build
 
-Same toolchain and partition scheme as the [OTA loader](../ota-loader/README.md#build): Arduino-ESP32 3.3.x, board **ESP32 Dev Module**, Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**, CPU Frequency **160MHz (WiFi/BT)** (fewer heap dips than 80 MHz, S199; 240 MHz runs too hot, S187).
+Same toolchain as the [OTA loader](../ota-loader/README.md#build): Arduino-ESP32 3.3.x, board **ESP32 Dev Module**, Partition Scheme **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)** with its table replaced by [`partitions.csv`](partitions.csv) (two app slots of 1.75 MB, 384 kB file system; [ADR-05](../../docs/design/architecture.md#adr-05)), CPU Frequency **160MHz (WiFi/BT)** (fewer heap dips than 80 MHz, S199; 240 MHz runs too hot, S187).
 
 Build environment. Record the new versions here when the toolchain is upgraded. The 0.5.30 bench tests ran on board package 3.3.12 (ESP-IDF v5.5.5, gcc 14.2.0); the release [`esp32-original-final`](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases/tag/esp32-original-final) keeps that set with its image (`TOOLCHAIN.md`).
 
@@ -313,6 +313,7 @@ Build environment. Record the new versions here when the toolchain is upgraded. 
 | Board manager URL | `https://espressif.github.io/arduino-esp32/package_esp32_index.json`; without it arduino-cli does not offer new versions |
 | esptool, OTA upload | esptool 5.3.1 and `espota.py` from the board package |
 | FQBN | `esp32:esp32:esp32:PartitionScheme=min_spiffs,CPUFreq=160` |
+| Partition table, size limit | [`partitions.csv`](partitions.csv); `upload.maximum_size=1835008` (one app slot), set by the build script |
 | Libraries | Only those bundled with the board package |
 | Python for `tools/build_bridge.py` | 3.12 |
 
@@ -348,6 +349,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.41** | 🔧 bench | Flight log record stream, [`record_stream.h`](record_stream.h) (WP11 increment 1, [ADR-13](../../docs/design/architecture.md#adr-13)), and [`partitions.csv`](partitions.csv). The module is not called yet: same behaviour as 0.5.40. Not installed (S307) | 1,196,316 | 75,182 | — | — |
 | **0.5.40** | 🔧 bench | Dialled sessions get TCP keepalive: `appKeepalive()` also switches `SO_KEEPALIVE` on, which the core does only for accepted sockets. An app that vanishes without a close is now dropped after about 12 s on every port, not kept until a restart (S302) | 1,196,316 | 75,182 | — | — |
 | **0.5.39** | 🔧 bench | App ports, radio port, navigation scan and bench helpers as `.h/.cpp` modules; `bridge.ino` keeps `setup()`, `loop()` and the forwarding loop. Last increment of [ADR-12](../../docs/design/architecture.md#adr-12). Same behaviour as 0.5.38 (S300) | 1,196,284 | 75,182 | — | — |
 | **0.5.38** | 🔧 bench | Status, settings, monitor and log pages, lifetime record, saved log, chip temperature and supply voltage as `.h/.cpp` modules, increment b of [ADR-12](../../docs/design/architecture.md#adr-12). Same behaviour as 0.5.37 (S299) | 1,195,384 | 75,182 | — | — |
