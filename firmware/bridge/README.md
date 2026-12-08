@@ -348,6 +348,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.39** | 🔧 bench | App ports, radio port, navigation scan and bench helpers as `.h/.cpp` modules; `bridge.ino` keeps `setup()`, `loop()` and the forwarding loop. Last increment of [ADR-12](../../docs/design/architecture.md#adr-12). Same behaviour as 0.5.38 (S300) | 1,196,284 | 75,182 | — | — |
 | **0.5.38** | 🔧 bench | Status, settings, monitor and log pages, lifetime record, saved log, chip temperature and supply voltage as `.h/.cpp` modules, increment b of [ADR-12](../../docs/design/architecture.md#adr-12). Same behaviour as 0.5.37 (S299) | 1,195,384 | 75,182 | — | — |
 | **0.5.37** | 🔧 bench | Web log and settings as `.h/.cpp` modules, increment a of [ADR-12](../../docs/design/architecture.md#adr-12). Same behaviour as 0.5.36 (S298) | 1,192,872 | 75,182 | — | — |
 | **0.5.36** | 🔧 bench | Planned-restart handshake module, host-tested ([ADR-11](../../docs/design/architecture.md#adr-11)); a firmware update now also keeps the lifetime operating time (S297) | 1,192,644 | 75,182 | — | — |

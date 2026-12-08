@@ -7,7 +7,7 @@
 // Drives only the module's interface with a fake clock, a fake network and fake ports, and
 // checks what an outsider sees: connects started and when, sessions taken over or ended,
 // refusals, log lines and status rows. Pins the rules as they behave in firmware 0.5.34.
-// The real adapters (lwIP, Wi-Fi, app slots) stay in bridge.ino and supply.h and are not tested.
+// The real adapters (lwIP, Wi-Fi, app slots) stay in app_ports.cpp, radio_port.cpp and supply.cpp and are not tested.
 
 #include <cassert>
 #include <cstdint>

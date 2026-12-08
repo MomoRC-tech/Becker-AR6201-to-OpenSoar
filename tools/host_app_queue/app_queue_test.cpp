@@ -6,7 +6,7 @@
 //
 // Pins the queue rules as they behave on the bridge, quirks included: the plain cut, the
 // line resync and skip of Zander and FLARM, the stall and memory-guard timing. Sockets,
-// the heap guard threshold and the closing of apps stay in bridge.ino and are not tested.
+// the heap guard threshold and the closing of apps stay in app_ports.cpp and are not tested.
 
 #include <cassert>
 #include <cstdint>

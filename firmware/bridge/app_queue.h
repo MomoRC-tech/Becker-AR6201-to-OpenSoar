@@ -7,7 +7,7 @@
  * full while the phone's acknowledgements are on their way); the loop sends it
  * on the next passes.
  *
- * No sockets, globals or millis() in here: the caller passes the time. bridge.ino
+ * No sockets, globals or millis() in here: the caller passes the time. app_ports.cpp
  * owns the queues, sends their data, closes stalled apps and logs.
  * Host test: tools/host_app_queue/app_queue_test.cpp.
 *********************************************************************************/
@@ -21,7 +21,7 @@
 #define APP_QUEUE 2048      // bytes per app, about 1 s at 19200 baud
 #define NAV_RESYNC_MAX 512  // skip at most this many bytes looking for a line end (NMEA sentences are up to 82)
 
-// Plain struct: bridge.ino takes it from the heap with malloc() only while its app is
+// Plain struct: app_ports.cpp takes it from the heap with malloc() only while its app is
 // connected (0.5.15, S186), so reset() starts it.
 struct AppQueue {
     uint16_t len;

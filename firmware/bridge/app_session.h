@@ -47,7 +47,7 @@
 #define SESSION_REFUSED_LOG_MS 30000  // a surplus connection: one log line per 30 s at most
 
 static constexpr int SESSION_PORTS = 3;    // ports of one session object at most
-static constexpr int SESSION_TARGETS = 4;  // phones per port (bridge.ino: MAX_NMEA_CLIENTS)
+static constexpr int SESSION_TARGETS = 4;  // phones per port (app_ports.h: MAX_NMEA_CLIENTS)
 static constexpr int SESSION_TASKS = 2;    // loop task, status task
 static constexpr int SESSION_STATIONS = 16;
 

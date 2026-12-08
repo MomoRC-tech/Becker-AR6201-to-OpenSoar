@@ -8,7 +8,7 @@
 // calling task waits, the fake clock runs the other task's tick, as the real other task
 // would. Checks what an outsider sees: which side closed its apps and saved, in which
 // order, the log lines, the time spent and whether the bridge rebooted.
-// The real sides (sockets, lifetime counters) stay in bridge.ino and supply.h.
+// The real sides (sockets, lifetime counters) stay in app_ports.cpp and supply.cpp.
 
 #include <cassert>
 #include <cstdint>

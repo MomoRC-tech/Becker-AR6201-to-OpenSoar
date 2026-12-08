@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297); `.h/.cpp` modules (ADR-12) selected. Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297); `.h/.cpp` modules (ADR-12) in 0.5.37–0.5.39 (S298–S300). Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -65,7 +65,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-09](#adr-09) | Per-app NMEA queue as a socket-free module | ✅ Selected; in 0.5.34 (S294) |
 | [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected; in 0.5.35 (S296) |
 | [ADR-11](#adr-11) | Planned-restart handshake module | ✅ Selected; in 0.5.36 (S297) |
-| [ADR-12](#adr-12) | `.h/.cpp` modules instead of include-order rules | ✅ Selected; in three increments, 0.5.37–0.5.39 |
+| [ADR-12](#adr-12) | `.h/.cpp` modules instead of include-order rules | ✅ Selected; in 0.5.37–0.5.39 (S298–S300) |
 
 <a id="adr-00"></a>
 
@@ -211,11 +211,11 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Port adapter | Free slot, open slots, how the app left an open session (alive, reset, closed; Becker and supply always say alive), take over a connected socket (socket setup included: blocking mode, no delay, keepalive), end a session, TCP port, name and the wording of the end line. Supply also reports when its app last took data |
 | Dial schedule | Retry 3 s; connect timeout 1 s; after 3 silent attempts in a row every 30 s; any answer resets the count. One connect in progress across both tasks. A finished connect with no free slot (Becker: the radio got an owner) is dropped without counting as a failure. Setup or take-over failure counts as "error" |
 | Targets | Hotspot: one target per station address inside the hotspot subnet, station list read once a second; a station that leaves ends its session. Network mode: the loop task chooses once a second (settings page → last phone seen → gateway; never the own address) and stores it in the shared object; the status task reads it |
-| Last phone | The module decides which accepted address counts (not with a settings-page address, not in hotspot mode, not the own or an invalid address). Loading and saving it in flash stays in `bridge.ino` |
+| Last phone | The module decides which accepted address counts (not with a settings-page address, not in hotspot mode, not the own or an invalid address). Loading and saving it in flash stays outside, in `app_ports.cpp` since 0.5.39 |
 | Budget | 6 app connections across all ports and both tasks; accepted and dialled sessions count the same. The accept check answers "take" or "refuse" and paces the refusal line to one per 30 s. Slot choice, radio readiness, keepalive and queue memory stay with the callers |
 | Accept over a dialled slot | Callers tell the module when an accepted app takes a slot; a dialled target there waits 3 s before its next attempt |
 | Supply stall | The module's stall check ends a supply app that took no data for 60 s, with the same reason text. `supply.h` calls it after each sentence send, as before: a check every tick would also close apps while there is no plausible reading and no sentence is sent. Zander and FLARM keep the `AppQueue` stall check ([ADR-09](#adr-09)) |
-| Status rows | The module returns address, attempts and state per target. `bridge.ino` keeps the copy under the lock, the 100 ms publish pace and the JSON |
+| Status rows | The module returns address, attempts and state per target. `app_ports.cpp` (until 0.5.38 `bridge.ino`) keeps the copy under the lock, the 100 ms publish pace and the JSON |
 | Planned restart | `dropPending()` closes the connects in progress for the task's ports. The restart handshake is [ADR-11](#adr-11) |
 | Stays outside | Radio ownership and handover ([ADR-01](#adr-01)), the app queue ([ADR-09](#adr-09)), the restart handshake ([ADR-11](#adr-11)), `.h/.cpp` split (candidate 3) |
 | Host test | `tools/host_app_session/app_session_test.cpp`, built like the app queue test and run in CI, with a fake clock, network and ports. One case per rule in issue #7's testing list, plus the supply stall |
@@ -266,6 +266,7 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Increments | Each with its own version and push. **a**, 0.5.37: `weblog`, `settings` (the settings host test also compiles `settings.cpp`). **b**, 0.5.38: `lifetime`, `savedlog`, `chiptemp`, `monitor`, `log_page`, `settings_page`, `supply`, `status_page`. **c**, 0.5.39: `bridge.ino`'s own modules: app ports and dial status, radio port, `nav_scan`, `bench` |
 | Checks | Each increment: CI build of both variants, flash and static RAM within about 1 % of the previous version, [loop check](../../firmware/bridge/README.md#loop-check), the planned-restart check, status, settings and log pages load. Increment c moves forwarding code and adds a 5-minute acceptance run ([test plan](../project/testing.md)) |
 | End of WP12 | After increment c, WP12's closing 30-minute run on 0.5.39, with network-mode dialling ([ADR-10](#adr-10)) |
+| Implemented | 2026-12-08: weblog and settings in 0.5.37 (S298), the web-side modules in 0.5.38 (S299), app ports, radio port, navigation scan and bench helpers in 0.5.39 (S300). Restart, loop and page checks the same as before; the 0.5.39 acceptance run matches 0.5.35 apart from a lower memory minimum (69 kB), to be watched in the closing run |
 
 ---
 

@@ -19,7 +19,7 @@
 
 // Planned restart (planned_restart.h, ADR-11): before it every task ends its app
 // connections with a FIN, so the apps see the close and reconnect by themselves. The
-// sides: navRestartSide (bridge.ino, loop task), statusRestartSide (supply.cpp, status task).
+// sides: navRestartSide (app_ports.cpp, loop task), statusRestartSide (supply.cpp, status task).
 struct BridgeRestartSystem : RestartSystem {
     uint32_t now() override { return millis(); }
     void sleep(uint32_t ms) override { delay(ms); }
