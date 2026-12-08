@@ -14,14 +14,13 @@
 
 <a id="get-started"></a>
 
-## 1. Get started
-
 <p align="center">
-<a href="docs/hardware/build-guide.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-build-dark.svg"><img src="docs/images/nav/card-build.svg" alt="Build one: parts to bench check" width="48%"></picture></a>
-<a href="docs/manual/user-manual.md#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-setup-dark.svg"><img src="docs/images/nav/card-setup.svg" alt="Set it up: Wi-Fi and OpenSoar in four steps" width="48%"></picture></a>
+<a href="docs/hardware/build-guide.md"><img src="docs/images/nav/card-build-dark.svg" alt="Build one: parts to bench check" width="48%"></a>
+<a href="docs/manual/user-manual.md#quick-start"><img src="docs/images/nav/card-setup-dark.svg" alt="Set it up: Wi-Fi and OpenSoar in four steps" width="48%"></a>
 </p>
 <p align="center">
-<a href="docs/manual/user-manual.md#troubleshooting"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-use-dark.svg"><img src="docs/images/nav/card-use.svg" alt="Troubleshoot: connection and data problems" width="48%"></picture></a>
+<a href="docs/manual/user-manual.md#troubleshooting"><img src="docs/images/nav/card-use-dark.svg" alt="Troubleshoot: connection and data problems" width="48%"></a>
+<a href="#developers"><img src="docs/images/nav/card-developers-dark.svg" alt="For developers: roadmap, firmware and docs" width="48%"></a>
 </p>
 
 > [!NOTE]
@@ -30,42 +29,40 @@
 > [!WARNING]
 > Keep aircraft equipment disconnected during bench checks. Connecting the bridge in the aircraft needs separate approval and a check of the installed wiring and radio revision. Leave the existing installation in place as a backup.
 
-<a href="#get-started"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/menu-readme-1-dark.svg"><img src="docs/images/nav/menu-readme-1.svg" alt="1 · Get started" height="30"></picture></a> <a href="#features"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/menu-readme-2-dark.svg"><img src="docs/images/nav/menu-readme-2.svg" alt="2 · Features" height="30"></picture></a> <a href="#developers"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/menu-readme-3-dark.svg"><img src="docs/images/nav/menu-readme-3.svg" alt="3 · For developers" height="30"></picture></a> <!-- page-menu -->
-
 ---
 
 <a id="features"></a>
 
-## 2. Features
+## Features
 
 <p align="center">
-<a href="docs/manual/user-manual.md#connect-opensoar" title="Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-instruments-dark.svg"><img src="docs/images/nav/feature-instruments.svg" alt="Instruments on your phone: Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi." width="48%"></picture></a>
-<a href="docs/manual/user-manual.md#connect-opensoar" title="Coming soon: Becker AR6201 standby tuning from OpenSoar through its built-in AR62xx driver."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-radio-dark.svg"><img src="docs/images/nav/feature-radio.svg" alt="Radio from OpenSoar: Coming soon: Becker AR6201 standby tuning from OpenSoar through its built-in AR62xx driver." width="48%"></picture></a>
+<a href="docs/manual/user-manual.md#connect-opensoar" title="Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi."><img src="docs/images/nav/feature-instruments-dark.svg" alt="Instruments on your phone: Flight and navigation data from the Zander ZS1 and traffic from the Classic FLARM, shown in stock OpenSoar over Wi-Fi." width="48%"></a>
+<a href="docs/manual/user-manual.md#connect-opensoar" title="Coming soon: Becker AR6201 standby tuning from OpenSoar through its built-in AR62xx driver."><img src="docs/images/nav/feature-radio-dark.svg" alt="Radio from OpenSoar: Coming soon: Becker AR6201 standby tuning from OpenSoar through its built-in AR62xx driver." width="48%"></a>
 </p>
 <p align="center">
-<a href="docs/manual/user-manual.md#join-wifi" title="The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-internet-dark.svg"><img src="docs/images/nav/feature-internet.svg" alt="Phone keeps its internet: The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking." width="48%"></picture></a>
-<a href="docs/manual/user-manual.md#behaviour" title="After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-reconnect-dark.svg"><img src="docs/images/nav/feature-reconnect.svg" alt="Reconnects by itself: After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone." width="48%"></picture></a>
+<a href="docs/manual/user-manual.md#join-wifi" title="The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking."><img src="docs/images/nav/feature-internet-dark.svg" alt="Phone keeps its internet: The bridge connects to OpenSoar by itself, so the phone keeps mobile internet for weather and live tracking." width="48%"></a>
+<a href="docs/manual/user-manual.md#behaviour" title="After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone."><img src="docs/images/nav/feature-reconnect-dark.svg" alt="Reconnects by itself: After a power cut, a restart or a Wi-Fi gap the data returns in OpenSoar without touching the phone." width="48%"></a>
 </p>
 <p align="center">
-<a href="docs/manual/user-manual.md#restart" title="Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-recovery-dark.svg"><img src="docs/images/nav/feature-recovery.svg" alt="Recovers from faults: Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep." width="48%"></picture></a>
-<a href="docs/manual/user-manual.md#web-pages" title="Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-browser-dark.svg"><img src="docs/images/nav/feature-browser.svg" alt="Setup in the browser: Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate." width="48%"></picture></a>
+<a href="docs/manual/user-manual.md#restart" title="Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep."><img src="docs/images/nav/feature-recovery-dark.svg" alt="Recovers from faults: Self-checks restart a hung bridge, stuck apps are dropped, and new settings roll back unless you press Keep." width="48%"></a>
+<a href="docs/manual/user-manual.md#web-pages" title="Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate."><img src="docs/images/nav/feature-browser-dark.svg" alt="Setup in the browser: Live status per instrument, settings, a data monitor and a log in the phone's browser; Detect finds the baud rate." width="48%"></a>
 </p>
 <p align="center">
-<a href="docs/manual/user-manual.md#web-pages" title="Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/feature-health-dark.svg"><img src="docs/images/nav/feature-health.svg" alt="Health at a glance: Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes." width="48%"></picture></a>
+<a href="docs/manual/user-manual.md#web-pages" title="Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes."><img src="docs/images/nav/feature-health-dark.svg" alt="Health at a glance: Supply voltage in OpenSoar, a 12-hour voltage chart, chip temperature and a lifetime record of hours and extremes." width="48%"></a>
 </p>
 
 ---
 
 <a id="developers"></a>
 
-## 3. For developers
+## For developers
 
 <p align="center">
-<a href="docs/project/roadmap.md#work-packages"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-dev-roadmap-dark.svg"><img src="docs/images/nav/card-dev-roadmap.svg" alt="Roadmap and status" width="48%"></picture></a>
-<a href="docs/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-dev-docs-dark.svg"><img src="docs/images/nav/card-dev-docs.svg" alt="All documentation" width="48%"></picture></a>
+<a href="docs/project/roadmap.md#work-packages"><img src="docs/images/nav/card-dev-roadmap-dark.svg" alt="Roadmap and status" width="48%"></a>
+<a href="docs/README.md"><img src="docs/images/nav/card-dev-docs-dark.svg" alt="All documentation" width="48%"></a>
 </p>
 <p align="center">
-<a href="firmware/bridge/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/nav/card-dev-firmware-dark.svg"><img src="docs/images/nav/card-dev-firmware.svg" alt="Firmware and tools" width="48%"></picture></a>
+<a href="firmware/bridge/README.md"><img src="docs/images/nav/card-dev-firmware-dark.svg" alt="Firmware and tools" width="48%"></a>
 </p>
 
 Contributing? Start with the [work instructions](AGENTS.md). Earlier snapshots are in [GitHub Releases](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/releases).
@@ -75,7 +72,7 @@ Contributing? Start with the [work instructions](AGENTS.md). Earlier snapshots a
 ### AI development usage
 
 <!-- ai-usage-badges:start -->
-<a href="#ai-development-usage"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-usage/badges-dark.svg"><img src="docs/images/ai-usage/badges.svg" alt="AI tokens: 5.23B · Est. API cost: $1,982 · AI sessions: ≥547 · Est. active AI time: &gt;75 h · Bench test target: &gt;6 h"></picture></a>
+<a href="#ai-development-usage"><img src="docs/images/ai-usage/badges-dark.svg" alt="AI tokens: 5.23B · Est. API cost: $1,982 · AI sessions: ≥547 · Est. active AI time: &gt;75 h · Bench test target: &gt;6 h"></a>
 <!-- ai-usage-badges:end -->
 
 The usage totals summarize locally recorded Codex and Claude Code sessions attributed to this repository and its Git worktrees. Tokens include cache reads and writes. The estimated cost uses CodeBurn's API list prices in USD. Subscription billing is separate. Older logs and cloud-only sessions may be missing, so the snapshot can undercount usage.

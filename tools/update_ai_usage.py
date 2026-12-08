@@ -123,9 +123,8 @@ def main():
         readme = path.read_bytes().decode("utf-8")
         newline = "\r\n" if "\r\n" in readme else "\n"
         markup = (
-            '<a href="#ai-development-usage"><picture>'
-            f'<source media="(prefers-color-scheme: dark)" srcset="{ASSETS}/badges-dark.svg">'
-            f'<img src="{ASSETS}/badges.svg" alt="{escape(alt_text(metrics))}"></picture></a>'
+            '<a href="#ai-development-usage">'
+            f'<img src="{ASSETS}/badges-dark.svg" alt="{escape(alt_text(metrics))}"></a>'
         )
         updated = replace_block(readme, "ai-usage-badges", markup, newline)
         updated = replace_block(updated, "ai-usage-coverage", coverage, newline)

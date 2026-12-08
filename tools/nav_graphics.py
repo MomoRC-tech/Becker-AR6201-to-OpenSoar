@@ -1,8 +1,8 @@
 """Generate the documentation's navigation graphics: menu cards, feature cards, pills and state strips.
 
 Usage (from the repository root):  python tools/nav_graphics.py [--preview out.html] [--snippets]
-Writes light and dark SVGs into docs/images/nav. Pages show them with <picture>, so
-GitHub picks the variant that matches its theme. Section menus are rebuilt from each
+Writes light and dark SVGs into docs/images/nav. The README uses dark artwork.
+Other pages use <picture> so GitHub picks the variant that matches its theme. Section menus are rebuilt from each
 docs page's numbered H2 sections and written into the page; run the script after
 adding or renaming a section. Step strips and state strips are edited below. Check the
 preview in a browser, commit script, SVGs and pages together.
@@ -25,6 +25,7 @@ TONES = {
     "use": ("#00897b", "#e0f2f1", "#0f2e2b"),
     "build": ("#e8710a", "#fdeedd", "#33230f"),
     "ref": ("#5b6b7a", "#eceff1", "#1e252c"),
+    "dev": ("#8957e5", "#f0e7ff", "#241a39"),
     "neutral": ("#6e7781", "#f6f8fa", "#151b23"),
     "busy": ("#1f6feb", "#ddf4ff", "#0c2d6b"),
     "good": ("#1a7f37", "#dafbe1", "#0f2d19"),
@@ -94,10 +95,11 @@ def txt(x, y, s, size, color, bold=False, anchor="start"):
 
 # ------------------------------------------------------------------ menu cards
 
-def card(name, kind, tone, title, sub, w=300, h=72):
+def card(name, kind, tone, title, sub, w=300, h=72, *, highlighted=False):
     def draw(th, t):
-        c, _ = tint(tone, t)
-        return [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="12" fill="{th["card"]}" stroke="{th["line"]}" stroke-width="1.5"/>',
+        c, surface = tint(tone, t)
+        fill, stroke = (surface, c) if highlighted else (th["card"], th["line"])
+        return [f'<rect x="0.75" y="0.75" width="{w - 1.5}" height="{h - 1.5}" rx="12" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>',
                 f'<rect x="0.75" y="{h / 2 - 16}" width="3.5" height="32" rx="1.75" fill="{c}"/>',
                 *icon(kind, 38, h / 2, c),
                 txt(68, h / 2 - 3, title, 17, th["ink"], bold=True),
@@ -151,7 +153,7 @@ def feature_grid(rel=""):
     """README markup for linked feature cards, two per row."""
     rows = []
     for start in range(0, len(FEATURES), 2):
-        cells = [f'<a href="{rel}{link}" title="{escape(hover)}">{picture(f"feature-{n}", f"{title}: {hover}", rel + "docs/images/nav", width="48%")}</a>'
+        cells = [f'<a href="{rel}{link}" title="{escape(hover)}"><img src="{rel}docs/images/nav/feature-{n}-dark.svg" alt="{escape(f"{title}: {hover}")}" width="48%"></a>'
                  for n, _, _, title, _, _, hover, link in FEATURES[start:start + 2]]
         rows.append('<p align="center">\n' + "\n".join(cells) + "\n</p>")
     return "\n".join(rows)
@@ -475,10 +477,11 @@ def links(prefix, items, rel):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    # README: three user paths, then three developer cards
+    # README: user paths, developer entry point, then developer links
     cards = [card("card-build", "chip", "build", "Build one", "Parts to bench check"),
              card("card-setup", "wifi", "use", "Set it up", "Wi-Fi and OpenSoar in 4 steps"),
              card("card-use", "book", "use", "Troubleshoot", "Connection and data problems"),
+             card("card-developers", "code", "dev", "For developers", "Roadmap, firmware and docs", highlighted=True),
              card("card-dev-roadmap", "map", "ref", "Roadmap and status", "Current focus, next steps"),
              card("card-dev-docs", "list", "ref", "All documentation", "Design, research, sources"),
              card("card-dev-firmware", "code", "ref", "Firmware and tools", "Build, upload, bench tests")]
