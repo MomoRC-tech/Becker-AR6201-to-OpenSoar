@@ -77,10 +77,12 @@ uint8_t ioBuf[BUFFERSIZE];
 
 // Every app connection: TCP keepalive after 5 s idle, three probes 3 s apart, so the
 // connection of a phone that left (Wi-Fi off, out of range) is closed after about 14 s
-// even on a quiet port. The core turns keepalive on at accept, with lwIP's 2 h default.
+// even on a quiet port. The core turns keepalive on at accept only, with lwIP's 2 h default;
+// 0.5.40: a dialled socket had the timing but keepalive off, so it is switched on here (S302).
 bool appKeepalive(WiFiClient& c) {
-    const int idle = 5, interval = 3, probes = 3;
-    return c.setSocketOption(IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle)) == 0 &&
+    const int on = 1, idle = 5, interval = 3, probes = 3;
+    return c.setSocketOption(SOL_SOCKET, SO_KEEPALIVE, &on, sizeof(on)) == 0 &&
+           c.setSocketOption(IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle)) == 0 &&
            c.setSocketOption(IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval)) == 0 &&
            c.setSocketOption(IPPROTO_TCP, TCP_KEEPCNT, &probes, sizeof(probes)) == 0;
 }
