@@ -95,7 +95,7 @@ All risks are open.
 | --- | :-: | --- | --- |
 | K01 | P0 | The wrong manual or radio variant leads to incompatible wiring — Becker publishes separate manuals per hardware generation (S03). | Match model, revision and connector view before wiring |
 | K02 | P0 | A standby command carries an unknown or stale active frequency (F04). | Check both frequencies on the radio during [stock driver validation](../research/becker-driver.md#consequences), including after a local frequency change |
-| K03 | P0 | Binary writes are truncated or report false success (F02/F03). | Compare stock app traffic to the expected frame and confirm the result on the radio (S12) |
+| K03 | P0 | Binary writes are truncated or report false success (F02/F03). | Compare stock app traffic to the expected frame and confirm the result on the radio (S12). Truncation fix integrated upstream, not yet released (S295) |
 | K04 | P0 | Bridge overflow, several writers or debug output corrupt radio traffic (S05/S06). | Firmware audit, byte-exact load and failure tests, separate radio path |
 | K05 | P0 | The new bridge interrupts navigation data. | Compare with today's installation; coexistence tests (WP6) |
 | K06 | P0 | A simulator only repeats the driver's own assumptions. | Independent protocol evidence; label synthetic tests; simulation is never acceptance |

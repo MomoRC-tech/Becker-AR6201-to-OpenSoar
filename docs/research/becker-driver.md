@@ -23,7 +23,7 @@ The findings were checked against OpenSoar 7.46.26.1, test build 7.47.27.t09 and
 
 | Area | Finding |
 | --- | --- |
-| Sending | `Send()` ignores `msg_size` and passes a character pointer. The `string_view` overload stops at the first zero byte, so binary commands get cut off. |
+| Sending | `Send()` ignores `msg_size` and passes a character pointer. The `string_view` overload stops at the first zero byte, so binary commands get cut off. Fixed on `work` and `work26`, release and radio checks open (S295, [#5](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5)). |
 | Acknowledgment | `Send()` sets ACK itself after writing; nothing on the receive side sets it. "Success" says nothing about the radio accepting the command. |
 | Start-up | `radio_para` holds uninitialised values, and both frequencies are read to build a command before any status has arrived. |
 | Framing | Every `0xA5` byte restarts reception, even inside the payload or CRC. |
