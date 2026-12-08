@@ -61,7 +61,7 @@ Firmware 0.5.7 adds **Detect** to the two RS-232 inputs on the [settings page](.
 
 ## 3. 📈 Persistent telemetry and diagnostics (WP11)
 
-For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM trim](firmware-plan.md#ram-trim).
+For the Wi-Fi bridge on the original ESP32. Start after WP6 step 5 and the [RAM trim](firmware-plan.md#ram-trim). What the log keeps, including GPS points, radio frequency changes and the FLARM traffic debrief: [ADR-13](../design/architecture.md#adr-13).
 
 | Step | Work | Done when |
 | --- | --- | --- |

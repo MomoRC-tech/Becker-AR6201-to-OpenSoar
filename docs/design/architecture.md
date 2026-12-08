@@ -7,7 +7,7 @@
 How the bridge is split up, which hardware is selected, and the decisions behind it.
 
 > [!NOTE]
-> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297); `.h/.cpp` modules (ADR-12) in 0.5.37–0.5.39 (S298–S300). Building and testing are tracked in the [roadmap](../project/roadmap.md).
+> **Status:** hardware design (ADR-04), update path (ADR-05) and schematic role (ADR-06) selected; radio path (ADR-01), bridge firmware baseline (ADR-02) and supply-voltage report (ADR-07) selected; per-app NMEA queue module (ADR-09) in firmware 0.5.34 (S294); app session module (ADR-10) in 0.5.35 (S296); planned-restart handshake module (ADR-11) in 0.5.36 (S297); `.h/.cpp` modules (ADR-12) in 0.5.37–0.5.39 (S298–S300); flight and diagnostics log (ADR-13) selected for WP11. Building and testing are tracked in the [roadmap](../project/roadmap.md).
 
 <a href="#responsibilities"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-1-dark.svg"><img src="../images/nav/menu-design-architecture-1.svg" alt="1 · Who does what" height="30"></picture></a> <a href="#hardware"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-2-dark.svg"><img src="../images/nav/menu-design-architecture-2.svg" alt="2 · Hardware — one ESP32" height="30"></picture></a> <a href="#decisions"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-design-architecture-3-dark.svg"><img src="../images/nav/menu-design-architecture-3.svg" alt="3 · Decisions" height="30"></picture></a> <!-- page-menu -->
 
@@ -66,6 +66,7 @@ Pin-by-pin details: [signal wiring](../hardware/wiring.md) and [power and ground
 | [ADR-10](#adr-10) | App session module: dialler, socket budget, supply port | ✅ Selected; in 0.5.35 (S296) |
 | [ADR-11](#adr-11) | Planned-restart handshake module | ✅ Selected; in 0.5.36 (S297) |
 | [ADR-12](#adr-12) | `.h/.cpp` modules instead of include-order rules | ✅ Selected; in 0.5.37–0.5.39 (S298–S300) |
+| [ADR-13](#adr-13) | Flight and diagnostics log, with FLARM traffic debrief | ✅ Selected; WP11 |
 
 <a id="adr-00"></a>
 
@@ -267,6 +268,33 @@ Steps and checks: [WP12](../project/work-packages.md#engineering-skills).
 | Checks | Each increment: CI build of both variants, flash and static RAM within about 1 % of the previous version, [loop check](../../firmware/bridge/README.md#loop-check), the planned-restart check, status, settings and log pages load. Increment c moves forwarding code and adds a 5-minute acceptance run ([test plan](../project/testing.md)) |
 | End of WP12 | After increment c, WP12's closing 30-minute run on 0.5.39, with network-mode dialling ([ADR-10](#adr-10)) |
 | Implemented | 2026-12-08: weblog and settings in 0.5.37 (S298), the web-side modules in 0.5.38 (S299), app ports, radio port, navigation scan and bench helpers in 0.5.39 (S300). Restart, loop and page checks the same as before; the 0.5.39 acceptance run matches 0.5.35 apart from a lower memory minimum (69 kB), which did not recur in WP12's closing 30-minute run (78 kB, S301) |
+
+---
+
+<a id="adr-13"></a>
+
+### 3.13 ADR-13 — flight and diagnostics log
+
+> [!TIP]
+> **Selected** (owner, 2026-12-08; WP11):
+> - The bridge keeps a log for the pilot's debrief and for diagnosis: one record a minute, events, and a FLARM traffic debrief.
+> - It reads copies of the Zander, FLARM and radio data only. Forwarded bytes stay unchanged, and it never sends anything to FLARM or the radio.
+> - Other aircraft: no ID is ever stored. Per-aircraft data only when FLARM sends its "no track" flag; flagged aircraft are not stored.
+
+| Item | Rule |
+| --- | --- |
+| Questions it answers | **Pilot:** flights and their times; height, ground speed and rough track; radio frequencies used; FLARM warnings; traffic met. **Diagnosis:** restart and its reason, low supply, chip temperature, an instrument gone silent, the phone dropped off, a session left open, low memory, serial receive errors |
+| Minute record | Supply lowest, mean and highest, seconds below the threshold; chip temperature; phones on Wi-Fi and the weakest signal; per port: bytes received, receive errors, connected apps; lowest free memory; one GPS point (position, GPS height, ground speed); FLARM: sending, GPS and power state, aircraft received, nearest aircraft's distance and height difference, aircraft within 1 km, farthest aircraft heard |
+| Events | Start with reset reason; radio active and standby frequency as the radio reports a change; FLARM warning (level, kind, direction, distance, height difference); FLARM error; FLARM versions |
+| Aircraft met | One record per aircraft within 1.5 km and 300 m: type, start, duration; at the closest point: horizontal distance, height difference, clock position, closing speed, speed difference, its climb rate; highest warning; whether both circled together. The FLARM ID groups the messages in RAM only and is forgotten when the encounter ends |
+| Close calls | A warning, or closer than 300 m and 150 m vertically: the other aircraft's path for 40 s around the closest point, once a second, relative to the own nose; about 10 per flight at most |
+| No track | FLARM data port protocol 8 or later carries the flag: flagged aircraft are not stored; their warnings keep time and level only. Without the flag: of the FLARM values only sending, GPS and power state, aircraft received, and warnings with time and level; and the status page names the FLARM setting that enables the traffic debrief (S303) |
+| Stealth | Stored as FLARM sends it (altitude noise, no speed); use after landing is allowed (S303) |
+| FLARM setting | Recommended: output `91` (all sentences, protocol 9) at 19,200 baud or more ([open item 3](../project/open-items.md#installed-equipment)). Changing it in the aircraft is a separate step with the owner's approval at the ground test |
+| Time | Elapsed time per start; UTC from a valid `$GPRMC` (WP11 step 2) |
+| Export | CSV: minutes, events, aircraft met. Every row carries record format, firmware version, start number and UTC; an empty cell means not known |
+| Views | Flights, Traffic (summary, proximity chart, close-call replay, list), What happened, Timeline; offline on the phone. Throwaway [prototype](../../tools/prototypes/wp11_log/README.md) on invented data (S304) |
+| Size | Estimate: a busy 5-hour flight needs about 20 kB (S304). Record format, storage and rotation are WP11's next decisions ([roadmap](../project/roadmap.md)) |
 
 ---
 

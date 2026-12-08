@@ -78,7 +78,7 @@ M1 covers the installed instruments, their interfaces and the navigation baselin
 | :-: | --- | --- | --- | --- |
 | 1 | Radio | Type plate, article number, hardware/software versions of the reported AR6201-(022); J1 occupancy is [wiring item 7](#bench-hardware) | Tom | Matching manual and interface |
 | 2 | Zander ZS1 | Program version, baud and output settings, cable | Tom | Serial settings |
-| 3 | FLARM | Model and firmware (reported Classic, IGC series 6), socket used, baud and output settings | Tom | Serial settings |
+| 3 | FLARM | Model and firmware (reported Classic, IGC series 6), socket used, baud and output settings (`NMEAOUT`, `BAUD`). The traffic debrief needs output `91` at 19,200 baud or more ([ADR-13](../design/architecture.md#adr-13)); a change needs the owner's approval | Tom | Serial settings, traffic debrief |
 | 8 | Navigation baseline | Data types, update gaps, reconnect behaviour of today's setup | Owner / Tom | Acceptance limits for the new bridge |
 | 10 | Radio ground | Whether both P1 ground pins (13, 25) run to the battery minus, and whether the radio's grounding bolt is connected | Tom / owner | Confirms the radio cannot return its current through the bridge ([ground](../hardware/power.md#ground)) |
 

@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE – bridge log</title><style>
+:root{--s4:#f2a600;--bg:#fff;--ink:#191919;--dim:#666;--line:#e3e3e3;--s1:#257de0;--s2:#f47230;--s3:#00b894;--bad:#c93a3a}
+@media (prefers-color-scheme:dark){:root{--s4:#d28e05;--bg:#191919;--ink:#efefef;--dim:#9c9c9c;--line:#383838;--s1:#338ced;--s2:#e76624;--s3:#00a888;--bad:#ec6a6a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;padding:12px 12px 76px;max-width:760px;margin:auto}
+h1{font-size:17px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 4px}.dim{color:var(--dim);font-size:13px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.nums{display:flex;gap:18px;flex-wrap:wrap}.nums b{display:block;font-size:22px}
+svg{width:100%;display:block;touch-action:pan-y}text{fill:var(--dim);font-size:11px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px;background:var(--bg);border-top:1px solid var(--line)}
+nav a{flex:1;text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+nav a.on{border-color:var(--s1);font-weight:600}
+.key{display:inline-block;width:10px;height:3px;margin:0 4px 3px 10px}
+table{border-collapse:collapse;width:100%;font-size:13px}td{border-top:1px solid var(--line);padding:4px 6px 4px 0;vertical-align:top}
+.bad{color:var(--bad)}button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);margin-right:6px}
+.t0{background:var(--s1)}.t1{background:var(--s2)}.t2{background:var(--s3)}.t3{background:var(--s4)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px}
+input[type=range]{width:100%}.near{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+</style></head><body>
+<h1>Bridge log</h1><div class="dim">PROTOTYPE with invented data · 14 Jun · times UTC</div><div id="main"></div><nav id="nav"></nav>
+<script>
+const D=/*DATA*/null, M=D.M, num=v=>v===''?null:+v, hm=u=>u.slice(11,16), main=document.getElementById('main');
+const el=h=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
+function chart(title,series,opt={}){
+  const W=360,H=opt.h||92,L=34,R=4,T=6,B=16,all=series.flatMap(s=>M.map(r=>s.f(r))).filter(v=>v!=null);
+  let lo=opt.lo??Math.min(...all),hi=opt.hi??Math.max(...all);if(hi===lo)hi=lo+1;
+  const x=i=>L+(W-L-R)*i/(M.length-1),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let s='';
+  for(const v of [lo,hi]) s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${Math.round(v*10)/10}</text>`;
+  M.forEach((r,i)=>{if(r.utc.slice(14,16)==='00')s+=`<text x="${x(i)-12}" y="${H-3}">${hm(r.utc)}</text>`;
+    if(i&&r.start!==M[i-1].start)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-B}" stroke="var(--bad)" stroke-dasharray="3 3"/>`});
+  series.forEach((se,k)=>{let d='',pen=false;M.forEach((r,i)=>{const v=se.f(r);if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});
+    s+=`<path d="${d}" fill="none" stroke="var(--s${k+1})" stroke-width="2"/>`});
+  s+=`<line class="cur" y1="${T}" y2="${H-B}" stroke="var(--ink)" opacity="0"/>`;
+  const leg=series.length>1?series.map((se,k)=>`<span class="key" style="background:var(--s${k+1})"></span>${se.n}`).join(''):'';
+  const box=el(`<section><h2>${title} <span class="dim">${leg}</span></h2><svg viewBox="0 0 ${W} ${H}">${s}</svg><div class="dim read">&nbsp;</div></section>`);
+  const svg=box.querySelector('svg');
+  const move=e=>{const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(M.length-1,Math.round(((e.clientX-b.left)/b.width*W-L)/(W-L-R)*(M.length-1))));
+    const c=svg.querySelector('.cur');c.setAttribute('x1',x(i));c.setAttribute('x2',x(i));c.setAttribute('opacity','.5');
+    box.querySelector('.read').textContent=hm(M[i].utc)+'  '+series.map(se=>(series.length>1?se.n+' ':'')+(se.f(M[i])??'–')).join(' · ')};
+  svg.onpointermove=move;svg.onpointerdown=move;return box}
+function track(t){const la=t.map(p=>p[0]),lo=t.map(p=>p[1]),k=Math.cos(la[0]*Math.PI/180);
+  const w=(Math.max(...lo)-Math.min(...lo))*k||1,h=Math.max(...la)-Math.min(...la)||1,s=Math.min(330/w,150/h);
+  const p=t.map(q=>[10+(q[1]-Math.min(...lo))*k*s,160-(q[0]-Math.min(...la))*s]);
+  return `<svg viewBox="0 0 360 170"><path d="M${p.map(a=>a[0].toFixed(1)+' '+a[1].toFixed(1)).join('L')}" fill="none" stroke="var(--s1)" stroke-width="2"/><circle cx="${p[0][0]}" cy="${p[0][1]}" r="5" fill="var(--s3)"/><text x="${p[0][0]+8}" y="${p[0][1]+4}">take-off</text></svg>`}
+const views={
+ flights(){D.F.flights.forEach((f,i)=>main.append(el(`<div class="card"><b>Flight ${i+1}</b> <span class="dim">${f.takeoff}–${f.landing}</span>
+   <div class="nums"><div><b>${Math.floor(f.minutes/60)}:${String(f.minutes%60).padStart(2,'0')}</b>h:min</div><div><b>${f.max_alt}</b>max m (GPS)</div><div><b>${f.max_speed}</b>max km/h ground</div></div>
+   <div class="dim">Radio active: ${f.frequencies.join(', ')}</div>${track(f.track)}</div>`)))},
+ checks(){D.F.checks.forEach(c=>main.append(el(`<div class="card"><b class="${c.hits.length?'bad':''}">${c.hits.length?'⚠':'✓'} ${c.q}</b>
+   <div>${c.hits.join('<br>')||'Nothing found'}</div><div class="dim">from: ${c.fields}</div></div>`)))},
+ timeline(){
+  main.append(chart('Height, m (GPS)',[{f:r=>num(r.alt_m)}]),chart('Ground speed, km/h',[{f:r=>num(r.speed_kmh)}],{lo:0}),
+   chart('12 V input, lowest per minute',[{f:r=>num(r.v_min)}]),
+   chart('Received per minute, kB',[{n:'Zander',f:r=>Math.round(r.zander_bytes/1000)},{n:'FLARM',f:r=>Math.round(r.flarm_bytes/1000)}],{lo:0}),
+   chart('Connected apps per port',[{n:'Zander',f:r=>+r.apps_zander},{n:'FLARM',f:r=>+r.apps_flarm}],{lo:0,hi:2,h:70}),
+   chart('Phones on Wi-Fi',[{f:r=>+r.stations}],{lo:0,hi:2,h:70}),
+   chart('Wi-Fi signal, dBm',[{f:r=>num(r.rssi_dbm)}]),chart('Chip temperature, °C',[{f:r=>+r.chip_c}]),chart('Free memory, lowest kB',[{f:r=>+r.heap_min_kb}],{lo:0}));
+  main.append(el('<h2>Events</h2>'),el('<table>'+D.E.map(e=>`<tr><td>${hm(e.utc)}</td><td>${e.type}</td><td>${e.value1}${e.value2?' · standby '+e.value2:''}</td></tr>`).join('')+'</table>'))}
+};
+
+const TY=['glider','tow plane','paraglider','powered'],tc=t=>'var(--s'+(TY.indexOf(t)+1)+')',sec=u=>(+u.slice(11,13))*3600+(+u.slice(14,16))*60+(+u.slice(17,19));
+const clockTxt=c=>c+" o'clock",vTxt=v=>v==0?'same height':Math.abs(v)+' m '+(v>0?'above':'below');
+function encText(e){return `${hm(e.closest_utc)} · ${e.type} · <b>${e.h_dist_m} m</b> · ${vTxt(+e.v_diff_m)} · from ${clockTxt(e.clock)} · closing ${e.closing_kmh} km/h`+(+e.alarm?` · <span class="bad">FLARM warning level ${e.alarm}</span>`:'')+(+e.circling_both?' · circled together '+Math.round(e.seconds/60)+' min':'')}
+function strip(f,list){const W=360,H=150,L=34,B=16,T=6,t0=sec(f.r0),t1=sec(f.r1),x=t=>L+(W-L-4)*(t-t0)/(t1-t0),
+  y=d=>T+(H-T-B)*(Math.log(d/50)/Math.log(2000/50));let s=`<rect x="${L}" y="${y(50)}" width="${W-L-4}" height="${y(300)-y(50)}" class="nearband" fill="var(--bad)" opacity=".08"/>`;
+  for(const d of [50,300,1000,2000])s+=`<line x1="${L}" x2="${W-4}" y1="${y(d)}" y2="${y(d)}" stroke="var(--line)"/><text x="0" y="${y(d)+4}">${d<1000?d+' m':d/1000+' km'}</text>`;
+  for(let t=Math.ceil(t0/3600)*3600;t<t1;t+=3600)s+=`<text x="${x(t)-12}" y="${H-3}">${String(t/3600).padStart(2,'0')}:00</text>`;
+  list.forEach((e,i)=>{s+=`<circle data-i="${i}" cx="${x(sec(e.closest_utc)).toFixed(1)}" cy="${y(+e.h_dist_m).toFixed(1)}" r="${+e.circling_both?6:4.5}" fill="${tc(e.type)}" stroke="var(--bg)" stroke-width="2"/>`;
+    if(+e.alarm)s+=`<circle cx="${x(sec(e.closest_utc))}" cy="${y(+e.h_dist_m)}" r="9" fill="none" stroke="var(--bad)" stroke-width="2"/>`});
+  const box=el(`<section><h2>Closest distance to each aircraft met <span class="dim">(horizontal, log scale)</span></h2><svg viewBox="0 0 ${W} ${H}">${s}</svg>
+   <div class="dim">${TY.map((t,k)=>`<span class="dot" style="background:var(--s${k+1})"></span>${t}`).join('')}<br>big dot = circled together · red ring = FLARM warning · shaded = closer than 300 m</div><div class="read card">Tap a dot.</div></section>`);
+  box.querySelectorAll('circle[data-i]').forEach(c=>c.onclick=()=>box.querySelector('.read').innerHTML=encText(list[c.dataset.i]));return box}
+function radar(key,e){const tr=D.R[key],S=170,sc=150/1000;let s='';
+  for(const r of [100,300,500,1000])s+=`<circle cx="${S}" cy="${S}" r="${r*sc}" fill="none" stroke="var(--line)"/><text x="${S+r*sc*.7+2}" y="${S-r*sc*.7}">${r} m</text>`;
+  s+=`<path d="M${S} ${S-10}L${S-7} ${S+8}L${S} ${S+4}L${S+7} ${S+8}Z" fill="var(--ink)"/>`;
+  s+=`<path d="M${tr.map(p=>(S+p[0]*sc).toFixed(1)+' '+(S-p[1]*sc).toFixed(1)).join('L')}" fill="none" stroke="${tc(e.type)}" stroke-width="2" opacity=".5"/>`;
+  s+=`<circle class="o" r="7" fill="${tc(e.type)}" stroke="var(--bg)" stroke-width="2"/>`;
+  const box=el(`<div class="card"><b>Replay ${hm(e.closest_utc)}</b> <span class="dim">· ${e.type} · your glider in the middle, nose up</span>
+   <svg viewBox="0 0 ${2*S} ${2*S}">${s}</svg><input type="range" min="0" max="${tr.length-1}" value="30"><div class="lbl"></div></div>`);
+  const sl=box.querySelector('input'),o=box.querySelector('.o'),lb=box.querySelector('.lbl');
+  const up=()=>{const p=tr[sl.value];o.setAttribute('cx',S+p[0]*sc);o.setAttribute('cy',S-p[1]*sc);
+    lb.innerHTML=`${sl.value-30>0?'+':''}${sl.value-30} s from closest · ${Math.round(Math.hypot(p[0],p[1]))} m · ${vTxt(p[2])}`};sl.oninput=up;up();return box}
+views.traffic=function(){D.F.flights.forEach((f,i)=>{const n=i+1,list=D.T.filter(e=>+e.flight===n);
+  const rows=M.filter(r=>r.utc.slice(11,16)>=f.takeoff&&r.utc.slice(11,16)<=f.landing);f.r0=rows[0].utc;f.r1=rows[rows.length-1].utc;
+  const near=list.filter(e=>+e.h_dist_m<300&&Math.abs(e.v_diff_m)<150),cl=list.reduce((a,b)=>+b.h_dist_m<+a.h_dist_m?b:a),warn=list.filter(e=>+e.alarm),circ=list.filter(e=>+e.circling_both);
+  main.append(el(`<div class="card"><b>Flight ${n}</b> <span class="dim">${f.takeoff}–${f.landing}</span><div class="nums">
+   <div><b>${list.length}</b>aircraft met</div><div><b>${near.length}</b>closer than 300 m</div><div><b>${warn.length}</b>FLARM warnings</div><div><b>${circ.length}</b>circled with you</div></div>
+   <p>Closest: ${encText(cl)}</p><div class="dim">✓ FLARM sent and had GPS the whole flight</div></div>`));
+  main.append(strip(f,list));
+  list.forEach((e,k)=>{if(D.R[n+'-'+e.enc])main.append(radar(n+'-'+e.enc,e))});
+  main.append(el('<details><summary>All encounters ('+list.length+')</summary><table>'+[...list].sort((a,b)=>a.h_dist_m-b.h_dist_m).map(e=>`<tr><td>${encText(e)}</td></tr>`).join('')+'</table></details>'))})};
+
+
+function save(name,rows){const k=Object.keys(rows[0]),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([[k.join(','),...rows.map(r=>k.map(c=>r[c]).join(','))].join('\n')],{type:'text/csv'}));a.download=name;a.click()}
+const names={flights:'Flights',traffic:'Traffic',checks:'What happened',timeline:'Timeline'};
+function show(){const v=views[location.hash.slice(1)]?location.hash.slice(1):'flights';main.innerHTML='';views[v]();
+  const b=el('<p><button>minutes.csv</button><button>events.csv</button></p>');[...b.children].forEach((x,i)=>x.onclick=()=>save(i?'events.csv':'minutes.csv',i?D.E:M));main.append(b);
+  document.getElementById('nav').innerHTML=Object.entries(names).map(([k,n])=>`<a class="${k===v?'on':''}" href="#${k}">${n}</a>`).join('');scrollTo(0,0)}
+onhashchange=show;show();
+</script></body></html>
