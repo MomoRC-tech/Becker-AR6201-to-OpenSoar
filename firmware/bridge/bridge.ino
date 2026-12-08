@@ -23,6 +23,7 @@
 #include <esp_wifi.h>
 #include <esp_wifi_ap_get_sta_list.h>
 #include <lwip/sockets.h>
+#include <nvs.h>
 #include <cerrno>
 #include <atomic>
 

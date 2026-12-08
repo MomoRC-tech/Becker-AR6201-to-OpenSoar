@@ -77,7 +77,11 @@ static size_t hostStrlcpy(char* out, const char* src, size_t size) {
 }
 #define strlcpy hostStrlcpy
 
-#include "../../firmware/bridge/settings.h"
+// The module's own headers are stubbed out: config.h (the defines above stand in) and weblog.h (the LOG
+// macros above), through their include guards. Arduino.h is an empty stub in this folder.
+#define CONFIG_H
+#define WEBLOG_H
+#include "../../firmware/bridge/settings.cpp"  // includes settings.h; the .cpp is in this translation unit, so its internals stay visible
 
 static void freshDevice() {
     legacy.clear();

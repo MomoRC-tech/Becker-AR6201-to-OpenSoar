@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKETCH = ROOT / "firmware" / "bridge"
 VARIANT_HEADER = SKETCH / "bridge_variant.h"
 FQBN = "esp32:esp32:esp32:PartitionScheme=min_spiffs,CPUFreq=160"  # 160 MHz: fewer heap dips than 80 MHz (S199); 240 MHz runs too hot (S187)
-SKETCH_FILES = tuple(f.name for f in SKETCH.iterdir() if f.suffix in (".ino", ".h"))  # warnings from these are shown
+SKETCH_FILES = tuple(f.name for f in SKETCH.iterdir() if f.suffix in (".ino", ".h", ".cpp"))  # warnings from these are shown
 VARIANTS = {
     "normal": (ROOT / "build" / "bridge", None),
     "bench-open": (ROOT / "build" / "bridge-bench-open", "BENCH_OPEN"),
