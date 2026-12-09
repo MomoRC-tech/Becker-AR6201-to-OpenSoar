@@ -1,5 +1,5 @@
 /*********************************************************************************
- * flight_data.h: what the flight log records (ADR-13, WP11 increment 2)
+ * flight_data.h: what the flight log records (ADR-13, WP11 increments 2 and 3)
  *
  * Reads GPS time and position from the navigation data and the channels from the
  * radio's frames, sums up one minute, packs the records of record_stream.h and
@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "flarm_data.h"
 #include "record_stream.h"
 
 #define LOG_PORT_COUNT 3  // Zander, FLARM, radio
@@ -78,6 +79,7 @@ struct MinuteData {
     PortMinute port[LOG_PORT_COUNT];
     uint32_t minHeap;  // 0 = not sampled
     GpsFix gps;        // the last fix of the minute
+    FlarmMinute flarm;
 };
 
 class MinuteSum {
@@ -88,6 +90,7 @@ public:
     void heap(uint32_t freeBytes);
     void port(int num, uint32_t totalBytes, uint32_t totalErrors, uint32_t apps);  // counters since the start
     void gps(const GpsFix& fix) { gps_ = fix; }
+    void flarm(const FlarmMinute& values) { flarm_ = values; }
     void take(MinuteData& out);  // and begin the next minute
 
 private:
@@ -99,6 +102,7 @@ private:
     uint32_t bytesBefore_[LOG_PORT_COUNT] = {}, errorsBefore_[LOG_PORT_COUNT] = {};  // at the last minute
     uint32_t apps_[LOG_PORT_COUNT] = {};
     GpsFix gps_ = {};
+    FlarmMinute flarm_;
 };
 
 // ---- records and CSV ---------------------------------------------------------------
@@ -114,6 +118,9 @@ struct Stamp {
 size_t packMinute(const Stamp& stamp, const MinuteData& minute, uint8_t* out);
 size_t packStart(const Stamp& stamp, const char* reason, uint8_t* out);
 size_t packRadio(const Stamp& stamp, const RadioChannels& channels, uint8_t* out);
+size_t packFlarmEvent(const Stamp& stamp, const FlarmEvent& event, uint8_t* out);  // warning, error, version
+size_t packNoTrack(const Stamp& stamp, uint16_t count, uint8_t* out);
+size_t packFlight(const Stamp& stamp, FlightChange change, uint8_t* out);
 
 const char* csvHeader(RecordKind kind);  // with line end
 // One line for a record of this kind; 0 for another kind or a record it cannot read.

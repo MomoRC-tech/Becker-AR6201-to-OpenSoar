@@ -178,20 +178,28 @@ void MinuteSum::take(MinuteData& out) {
     }
     out.minHeap = heap_;
     out.gps = gps_;
+    out.flarm = flarm_;
     seconds_ = low_ = heap_ = 0;
     sum_ = 0;
     phones_ = -1;
     rssi_ = 0;
     hasChip_ = false;
     gps_ = GpsFix{};
+    flarm_ = FlarmMinute{};
 }
 
 // ---- records -----------------------------------------------------------------------
 
 #define STAMP_BYTES 13
 #define MINUTE_BYTES (STAMP_BYTES + 10 + 7 * LOG_PORT_COUNT + 4 + 13)
+#define MINUTE_TAIL 9  // the FLARM values of increment 3; a record of 0.5.42 ends before it
 #define EVENT_START 1
 #define EVENT_RADIO 2
+#define EVENT_WARNING 3
+#define EVENT_FLARM_ERROR 4
+#define EVENT_FLARM_VERSION 5
+#define EVENT_NO_TRACK 6
+#define EVENT_FLIGHT 7
 
 static uint8_t* put(uint8_t* out, uint32_t value, int bytes) {  // low byte first
     while (bytes--) {
@@ -221,6 +229,10 @@ size_t packMinute(const Stamp& stamp, const MinuteData& m, uint8_t* out) {
     p = put(p, m.minHeap, 4);
     p = put(p, (m.gps.valid ? 1 : 0) | (m.gps.hasAlt ? 2 : 0), 1);
     p = put(put(put(put(p, (uint32_t)m.gps.lat, 4), (uint32_t)m.gps.lon, 4), (uint16_t)m.gps.alt, 2), m.gps.speed, 2);
+    const FlarmMinute& f = m.flarm;  // tail: flags, aircraft received, nearest, its height, within 1 km, farthest (10 m)
+    p = put(p, (f.seen ? 1 : 0) | (f.tx ? 2 : 0) | (f.power ? 4 : 0) | (f.distValid ? 8 : 0) | ((f.gps & 3) << 4), 1);
+    p = put(put(put(put(p, f.rxMax, 1), f.nearestM, 2), (uint16_t)f.nearestDv, 2), f.within1km, 1);
+    p = put(p, f.farthestM / 10, 2);
     return (size_t)(p - out);
 }
 
@@ -237,13 +249,42 @@ size_t packRadio(const Stamp& stamp, const RadioChannels& c, uint8_t* out) {
     return (size_t)(put(put(p, c.activeKhz, 4), c.standbyKhz, 4) - out);
 }
 
+size_t packFlarmEvent(const Stamp& stamp, const FlarmEvent& e, uint8_t* out) {
+    uint8_t* p = putStamp(out, stamp);
+    if (e.type == FLARM_EVENT_WARNING) {
+        *p++ = EVENT_WARNING;
+        p = put(put(put(p, e.level, 1), e.kind, 1), e.hasDetail ? 1 : 0, 1);
+        p = put(put(put(p, (uint16_t)e.bearing, 2), e.dist, 2), (uint16_t)e.vert, 2);
+    } else if (e.type == FLARM_EVENT_ERROR) {
+        *p++ = EVENT_FLARM_ERROR;
+        p = put(put(p, e.level, 1), e.kind, 1);
+    } else {
+        *p++ = EVENT_FLARM_VERSION;
+        for (int i = 0; i < (int)sizeof(e.text) && e.text[i]; i++) *p++ = (uint8_t)e.text[i];
+    }
+    return (size_t)(p - out);
+}
+
+size_t packNoTrack(const Stamp& stamp, uint16_t count, uint8_t* out) {
+    uint8_t* p = putStamp(out, stamp);
+    *p++ = EVENT_NO_TRACK;
+    return (size_t)(put(p, count, 2) - out);
+}
+
+size_t packFlight(const Stamp& stamp, FlightChange change, uint8_t* out) {
+    uint8_t* p = putStamp(out, stamp);
+    *p++ = EVENT_FLIGHT;
+    return (size_t)(put(p, change, 1) - out);
+}
+
 // ---- CSV ---------------------------------------------------------------------------
 
 const char* csvHeader(RecordKind kind) {
     if (kind == RecordKind::Minute)
         return "format,firmware,start,uptime_s,utc,supply_min_v,supply_mean_v,supply_max_v,supply_low_s,chip_c,"
                "phones_min,weakest_dbm,zander_bytes,zander_errors,zander_apps,flarm_bytes,flarm_errors,flarm_apps,"
-               "radio_bytes,radio_errors,radio_apps,free_memory_min,lat,lon,gps_alt_m,speed_kmh\n";
+               "radio_bytes,radio_errors,radio_apps,free_memory_min,lat,lon,gps_alt_m,speed_kmh,"
+               "flarm_tx,flarm_gps,flarm_power,flarm_aircraft_max,nearest_m,nearest_dv_m,within_1km,farthest_m\n";
     return "format,firmware,start,uptime_s,utc,event,detail,active_mhz,standby_mhz\n";
 }
 
@@ -321,6 +362,29 @@ size_t csvRow(const Record& record, RecordKind kind, char* out, size_t capacity)
             line.add("%s", ",radio,");
             addMhz(line, get(in, 4));
             addMhz(line, get(in, 4));
+        } else if (type == EVENT_WARNING && record.length >= STAMP_BYTES + 10) {
+            const uint32_t level = get(in, 1), kind = get(in, 1), detail = get(in, 1);
+            const int16_t bearing = (int16_t)get(in, 2);
+            const uint32_t dist = get(in, 2);
+            const int16_t vert = (int16_t)get(in, 2);
+            line.add(",warning,level %lu", (unsigned long)level);
+            if (detail)
+                line.add(" type %lu bearing %d deg dist %lu m dv %d m", (unsigned long)kind, bearing, (unsigned long)dist, vert);
+            line.add("%s", ",,");
+        } else if (type == EVENT_FLARM_ERROR && record.length >= STAMP_BYTES + 3) {
+            const uint32_t severity = get(in, 1), code = get(in, 1);
+            line.add(",flarm_error,severity %lu code 0x%02lX,,", (unsigned long)severity, (unsigned long)code);
+        } else if (type == EVENT_FLARM_VERSION) {
+            char text[25];
+            size_t n = record.length - STAMP_BYTES - 1;
+            if (n > 24) n = 24;
+            for (size_t i = 0; i < n; i++) text[i] = in[i] < 0x20 || in[i] == ',' || in[i] == '"' ? ' ' : (char)in[i];
+            text[n] = 0;
+            line.add(",flarm_version,%s,,", text);
+        } else if (type == EVENT_NO_TRACK && record.length >= STAMP_BYTES + 3) {
+            line.add(",no_track,count %lu,,", (unsigned long)get(in, 2));
+        } else if (type == EVENT_FLIGHT && record.length >= STAMP_BYTES + 2) {
+            line.add("%s", get(in, 1) == FLIGHT_TAKEOFF ? ",takeoff,,," : ",landing,,,");
         } else {
             return 0;
         }
@@ -359,6 +423,27 @@ size_t csvRow(const Record& record, RecordKind kind, char* out, size_t capacity)
         else line.add("%s", ",");
         if (flags & 1) line.add(",%u.%u", (unsigned)(speed / 10), (unsigned)(speed % 10));
         else line.add("%s", ",");
+        if (record.length >= MINUTE_BYTES + MINUTE_TAIL) {
+            const uint32_t fl = get(in, 1), rx = get(in, 1), nearest = get(in, 2);
+            const int16_t dv = (int16_t)get(in, 2);
+            const uint32_t within = get(in, 1), farthest = get(in, 2) * 10;
+            if (fl & 1) {
+                line.add(",%u,%u,%u,%lu", (fl & 2) ? 1u : 0u, (unsigned)((fl >> 4) & 3), (fl & 4) ? 1u : 0u, (unsigned long)rx);
+                if (fl & 8) {
+                    if (nearest != FLARM_NONE) line.add(",%lu,%d", (unsigned long)nearest, dv);
+                    else line.add("%s", ",,");
+                    line.add(",%lu", (unsigned long)within);
+                    if (farthest) line.add(",%lu", (unsigned long)farthest);
+                    else line.add("%s", ",");
+                } else {
+                    line.add("%s", ",,,,");
+                }
+            } else {
+                line.add("%s", ",,,,,,,,");
+            }
+        } else {
+            line.add("%s", ",,,,,,,,");  // a record written before the FLARM values
+        }
     }
     line.add("%s", "\n");
     return line.full ? 0 : line.length;

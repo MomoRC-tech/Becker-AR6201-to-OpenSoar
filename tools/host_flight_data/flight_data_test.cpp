@@ -1,7 +1,7 @@
 // Host test of the flight log's data (firmware/bridge/flight_data.h, ADR-13).
 //
 // From the repository root (under WSL on Windows):
-// g++ -std=c++17 -fsanitize=address,undefined tools/host_flight_data/flight_data_test.cpp firmware/bridge/flight_data.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-flight-data-test
+// g++ -std=c++17 -fsanitize=address,undefined tools/host_flight_data/flight_data_test.cpp firmware/bridge/flight_data.cpp firmware/bridge/flarm_data.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-flight-data-test
 // /tmp/bridge-flight-data-test
 //
 // Sentences and radio frames are synthetic. Frames are those of
@@ -134,10 +134,41 @@ static void minuteToCsv() {
     sum.take(m);
     uint8_t p[RECORD_PAYLOAD_MAX];
     const size_t n = packMinute(STAMP, m, p);
-    assert(n == 61);
-    assert(row(STAMP, RecordKind::Minute, p, n, RecordKind::Minute) ==
-           "1,0.5.42,7,125,2026-12-08T12:35:19Z,11.40,12.20,12.70,1,47,1,-71,5000,2,1,0,0,0,20,0,1,61000,48.11730,11.51667,545,41.5\n");
+    assert(n == 70);
+    const std::string base =
+        "1,0.5.42,7,125,2026-12-08T12:35:19Z,11.40,12.20,12.70,1,47,1,-71,5000,2,1,0,0,0,20,0,1,61000,48.11730,11.51667,545,41.5";
+    assert(row(STAMP, RecordKind::Minute, p, n, RecordKind::Minute) == base + ",,,,,,,,\n");  // no FLARM seen
+    assert(row(STAMP, RecordKind::Minute, p, 61, RecordKind::Minute) == base + ",,,,,,,,\n");  // a record of 0.5.42, no tail
     assert(row(STAMP, RecordKind::Minute, p, n, RecordKind::Event).empty());
+}
+
+// FLARM values of a minute: all, no aircraft, only the status (no flag in the protocol), no FLARM.
+static void flarmMinute() {
+    MinuteData m = {};
+    m.flarm.seen = m.flarm.tx = m.flarm.power = m.flarm.distValid = true;
+    m.flarm.gps = 2;
+    m.flarm.rxMax = 5;
+    m.flarm.nearestM = 120;
+    m.flarm.nearestDv = -35;
+    m.flarm.within1km = 2;
+    m.flarm.farthestM = 8340;
+    auto tail = [](const MinuteData& d) {  // the 8 FLARM cells
+        uint8_t q[RECORD_PAYLOAD_MAX];
+        const size_t len = packMinute(STAMP, d, q);
+        const std::string r = row(STAMP, RecordKind::Minute, q, len, RecordKind::Minute);
+        size_t commas = 0, at = r.size() - 1;
+        while (commas < 8) commas += r[--at] == ',';
+        return r.substr(at, r.size() - 1 - at);
+    };
+    assert(tail(m) == ",1,2,1,5,120,-35,2,8340");
+    m.flarm.nearestM = FLARM_NONE;
+    m.flarm.within1km = 0;
+    m.flarm.farthestM = 0;
+    assert(tail(m) == ",1,2,1,5,,,0,");
+    m.flarm.distValid = false;
+    assert(tail(m) == ",1,2,1,5,,,,");
+    m.flarm.seen = false;
+    assert(tail(m) == ",,,,,,,,");
 }
 
 // The next minute starts afresh: counters give the increase, unknown values stay empty.
@@ -152,7 +183,7 @@ static void emptyMinute() {
     const Stamp noClock = {8, 60, 0, {0, 5, 42}};
     const size_t n = packMinute(noClock, m, p);
     assert(row(noClock, RecordKind::Minute, p, n, RecordKind::Minute) ==
-           "1,0.5.42,8,60,,,,,0,,,,0,0,0,150,0,0,0,0,0,,,,,\n");
+           "1,0.5.42,8,60,,,,,0,,,,0,0,0,150,0,0,0,0,0,,,,,,,,,,,,,\n");
 }
 
 static void eventsToCsv() {
@@ -163,6 +194,42 @@ static void eventsToCsv() {
     n = packRadio(STAMP, RadioChannels{123005, 0}, p);
     assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
            "1,0.5.42,7,125,2026-12-08T12:35:19Z,radio,,123.005,\n");
+}
+
+static void flarmEventsToCsv() {
+    uint8_t p[RECORD_PAYLOAD_MAX];
+    const std::string at = "1,0.5.42,7,125,2026-12-08T12:35:19Z,";
+    FlarmEvent w = {};
+    w.type = FLARM_EVENT_WARNING;
+    w.level = 3;
+    w.kind = 2;
+    w.hasDetail = true;
+    w.bearing = -30;
+    w.dist = 350;
+    w.vert = -40;
+    size_t n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
+           at + "warning,level 3 type 2 bearing -30 deg dist 350 m dv -40 m,,\n");
+    w.hasDetail = false;
+    n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 3,,\n");
+    FlarmEvent e = {};
+    e.type = FLARM_EVENT_ERROR;
+    e.level = 2;
+    e.kind = 0x81;
+    n = packFlarmEvent(STAMP, e, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "flarm_error,severity 2 code 0x81,,\n");
+    FlarmEvent v = {};
+    v.type = FLARM_EVENT_VERSION;
+    strcpy(v.text, "2.00/7.13/o,\"1");
+    n = packFlarmEvent(STAMP, v, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "flarm_version,2.00/7.13/o  1,,\n");
+    n = packNoTrack(STAMP, 3, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "no_track,count 3,,\n");
+    n = packFlight(STAMP, FLIGHT_TAKEOFF, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "takeoff,,,\n");
+    n = packFlight(STAMP, FLIGHT_LANDING, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "landing,,,\n");
 }
 
 // A record of another format or a short one gives no row; the headers match the rows.
@@ -181,7 +248,7 @@ static void csvEdges() {
         for (; *s; s++) n += *s == ',';
         return n;
     };
-    assert(columns(csvHeader(RecordKind::Minute)) == 26 && columns(csvHeader(RecordKind::Event)) == 9);
+    assert(columns(csvHeader(RecordKind::Minute)) == 34 && columns(csvHeader(RecordKind::Event)) == 9);
 }
 
 // Network mode: the number of phones is not known, the signal is.
@@ -203,10 +270,12 @@ int main() {
     gpsRejects();
     radioFrames();
     minuteToCsv();
+    flarmMinute();
     emptyMinute();
     eventsToCsv();
+    flarmEventsToCsv();
     csvEdges();
     networkMode();
-    printf("flight data host test: 9 cases passed\n");
+    printf("flight data host test: 11 cases passed\n");
     return 0;
 }

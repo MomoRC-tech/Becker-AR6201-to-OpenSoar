@@ -302,17 +302,18 @@ Bench check: `python tools/records_test.py <bridge address>` also checks the sav
 
 ### 10.1 Flight log
 
-One record a minute plus events, for the debrief and for diagnosis ([ADR-13](../../docs/design/architecture.md#adr-13)). Since 0.5.42; FLARM values and the log page are not in yet.
+One record a minute plus events, for the debrief and for diagnosis ([ADR-13](../../docs/design/architecture.md#adr-13)). Since 0.5.42; FLARM values, warnings, errors and versions since 0.5.43; the log page is not in yet.
 
 | Item | Rule |
 | --- | --- |
-| Minute | Supply lowest, mean, highest and seconds low; chip temperature; fewest phones (empty in network mode) and weakest signal; per port bytes, receive errors, most apps; lowest free memory (byte heap sampled every 200 ms, so shorter dips are missed); last GPS fix (`$--RMC`, height from `$--GGA`) of either navigation port |
-| Events | Each start with its reset reason; radio channels once they stayed for 3 s |
+| Minute | Supply lowest, mean, highest and seconds low; chip temperature; fewest phones (empty in network mode) and weakest signal; per port bytes, receive errors, most apps; lowest free memory (byte heap sampled every 200 ms, so shorter dips are missed); last GPS fix (`$--RMC`, height from `$--GGA`) of either navigation port; FLARM ([`flarm_data.h`](flarm_data.h), from `$PFLAU` and `$PFLAA`): transmitting, GPS and power state, most aircraft received, nearest aircraft's distance and height difference, most within 1 km in one second, farthest heard. A 70-byte payload; a 61-byte record of 0.5.42 still downloads with empty FLARM cells |
+| Events | Each start with its reset reason; radio channels once they stayed for 3 s; FLARM warning of level 2–3 when it begins or rises; FLARM error of severity 2–3 (`$PFLAE`), once until cleared; FLARM versions (`$PFLAV`) when they appear or change; take-off and landing from GPS ground speed; the no-track count at landing or restart |
+| No track | `$PFLAA` protocol 8 or later carries the flag: flagged aircraft are only counted by ID in RAM (up to 32 per flight) and left out of all minute values; their warnings keep time and level. Without the flag, distance, height and aircraft values stay empty |
 | Time | Seconds since the start; UTC once a GPS fix has arrived |
 | Storage | Segments of 8 kB in `/flog` on the same LittleFS: up to 36 (288 kB) with [`partitions.csv`](partitions.csv), 4 on a board still on `min_spiffs`. One write a minute; a power cut loses at most the last minute |
 | Download | `GET /api/flightlog/minutes.csv` and `/api/flightlog/events.csv`, converted while sending |
 | Clear | `POST /api/flightlog/clear` |
-| Host tests | [`record_stream`](../../tools/host_record_stream/record_stream_test.cpp), [`flight_data`](../../tools/host_flight_data/flight_data_test.cpp) |
+| Host tests | [`record_stream`](../../tools/host_record_stream/record_stream_test.cpp), [`flight_data`](../../tools/host_flight_data/flight_data_test.cpp), [`flarm_data`](../../tools/host_flarm_data/flarm_data_test.cpp) |
 
 <a id="build"></a>
 
@@ -365,6 +366,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.43** | 🔧 bench | Flight log keeps FLARM values, warnings, errors, versions, take-off and landing and the no-track count, [`flarm_data.h`](flarm_data.h) (WP11 increment 3, [flight log](#flight-log)). Built and PC-tested only, not installed (S311) | 1,224,776 | 77,846 | — | — |
 | **0.5.42** | 🔧 bench | Flight log records minutes, starts and radio channels, with CSV downloads (WP11 increment 2, [flight log](#flight-log)). Bench: new partition table over USB, 30-minute run (S309) | 1,219,852 | 77,262 | 104 kB | 29 kB |
 | **0.5.41** | 🔧 bench | Flight log record stream, [`record_stream.h`](record_stream.h) (WP11 increment 1, [ADR-13](../../docs/design/architecture.md#adr-13)), and [`partitions.csv`](partitions.csv). The module is not called yet: same behaviour as 0.5.40. Not installed (S307) | 1,196,316 | 75,182 | — | — |
 | **0.5.40** | 🔧 bench | Dialled sessions get TCP keepalive: `appKeepalive()` also switches `SO_KEEPALIVE` on, which the core does only for accepted sockets. An app that vanishes without a close is now dropped after about 12 s on every port, not kept until a restart (S302) | 1,196,316 | 75,182 | — | — |

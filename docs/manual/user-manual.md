@@ -7,7 +7,7 @@
 How to connect the bridge to OpenSoar, how it behaves and what to do when something looks wrong.
 
 > [!NOTE]
-> **Status:** Stock OpenSoar recovered synthetic Zander data on the hotspot with normal firmware 0.5.29 (S233–S234). See the [remaining bench checks](../project/open-items.md#software-and-acceptance). The [flight log](#flight-log) records minutes and radio channels from firmware 0.5.42 (bench tested, not yet in the aircraft); FLARM values and a log page are not in yet.
+> **Status:** Stock OpenSoar recovered synthetic Zander data on the hotspot with normal firmware 0.5.29 (S233–S234). See the [remaining bench checks](../project/open-items.md#software-and-acceptance). The [flight log](#flight-log) records minutes and radio channels from firmware 0.5.42 (bench tested, not yet in the aircraft) and FLARM values and warnings from 0.5.43 (PC tested, not yet on the bench); a log page is not in yet.
 
 <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-1-dark.svg"><img src="../images/nav/menu-manual-user-manual-1.svg" alt="1 · Quick start" height="30"></picture></a> <a href="#behaviour"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-2-dark.svg"><img src="../images/nav/menu-manual-user-manual-2.svg" alt="2 · How it behaves" height="30"></picture></a> <a href="#web-pages"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-3-dark.svg"><img src="../images/nav/menu-manual-user-manual-3.svg" alt="3 · Web pages" height="30"></picture></a> <a href="#troubleshooting"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-manual-user-manual-4-dark.svg"><img src="../images/nav/menu-manual-user-manual-4.svg" alt="4 · Troubleshooting" height="30"></picture></a> <!-- page-menu -->
 
@@ -177,7 +177,7 @@ The bridge subtracts the room temperature from its earliest reading of this star
 | --- | --- |
 | What is logged | Your flight (time, one position a minute, height, speed, radio frequencies), the bridge's health, and FLARM warnings |
 | What about other aircraft | No ID, no type, no track. Each minute only: how many, the nearest one's distance and height difference, and the farthest one heard |
-| Aircraft with FLARM "no track" | Only counted. A warning from one keeps its time and level |
+| Aircraft with FLARM "no track" | Only counted, once per flight. A warning from one keeps its time and level. With an older FLARM data port setting (protocol below 8) the flag is missing, so the log keeps no distances or heights of other aircraft |
 | How to get it | Open `/api/flightlog/minutes.csv` or `/api/flightlog/events.csv` on the bridge's address |
 | Where the data is | On the bridge only, until you download it. The oldest entries are overwritten |
 | Who can read it | Anyone on the bridge's Wi-Fi: [change the default password](#logins) |

@@ -8,6 +8,8 @@
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_wifi.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <stdlib.h>
 
 #include "chiptemp.h"
@@ -35,8 +37,17 @@ static bool fixNew = false;
 static RadioChannels latestRadio;
 static bool radioSeen = false;
 
+// The FLARM reader is fed by the loop task and read by the status task.
+static FlarmReader flarmReader;
+static FlightTracker flightTracker;
+static SemaphoreHandle_t flarmLock = nullptr;  // null until flightLogBegin()
+
 void flightLogNav(int num, const uint8_t* data, size_t size) {
     static NmeaReader reader[2];  // one per port: their sentences interleave
+    if (num == 1 && flarmLock && xSemaphoreTake(flarmLock, pdMS_TO_TICKS(20)) == pdTRUE) {
+        flarmReader.feed(data, size, millis());
+        xSemaphoreGive(flarmLock);
+    }
     if (num < 0 || num > 1 || !reader[num].feed(data, size)) return;
     portENTER_CRITICAL(&flightLock);
     latestFix = reader[num].fix();
@@ -190,10 +201,38 @@ static void radioTick(uint32_t now) {
     flightAdd(RecordKind::Event, p, packRadio(stampNow(), seen, p));
 }
 
+// Events the FLARM reader found, and the no-track count of a flight that ended.
+static void flarmEvents(uint32_t now, bool endOfFlight) {
+    FlarmEvent e;
+    uint16_t noTrack = 0;
+    uint8_t p[RECORD_PAYLOAD_MAX];
+    while (true) {
+        bool got = false;
+        if (xSemaphoreTake(flarmLock, pdMS_TO_TICKS(20)) == pdTRUE) {
+            flarmReader.settle(now);
+            got = flarmReader.nextEvent(e);
+            if (endOfFlight && !got) {
+                noTrack = flarmReader.noTrackCount();
+                flarmReader.resetNoTrack();
+            }
+            xSemaphoreGive(flarmLock);
+        } else {
+            return;  // try again at the next tick
+        }
+        if (!got) break;
+        flightAdd(RecordKind::Event, p, packFlarmEvent(stampNow(), e, p));
+    }
+    if (noTrack) flightAdd(RecordKind::Event, p, packNoTrack(stampNow(), noTrack, p));
+}
+
 static void closeMinute() {
     samplePorts();
     MinuteData data;
     minute.take(data);
+    if (xSemaphoreTake(flarmLock, pdMS_TO_TICKS(20)) == pdTRUE) {
+        flarmReader.takeMinute(data.flarm);
+        xSemaphoreGive(flarmLock);
+    }
     uint8_t p[RECORD_PAYLOAD_MAX];
     flightAdd(RecordKind::Minute, p, packMinute(stampNow(), data, p));
     flightWrite();
@@ -206,6 +245,8 @@ void flightLogBegin() {
     uint32_t segments = total > FLIGHT_RESERVED_BYTES ? (total - FLIGHT_RESERVED_BYTES) / RECORD_SEGMENT_BYTES : 0;
     if (segments < 2) segments = 2;
     if (segments > FLIGHT_SEGMENTS_MAX) segments = FLIGHT_SEGMENTS_MAX;
+    flarmLock = xSemaphoreCreateMutex();
+    if (!flarmLock) return;
     flightStream = new RecordStream(flightFiles, segments);
     flightStream->begin();
     flightFiles.closeReader();
@@ -231,13 +272,25 @@ void flightLogTick() {
     const bool isNew = fixNew;
     fixNew = false;
     portEXIT_CRITICAL(&flightLock);
+    bool endOfFlight = false;
     if (isNew) {
         utcOffset = fix.utc - upSeconds();
         minute.gps(fix);
+        const FlightChange change = flightTracker.update(fix.speed, upSeconds());
+        if (change != FLIGHT_NONE) {
+            uint8_t p[RECORD_PAYLOAD_MAX];
+            flightAdd(RecordKind::Event, p, packFlight(stampNow(), change, p));
+            if (change == FLIGHT_TAKEOFF && xSemaphoreTake(flarmLock, pdMS_TO_TICKS(20)) == pdTRUE) {
+                flarmReader.resetNoTrack();  // the count is per flight
+                xSemaphoreGive(flarmLock);
+            }
+            endOfFlight = change == FLIGHT_LANDING;
+        }
     }
     minute.heap(heap_caps_get_free_size(MALLOC_CAP_8BIT));
     samplePorts();
     radioTick(now);
+    flarmEvents(now, endOfFlight);
 
     if (now - secondAt >= 1000) {
         secondAt = now;
@@ -256,6 +309,7 @@ void flightLogSupply(float volts) { minute.supplySecond(volts, SUPPLY_LOW_V); }
 
 void flightLogSaveNow() {
     if (!flightStream || flightStopped) return;
+    flarmEvents(millis(), true);  // a flight cut short by the restart keeps its count
     closeMinute();
     flightStopped = true;
 }

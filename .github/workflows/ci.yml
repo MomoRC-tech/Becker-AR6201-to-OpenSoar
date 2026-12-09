@@ -48,8 +48,12 @@ jobs:
           /tmp/bridge-record-stream-test
       - name: Host flight data test
         run: |
-          g++ -std=c++17 -fsanitize=address,undefined tools/host_flight_data/flight_data_test.cpp firmware/bridge/flight_data.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-flight-data-test
+          g++ -std=c++17 -fsanitize=address,undefined tools/host_flight_data/flight_data_test.cpp firmware/bridge/flight_data.cpp firmware/bridge/flarm_data.cpp firmware/bridge/record_stream.cpp -o /tmp/bridge-flight-data-test
           /tmp/bridge-flight-data-test
+      - name: Host FLARM data test
+        run: |
+          g++ -std=c++17 -fsanitize=address,undefined tools/host_flarm_data/flarm_data_test.cpp firmware/bridge/flarm_data.cpp -o /tmp/bridge-flarm-data-test
+          /tmp/bridge-flarm-data-test
       - name: Documentation check
         run: |
           if [ -f tools/check_docs.py ]; then
