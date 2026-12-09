@@ -302,7 +302,7 @@ Bench check: `python tools/records_test.py <bridge address>` also checks the sav
 
 ### 10.1 Flight log
 
-One record a minute plus events, for the debrief and for diagnosis ([ADR-13](../../docs/design/architecture.md#adr-13)). Since 0.5.42; FLARM values, warnings, errors and versions since 0.5.43; the log page is not in yet.
+One record a minute plus events, for the debrief and for diagnosis ([ADR-13](../../docs/design/architecture.md#adr-13)). Since 0.5.42; FLARM values, warnings, errors and versions since 0.5.43; the viewer page since 0.5.44.
 
 | Item | Rule |
 | --- | --- |
@@ -313,6 +313,7 @@ One record a minute plus events, for the debrief and for diagnosis ([ADR-13](../
 | Storage | Segments of 8 kB in `/flog` on the same LittleFS: up to 36 (288 kB) with [`partitions.csv`](partitions.csv), 4 on a board still on `min_spiffs`. One write a minute; a power cut loses at most the last minute |
 | Download | `GET /api/flightlog/minutes.csv` and `/api/flightlog/events.csv`, converted while sending |
 | Clear | `POST /api/flightlog/clear` |
+| Viewer | `GET /flightlog` ([`flight_page.cpp`](flight_page.cpp)): one self-contained page that reads the two CSV downloads, or two saved files when not served by the bridge; links on the status page |
 | Host tests | [`record_stream`](../../tools/host_record_stream/record_stream_test.cpp), [`flight_data`](../../tools/host_flight_data/flight_data_test.cpp), [`flarm_data`](../../tools/host_flarm_data/flarm_data_test.cpp) |
 
 Bench check of the FLARM values: `python tools/flarm_log_test.py <bridge address> <COM port of the FLARM feed>` feeds synthetic sentences for 190 s and checks the downloaded log.
@@ -368,6 +369,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.44** | 🔧 bench | Flight log viewer page `/flightlog`, [`flight_page.cpp`](flight_page.cpp) (WP11 increment 4); link on the status page; `bench-rotation` build variant. Bench: installed by OTA, page served and cleared (S313) | 1,237,000 | 77,846 | — | — |
 | **0.5.43** | 🔧 bench | Flight log keeps FLARM values, warnings, errors, versions, take-off and landing and the no-track count, [`flarm_data.h`](flarm_data.h) (WP11 increment 3, [flight log](#flight-log)). PC-tested; installed on the bench bridge by OTA, synthetic FLARM feed passed (S311) | 1,224,776 | 77,846 | — | — |
 | **0.5.42** | 🔧 bench | Flight log records minutes, starts and radio channels, with CSV downloads (WP11 increment 2, [flight log](#flight-log)). Bench: new partition table over USB, 30-minute run (S309) | 1,219,852 | 77,262 | 104 kB | 29 kB |
 | **0.5.41** | 🔧 bench | Flight log record stream, [`record_stream.h`](record_stream.h) (WP11 increment 1, [ADR-13](../../docs/design/architecture.md#adr-13)), and [`partitions.csv`](partitions.csv). The module is not called yet: same behaviour as 0.5.40. Not installed (S307) | 1,196,316 | 75,182 | — | — |

@@ -15,6 +15,7 @@
 #include "chiptemp.h"
 #include "config.h"
 #include "flight_data.h"
+#include "flight_page.h"
 #include "lifetime.h"
 #include "record_stream.h"
 #include "savedlog.h"
@@ -24,7 +25,11 @@
 static_assert(NUM_COM == LOG_PORT_COUNT && RADIO_COM == 2, "flight_data.h: port columns of the CSV");
 
 #define FLIGHT_DIR "/flog"
+#ifdef BENCH_ROTATION
+#define FLIGHT_SEGMENTS_MAX 4                   // bench-rotation build: 8 kB, rotates within minutes
+#else
 #define FLIGHT_SEGMENTS_MAX 36                  // 288 kB (ADR-13)
+#endif
 #define FLIGHT_RESERVED_BYTES (96UL * 1024UL)   // left for the saved log and the file system itself
 #define FLIGHT_MINUTE_MS 60000UL
 #define FLIGHT_RADIO_SETTLE_MS 3000UL           // a channel is logged once it stayed this long
@@ -351,6 +356,7 @@ static void sendCsv(RecordKind kind, const char* disposition) {
 }
 
 void flightLogRoutes() {
+    flightPageRoutes();  // GET /flightlog, the viewer
     statusServer.on("/api/flightlog/minutes.csv", HTTP_GET,
                     []() { sendCsv(RecordKind::Minute, "attachment; filename=\"flight-minutes.csv\""); });
     statusServer.on("/api/flightlog/events.csv", HTTP_GET,

@@ -17,7 +17,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if __has_include("bridge_variant.h")  // bench builds only, see tools/build_bridge.py
+#include "bridge_variant.h"
+#endif
+#ifdef BENCH_ROTATION
+#define RECORD_SEGMENT_BYTES 2048  // bench-rotation build: segments fill in minutes, to check rotation on the device
+#else
 #define RECORD_SEGMENT_BYTES 8192
+#endif
 #define RECORD_FORMAT 1
 #define RECORD_PAYLOAD_MAX 255
 #define RECORD_OVERHEAD 5  // format, kind, length, CRC

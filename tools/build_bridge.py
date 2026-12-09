@@ -10,6 +10,9 @@ fits both this table and min_spiffs.
 
 Variants:
     normal         build/bridge/
+    bench-rotation like bench-open, with 2 kB flight log segments and at most 4
+                   (build/bridge-bench-rotation/): checks segment rotation on
+                   the device. Bench only; reinstall the normal build after.
     bench-open     build/bridge-bench-open/. OTA upload without password,
                    version ends in -BENCH; boots the previous image after
                    8 hours of operating time, counted across restarts.
@@ -44,6 +47,8 @@ SKETCH_FILES = tuple(f.name for f in SKETCH.iterdir() if f.suffix in (".ino", ".
 VARIANTS = {
     "normal": (ROOT / "build" / "bridge", None),
     "bench-open": (ROOT / "build" / "bridge-bench-open", "BENCH_OPEN"),
+    # bench-open with 2 kB log segments and at most 4: rotation of the flight log within minutes (WP11)
+    "bench-rotation": (ROOT / "build" / "bridge-bench-rotation", "BENCH_OPEN\n#define BENCH_ROTATION"),
 }
 
 
