@@ -94,9 +94,9 @@ const views={
 };
 const names={flights:'Flights',traffic:'Traffic',happened:'What happened',timeline:'Timeline'};
 function bar(){const b=el('<p></p>');
-  if(bridge){b.innerHTML='<a class="btn" href="/api/flightlog/minutes.csv" download>minutes.csv</a><a class="btn" href="/api/flightlog/events.csv" download>events.csv</a><button id="clr">Clear the log</button>';
+  if(bridge){b.innerHTML='<a class="btn" href="/api/flightlog/minutes.csv" download>minutes.csv</a><a class="btn" href="/api/flightlog/events.csv" download>events.csv</a><a class="btn" href="/flightlog" download="flightlog-viewer.html">Save the viewer</a><button id="clr">Clear the log</button>';
     main.append(b);$('clr').onclick=()=>{if(confirm('Delete the whole flight log from the bridge? Download it first.'))fetch('/api/flightlog/clear',{method:'POST'}).then(()=>load())}}
-  else{b.innerHTML='<label class="btn">Open the two CSV files <input id="pick" type="file" accept=".csv,text/csv" multiple hidden></label><div class="dim">Save this page from the bridge to open it offline.</div>';
+  else{b.innerHTML='<label class="btn">Open the two CSV files <input id="pick" type="file" accept=".csv,text/csv" multiple hidden></label><div class="dim">Pick minutes.csv and events.csv from the bridge. To get this viewer without the bridge, use Save the viewer on the bridge page.</div>';
     main.append(b);$('pick').onchange=async e=>{M=[];E=[];for(const f of e.target.files)take(await f.text());show()}}}
 function show(){const v=views[location.hash.slice(1)]?location.hash.slice(1):'flights';main.innerHTML='';
   $('src').textContent=M.length+' minutes, '+E.length+' events'+(bridge?' · from the bridge':'')+' · times UTC when a GPS fix was known';

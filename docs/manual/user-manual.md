@@ -178,7 +178,7 @@ The bridge subtracts the room temperature from its earliest reading of this star
 | What is logged | Your flight (time, one position a minute, height, speed, radio frequencies), the bridge's health, and FLARM warnings |
 | What about other aircraft | No ID, no type, no track. Each minute only: how many, the nearest one's distance and height difference, and the farthest one heard |
 | Aircraft with FLARM "no track" | Only counted, once per flight. A warning from one keeps its time and level. With an older FLARM data port setting (protocol below 8) the flag is missing, so the log keeps no distances or heights of other aircraft |
-| How to see it | Open the bridge's status page and tap **Flight log** (`/flightlog`): flights, traffic, what happened and charts. Save that page on your phone to open it later without the bridge, then pick the two CSV files |
+| How to see it | Open the bridge's status page and tap **Flight log** (`/flightlog`): flights, traffic, what happened and charts. Tap **Save the viewer** to keep the page on your phone (Chrome's own "Download page" keeps no script), open it later from the Downloads list without the bridge, then pick the two CSV files |
 | How to get the files | Open `/api/flightlog/minutes.csv` or `/api/flightlog/events.csv` on the bridge's address, or use the buttons on the Flight log page, which also has **Clear the log** |
 | Where the data is | On the bridge only, until you download it. The oldest entries are overwritten |
 | Who can read it | Anyone on the bridge's Wi-Fi: [change the default password](#logins) |

@@ -369,6 +369,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.45** | 🔧 bench | **Save the viewer** link on `/flightlog`: downloads the page with its script, so it opens offline and reads the two CSV files on a phone (WP11 increment 4 follow-up, S315, S316). Bench: installed by OTA, saved and opened offline on the Pixel 4a | 1,237,176 | 77,846 | — | — |
 | **0.5.44** | 🔧 bench | Flight log viewer page `/flightlog`, [`flight_page.cpp`](flight_page.cpp) (WP11 increment 4); link on the status page; `bench-rotation` build variant. Bench: installed by OTA, page served and cleared (S313) | 1,237,000 | 77,846 | — | — |
 | **0.5.43** | 🔧 bench | Flight log keeps FLARM values, warnings, errors, versions, take-off and landing and the no-track count, [`flarm_data.h`](flarm_data.h) (WP11 increment 3, [flight log](#flight-log)). PC-tested; installed on the bench bridge by OTA, synthetic FLARM feed passed (S311) | 1,224,776 | 77,846 | — | — |
 | **0.5.42** | 🔧 bench | Flight log records minutes, starts and radio channels, with CSV downloads (WP11 increment 2, [flight log](#flight-log)). Bench: new partition table over USB, 30-minute run (S309) | 1,219,852 | 77,262 | 104 kB | 29 kB |
