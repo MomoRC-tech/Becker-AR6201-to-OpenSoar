@@ -366,7 +366,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
-| **0.5.43** | 🔧 bench | Flight log keeps FLARM values, warnings, errors, versions, take-off and landing and the no-track count, [`flarm_data.h`](flarm_data.h) (WP11 increment 3, [flight log](#flight-log)). Built and PC-tested only, not installed (S311) | 1,224,776 | 77,846 | — | — |
+| **0.5.43** | 🔧 bench | Flight log keeps FLARM values, warnings, errors, versions, take-off and landing and the no-track count, [`flarm_data.h`](flarm_data.h) (WP11 increment 3, [flight log](#flight-log)). PC-tested; installed on the bench bridge by OTA, FLARM sentences not yet fed (S311) | 1,224,776 | 77,846 | — | — |
 | **0.5.42** | 🔧 bench | Flight log records minutes, starts and radio channels, with CSV downloads (WP11 increment 2, [flight log](#flight-log)). Bench: new partition table over USB, 30-minute run (S309) | 1,219,852 | 77,262 | 104 kB | 29 kB |
 | **0.5.41** | 🔧 bench | Flight log record stream, [`record_stream.h`](record_stream.h) (WP11 increment 1, [ADR-13](../../docs/design/architecture.md#adr-13)), and [`partitions.csv`](partitions.csv). The module is not called yet: same behaviour as 0.5.40. Not installed (S307) | 1,196,316 | 75,182 | — | — |
 | **0.5.40** | 🔧 bench | Dialled sessions get TCP keepalive: `appKeepalive()` also switches `SO_KEEPALIVE` on, which the core does only for accepted sockets. An app that vanishes without a close is now dropped after about 12 s on every port, not kept until a restart (S302) | 1,196,316 | 75,182 | — | — |
