@@ -26,6 +26,8 @@ jobs:
         run: pip install pyserial==3.5
       - name: Python unit tests
         run: python -m unittest discover -s tools -p "test_*.py" -v
+      - name: Host flight log viewer test
+        run: node --test tools/host_flight_viewer/flight_viewer_test.cjs
       - name: Host settings test
         run: |
           g++ -std=c++17 -fsanitize=address,undefined -Itools/host_settings tools/host_settings/settings_test.cpp -o /tmp/bridge-settings-test

@@ -314,7 +314,7 @@ One record a minute plus events, for the debrief and for diagnosis ([ADR-13](../
 | Download | `GET /api/flightlog/minutes.csv` and `/api/flightlog/events.csv`, converted while sending |
 | Clear | `POST /api/flightlog/clear` |
 | Viewer | `GET /flightlog` ([`flight_page.cpp`](flight_page.cpp)): one self-contained page that reads the two CSV downloads, or two saved files when not served by the bridge; links on the status page |
-| Host tests | [`record_stream`](../../tools/host_record_stream/record_stream_test.cpp), [`flight_data`](../../tools/host_flight_data/flight_data_test.cpp), [`flarm_data`](../../tools/host_flarm_data/flarm_data_test.cpp) |
+| Host tests | [`record_stream`](../../tools/host_record_stream/record_stream_test.cpp), [`flight_data`](../../tools/host_flight_data/flight_data_test.cpp), [`flarm_data`](../../tools/host_flarm_data/flarm_data_test.cpp), [`flight viewer`](../../tools/host_flight_viewer/flight_viewer_test.cjs) |
 
 Bench check of the FLARM values: `python tools/flarm_log_test.py <bridge address> <COM port of the FLARM feed>` feeds synthetic sentences for 190 s and checks the downloaded log.
 
@@ -369,6 +369,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.47** | 🔧 bench | **Flight log viewer** groups records by bridge start, retains attributable No Track counts and shows incomplete coverage in rotated or legacy logs (S319) | 1,240,548 | 77,862 | — | — |
 | **0.5.46** | 🔧 bench | **FLARM warnings of level 1 are logged too** (aircraft and obstacle alarms like the others, traffic advisories at most once per 10 s, an Alert Zone visit once until 30 s without alarm); new CSV detail texts `type 3 obstacle`, `type 4 advisory ...`, `type 0xNN zone`; the record layout is unchanged (WP11 increment 5, S303) | 1,238,212 | 77,862 | — | — |
 | **0.5.45** | 🔧 bench | **Save the viewer** link on `/flightlog`: downloads the page with its script, so it opens offline and reads the two CSV files on a phone (WP11 increment 4 follow-up, S315, S316). Bench: installed by OTA, saved and opened offline on the Pixel 4a | 1,237,176 | 77,846 | — | — |
 | **0.5.44** | 🔧 bench | Flight log viewer page `/flightlog`, [`flight_page.cpp`](flight_page.cpp) (WP11 increment 4); link on the status page; `bench-rotation` build variant. Bench: installed by OTA, page served and cleared (S313) | 1,237,000 | 77,846 | — | — |
