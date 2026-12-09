@@ -120,7 +120,7 @@ On the bench, in this order:
 
 - [x] Write the three tools of [section 2](#tools) and test the report against synthetic Becker frames from the [driver research](../research/becker-driver.md#protocol-details), including the CRC vector and an `A5` inside the payload.
 - [x] Dry run of the whole session on the bench: Zander and FLARM from the [Uno fixture](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md) and USB adapter, radio port on the DE-9 loop, a power cut through the fixture. The report shows every card with plausible results; replay the captured session into OpenSoar with `capture_replay.py`.
-- [ ] Build the aircraft firmware with the OTA password back on ([open item 4.15](open-items.md#software-and-acceptance)); record its hash in `session.json`.
+- [ ] Aircraft firmware: first session with OTA open, no password (owner, 2026-12-09); lock OTA with its own password before regular service ([open item 4.15](open-items.md#software-and-acceptance)); record the hash in `session.json`.
 - [ ] Install the fixed OpenSoar build (7.46.26.2 or later, [open item 4.14](open-items.md#software-and-acceptance)) on the phone; with older builds the radio frames are cut short.
 - [ ] Phone set up as in the [user manual](../manual/user-manual.md#join-wifi) (*Stay connected* chosen) with the radio entry on the *Becker AR62xx* driver.
 - [ ] Laptop's hotspot profile set to connect automatically, so the capture resumes after a power cut.
@@ -174,7 +174,7 @@ Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 s
 
 | Topic | Rule |
 | --- | --- |
-| Firmware | 0.5.45 with the OTA password back on ([item 4.15](open-items.md#software-and-acceptance)); hash in `session.json`. Nothing is flashed at the airfield |
+| Firmware | 0.5.45 as on the bench bridge, with OTA open and no password (owner, 2026-12-09, for convenience; `OTA_OPEN_DEV` stays in for this session). Hash in `session.json`. Fixes can be uploaded over the hotspot at the airfield. Re-lock afterwards ([item 4.15](open-items.md#software-and-acceptance)) |
 | Supply | Glider battery through the master switch, with the owner's fuse in the F1 holder ([warning](#scope)). A charged 12 V battery as backup |
 | Existing bridge | Disconnect it from its harnesses and supply for the session, settings untouched, and reconnect it afterwards ([existing installation](existing-installation.md), [ADR-03](../design/architecture.md#adr-03)). Both bridges use `10.10.10.10` |
 | Connection | Existing harnesses and connectors only, no wiring changes, with Tom present. Installation checks 14 and 16 before the first power-on |
@@ -249,7 +249,7 @@ If the Pixel 4a captures cleanly, the session is a success even if Tom's phone i
 
 - [ ] Fuse and F1 holder fitted and checked
 - [ ] Harness DE-9 plug soldered and checked against [wiring bring-up check 16](../hardware/wiring.md#bring-up) on the bench breakout
-- [ ] Aircraft firmware 0.5.45 built without `OTA_OPEN_DEV`, flashed over USB, hash recorded
+- [ ] Firmware 0.5.45 with OTA open: check version and hash with `/api/status`; the bench bridge already runs it, no flash needed
 - [ ] OpenSoar test build (`de.opensoar.field.testing`) installed on the Pixel 4a, version and commit recorded
 - [ ] Pixel 4a set up: devices as *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)) 10110 Zander `Zander / SDI`, 2000 `FLARM`, 4352 `AR62xx`, 4353 `OpenVario`; *Stay connected*, mobile data off, longest screen timeout, battery full, flight log viewer link saved
 - [ ] Laptop hotspot profile set to connect automatically
