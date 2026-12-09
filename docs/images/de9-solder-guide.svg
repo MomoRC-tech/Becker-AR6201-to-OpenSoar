@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 720" role="img" aria-labelledby="t d">
+<title id="t">Female DE-9 solder cups, wire side</title>
+<desc id="d">Five-cup row on top, cup 1 upper left. Each cup shows its signal and the instrument contact. Zander blue, FLARM orange, Becker green. Cups 3, 6 and 7 are grounds.</desc>
+<defs><linearGradient id="brass"><stop stop-color="#a3782f"/><stop offset=".4" stop-color="#f1d58f"/><stop offset="1" stop-color="#a3782f"/></linearGradient></defs>
+<rect width="860" height="720" rx="14" fill="#f4f8fb"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<rect x="20" y="222" width="820" height="200" rx="26" fill="#cfd8de" stroke="#7b8d99" stroke-width="3"/>
+<circle cx="52" cy="322" r="15" fill="#f4f8fb" stroke="#7b8d99" stroke-width="3"/><circle cx="808" cy="322" r="15" fill="#f4f8fb" stroke="#7b8d99" stroke-width="3"/>
+<path d="M90 232 H770 Q790 232 786 250 L762 404 Q759 414 745 414 H115 Q101 414 98 404 L74 250 Q70 232 90 232Z" fill="#2c4153" stroke="#5f7686" stroke-width="4"/>
+<path d="M130 190 V270" stroke="#1d4ed8" stroke-width="8"/>
+<rect x="58" y="20" width="144" height="170" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3"/>
+<text x="130" y="54" font-size="21" font-weight="700" fill="#1d4ed8" text-anchor="middle">Zander TX</text>
+<text x="130" y="88" font-size="17" fill="#172b4d" text-anchor="middle">→ Zander harness</text>
+<text x="130" y="114" font-size="17" fill="#172b4d" text-anchor="middle">TX</text>
+<rect x="104" y="268" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="130" cy="292" r="22" fill="none" stroke="#1d4ed8" stroke-width="5"/>
+<text x="130" y="303" font-size="32" font-weight="700" fill="#111" text-anchor="middle">1</text>
+<path d="M280 190 V270" stroke="#c2410c" stroke-width="8"/>
+<rect x="208" y="20" width="144" height="170" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="3"/>
+<text x="280" y="54" font-size="21" font-weight="700" fill="#c2410c" text-anchor="middle">FLARM TX</text>
+<text x="280" y="88" font-size="17" fill="#172b4d" text-anchor="middle">→ FLARM</text>
+<text x="280" y="114" font-size="17" fill="#172b4d" text-anchor="middle">Power/Data 5</text>
+<rect x="254" y="268" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="280" cy="292" r="22" fill="none" stroke="#c2410c" stroke-width="5"/>
+<text x="280" y="303" font-size="32" font-weight="700" fill="#111" text-anchor="middle">2</text>
+<path d="M430 190 V270" stroke="#15803d" stroke-width="8"/>
+<rect x="358" y="20" width="144" height="170" rx="12" fill="#dcfce7" stroke="#15803d" stroke-width="7"/>
+<text x="430" y="54" font-size="21" font-weight="700" fill="#15803d" text-anchor="middle">Becker GND</text>
+<text x="430" y="88" font-size="17" fill="#172b4d" text-anchor="middle">→ radio J1-21</text>
+<text x="430" y="114" font-size="17" fill="#172b4d" text-anchor="middle">D_GND</text>
+<rect x="378" y="136" width="104" height="34" rx="8" fill="#172b4d"/><text x="430" y="161" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">GROUND</text>
+<rect x="404" y="268" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="430" cy="292" r="22" fill="none" stroke="#15803d" stroke-width="5"/>
+<text x="430" y="303" font-size="32" font-weight="700" fill="#111" text-anchor="middle">3</text>
+<path d="M580 190 V270" stroke="#15803d" stroke-width="8"/>
+<rect x="508" y="20" width="144" height="170" rx="12" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+<text x="580" y="54" font-size="21" font-weight="700" fill="#15803d" text-anchor="middle">Becker TX2+</text>
+<text x="580" y="88" font-size="17" fill="#172b4d" text-anchor="middle">→ radio J1-2</text>
+<text x="580" y="114" font-size="17" fill="#172b4d" text-anchor="middle">pair A</text>
+<rect x="554" y="268" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="580" cy="292" r="22" fill="none" stroke="#15803d" stroke-width="5"/>
+<text x="580" y="303" font-size="32" font-weight="700" fill="#111" text-anchor="middle">4</text>
+<path d="M730 190 V270" stroke="#15803d" stroke-width="8"/>
+<rect x="658" y="20" width="144" height="170" rx="12" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+<text x="730" y="54" font-size="21" font-weight="700" fill="#15803d" text-anchor="middle">Becker TX2−</text>
+<text x="730" y="88" font-size="17" fill="#172b4d" text-anchor="middle">→ radio J1-9</text>
+<text x="730" y="114" font-size="17" fill="#172b4d" text-anchor="middle">pair A</text>
+<rect x="704" y="268" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="730" cy="292" r="22" fill="none" stroke="#15803d" stroke-width="5"/>
+<text x="730" y="303" font-size="32" font-weight="700" fill="#111" text-anchor="middle">5</text>
+<path d="M205 384 V500" stroke="#1d4ed8" stroke-width="8"/>
+<rect x="133" y="500" width="144" height="170" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="7"/>
+<text x="205" y="534" font-size="21" font-weight="700" fill="#1d4ed8" text-anchor="middle">Zander GND</text>
+<text x="205" y="568" font-size="17" fill="#172b4d" text-anchor="middle">→ Zander harness</text>
+<text x="205" y="594" font-size="17" fill="#172b4d" text-anchor="middle">GND</text>
+<rect x="153" y="616" width="104" height="34" rx="8" fill="#172b4d"/><text x="205" y="641" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">GROUND</text>
+<rect x="179" y="338" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="205" cy="362" r="22" fill="none" stroke="#1d4ed8" stroke-width="5"/>
+<text x="205" y="373" font-size="32" font-weight="700" fill="#111" text-anchor="middle">6</text>
+<path d="M355 384 V500" stroke="#c2410c" stroke-width="8"/>
+<rect x="283" y="500" width="144" height="170" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="7"/>
+<text x="355" y="534" font-size="21" font-weight="700" fill="#c2410c" text-anchor="middle">FLARM GND</text>
+<text x="355" y="568" font-size="17" fill="#172b4d" text-anchor="middle">→ FLARM</text>
+<text x="355" y="594" font-size="17" fill="#172b4d" text-anchor="middle">Power/Data 7/8</text>
+<rect x="303" y="616" width="104" height="34" rx="8" fill="#172b4d"/><text x="355" y="641" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">GROUND</text>
+<rect x="329" y="338" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="355" cy="362" r="22" fill="none" stroke="#c2410c" stroke-width="5"/>
+<text x="355" y="373" font-size="32" font-weight="700" fill="#111" text-anchor="middle">7</text>
+<path d="M505 384 V500" stroke="#15803d" stroke-width="8"/>
+<rect x="433" y="500" width="144" height="170" rx="12" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+<text x="505" y="534" font-size="21" font-weight="700" fill="#15803d" text-anchor="middle">Becker RX2+</text>
+<text x="505" y="568" font-size="17" fill="#172b4d" text-anchor="middle">→ radio J1-3</text>
+<text x="505" y="594" font-size="17" fill="#172b4d" text-anchor="middle">pair B</text>
+<rect x="479" y="338" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="505" cy="362" r="22" fill="none" stroke="#15803d" stroke-width="5"/>
+<text x="505" y="373" font-size="32" font-weight="700" fill="#111" text-anchor="middle">8</text>
+<path d="M655 384 V500" stroke="#15803d" stroke-width="8"/>
+<rect x="583" y="500" width="144" height="170" rx="12" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+<text x="655" y="534" font-size="21" font-weight="700" fill="#15803d" text-anchor="middle">Becker RX2−</text>
+<text x="655" y="568" font-size="17" fill="#172b4d" text-anchor="middle">→ radio J1-10</text>
+<text x="655" y="594" font-size="17" fill="#172b4d" text-anchor="middle">pair B</text>
+<rect x="629" y="338" width="52" height="48" rx="12" fill="url(#brass)" stroke="#6b4c17" stroke-width="3"/>
+<circle cx="655" cy="362" r="22" fill="none" stroke="#15803d" stroke-width="5"/>
+<text x="655" y="373" font-size="32" font-weight="700" fill="#111" text-anchor="middle">9</text>
+<text x="430" y="705" font-size="20" fill="#475569" text-anchor="middle">Seen into the solder cups · five-cup row on top · cup 1 upper left</text>
+</g></svg>

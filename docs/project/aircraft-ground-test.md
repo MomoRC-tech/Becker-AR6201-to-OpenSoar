@@ -179,8 +179,9 @@ Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 s
 | Existing bridge | Disconnect it from its harnesses and supply for the session, settings untouched, and reconnect it afterwards ([existing installation](existing-installation.md), [ADR-03](../design/architecture.md#adr-03)). Both bridges use `10.10.10.10` |
 | Connection | Existing harnesses and connectors only, no wiring changes, with Tom present. Installation checks 14 and 16 before the first power-on |
 | Trailer | Lid or door open for the whole session, so GPS and Wi-Fi are not shielded |
-| Test phone | Pixel 4a with an OpenSoar test build from `work26` or `work` that holds the AR62xx write fix; no release holds it yet ([item 4.14](open-items.md#software-and-acceptance)) |
-| Tom's phone (Android 15) | Only with Tom's okay. The same fix built with `TESTING=y` installs as `de.opensoar.testing` (red icon) beside his `de.opensoar`. It keeps its own package and data folder on Android 11 and newer, so his profile, devices and flights stay untouched. His own app stays closed during the test; afterwards uninstall the test build or leave it, as Tom prefers, and forget the bridge hotspot |
+| Test phone | The Pixel 4a, the bench phone with the tested capture setup, is the primary test phone. The OpenSoar test build from `work26` or `work` with the AR62xx write fix (`de.opensoar.testing`, built with `TESTING=y`) is installed on it beforehand; version and commit recorded. No release holds the fix yet ([item 4.14](open-items.md#software-and-acceptance)) |
+| Tom's phone (Android 15) | Bonus check only, never a dependency: if its setup fails, skip it. Only with Tom's okay. The same test build installs as `de.opensoar.testing` (red icon) beside his `de.opensoar`. It keeps its own package and data folder on Android 11 and newer, so his profile, devices and flights stay untouched. His own app stays closed during the test; afterwards uninstall the test build or leave it, as Tom prefers, and forget the bridge hotspot |
+| Other phones | Neither the Pixel 4a nor Tom's phone has a SIM, so no mobile data competes with the bridge hotspot; choose *Stay connected* at the no-internet prompt. The owner's Pixel 6a is the only phone with mobile data: it is the video phone and stays off the bridge hotspot |
 | Transmission | T7 tower radio check only after Tom confirms that the radio antenna is connected; otherwise T7 runs without the transmission. Transmitting without an antenna can damage the radio |
 | Other gliders | Not powered: in trailers their FLARMs and radios add nothing |
 
@@ -208,25 +209,66 @@ python tools/aircraft_session.py --resume "<session folder>" --freqs 123.500,124
 python tools/aircraft_report.py "<session folder>"
 ```
 
+If the Pixel 4a captures cleanly, the session is a success even if Tom's phone is skipped.
+
 ### 5.3 Kit
 
-- [ ] Laptop with charger and this repository at the current `main`; Python 3.12
+**Bridge and harness**
+
 - [ ] Bridge with the aircraft firmware, fuse in the F1 holder, spare fuses
-- [ ] Charged 12 V backup battery
-- [ ] Multimeter for checks 14 and 16; small tools, cable ties, tape
-- [ ] Pixel 4a with the test build, USB-C cable, power bank
-- [ ] Test APK (`de.opensoar.testing`) on the laptop and a USB-C cable for Tom's phone
+- [ ] Female DE-9 instrument plug with harness, soldered beforehand (see the [harness guide PDF](../../output/pdf/glider-harness-de9-guide.pdf))
+- [ ] XT30 female power lead with inline fuse holder
+- [ ] Existing bridge's connectors labelled before unplugging: marker and masking tape
+- [ ] 12 V backup battery with leads, and its charger
+
+**Soldering kit for fixes on site**
+
+- [ ] Temperature-controlled soldering iron or a battery iron, solder, flux, desoldering braid
+- [ ] Heat-shrink, lighter or heat gun, wire stripper, cutters, cable ties
+- [ ] Spare DE-9 solder-cup plug and XT30 connectors
+
+**Tools and clothing**
+
+- [ ] Multimeter for checks 14 and 16; small screwdrivers; headlamp
+- [ ] Warm clothes (open trailer in December)
+
+**Laptop and phones**
+
+- [ ] Laptop with charger, repository at current `main`, Python 3.12, private session folder
+- [ ] Pixel 4a with the test build, USB-C cable and power bank
 - [ ] Video phone with stand, for the clock sync and the T0 photos
-- [ ] This page printed or offline on a phone
+- [ ] Test APK (`de.opensoar.testing`) and a USB-C cable for Tom's phone
 
-### 5.4 Bench preparation, the day before
+**Documents**
 
-- [ ] Fuse and F1 holder fitted and checked on the bench bridge supply
+- [ ] This page and the harness guide, offline on the phone or printed
+
+### 5.4 Preparation before the session
+
+**Day before (bench)**
+
+- [ ] Fuse and F1 holder fitted and checked
+- [ ] Harness DE-9 plug soldered and checked against [wiring bring-up check 16](../hardware/wiring.md#bring-up) on the bench breakout
 - [ ] Aircraft firmware 0.5.45 built without `OTA_OPEN_DEV`, flashed over USB, hash recorded
-- [ ] OpenSoar test build with the AR62xx write fix, built with `TESTING=y`; version and commit recorded
-- [ ] Pixel 4a: test build installed, devices as *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)), *Stay connected*, mobile data off, longest screen timeout, battery full, flight log viewer link saved
+- [ ] OpenSoar test build (`de.opensoar.testing`) installed on the Pixel 4a, version and commit recorded
+- [ ] Pixel 4a set up: devices as *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)) 10110 Zander `Zander / SDI`, 2000 `FLARM`, 4352 `AR62xx`, 4353 `OpenVario`; *Stay connected*, mobile data off, longest screen timeout, battery full, flight log viewer link saved
 - [ ] Laptop hotspot profile set to connect automatically
-- [ ] Rehearsal of the cards in [section 5.2](#first-session) with `--time-scale 0.1` and the Pixel 4a
+- [ ] Rehearsal of the card order in [section 5.2](#first-session) with `--time-scale 0.1` and the Pixel 4a
+- [ ] Private session folder created outside the repository
+
+**Arrange with Tom**
+
+- [ ] Time slot, trailer lid or door open, glider battery charged
+- [ ] His okay to disconnect the old bridge and to install the test app on his phone
+- [ ] Confirmation whether the radio antenna is connected
+- [ ] Tower contact, time and aircraft call sign for the radio check
+- [ ] Two unused standby frequencies
+
+**Evening before**
+
+- [ ] Charge laptop, phones, power banks and the 12 V backup battery
+- [ ] `git pull`, then `python -m unittest discover -s tools -p "test_aircraft*.py"`
+- [ ] Save this page offline or print it
 
 ---
 
