@@ -7,9 +7,9 @@
 How to run the first session with the bridge in the aircraft, wired to the installed Becker radio, Zander and FLARM: what to prepare, which test cards to run, and how the session is captured and evaluated automatically.
 
 > [!NOTE]
-> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and the [bench dry run](#preparation) has run them (S289); phone recovery after a power cut is [open](open-items.md#software-and-acceptance) (item 18). Ground only: no flight, no release to service ([WP8](work-packages.md#aircraft-assessment)).
+> **Status:** planned as [WP14](roadmap.md#work-packages). The session tools in [section 2](#tools) are written and the [bench dry run](#preparation) has run them (S289); phone recovery after a power cut is [open](open-items.md#software-and-acceptance) (item 18). The [first session](#first-session), a shortened card set with the glider in its trailer, is set for 2026-12-11. Ground only: no flight, no release to service ([WP8](work-packages.md#aircraft-assessment)).
 
-<a href="#scope"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-1-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-1.svg" alt="1 · Goals and rules" height="30"></picture></a> <a href="#tools"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-2-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-2.svg" alt="2 · Session tools" height="30"></picture></a> <a href="#preparation"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-3-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-3.svg" alt="3 · Preparation" height="30"></picture></a> <a href="#test-cards"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-4-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-4.svg" alt="4 · Test cards" height="30"></picture></a> <a href="#after"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-5-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-5.svg" alt="5 · After the session" height="30"></picture></a> <!-- page-menu -->
+<a href="#scope"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-1-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-1.svg" alt="1 · Goals and rules" height="30"></picture></a> <a href="#tools"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-2-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-2.svg" alt="2 · Session tools" height="30"></picture></a> <a href="#preparation"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-3-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-3.svg" alt="3 · Preparation" height="30"></picture></a> <a href="#test-cards"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-4-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-4.svg" alt="4 · Test cards" height="30"></picture></a> <a href="#first-session"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-5-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-5.svg" alt="5 · First session: trailer, 2026-12-11" height="30"></picture></a> <a href="#after"><picture><source media="(prefers-color-scheme: dark)" srcset="../images/nav/menu-project-aircraft-ground-test-6-dark.svg"><img src="../images/nav/menu-project-aircraft-ground-test-6.svg" alt="6 · After the session" height="30"></picture></a> <!-- page-menu -->
 
 Related: ❓ [Open items](open-items.md) · 🔌 [Wiring bring-up](../hardware/wiring.md#bring-up) · 📻 [Becker driver](../research/becker-driver.md) · 📈 [Data monitor](../../firmware/bridge/README.md#data-monitor)
 
@@ -164,9 +164,75 @@ Run in this order. *Auto* cards need no input beyond starting them; *guided* car
 
 ---
 
+<a id="first-session"></a>
+
+## 5. 🚚 First session: trailer, 2026-12-11
+
+Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 stays de-rigged in its open trailer: no rigging, no movement, about 60–90 min at the glider.
+
+### 5.1 Session rules
+
+| Topic | Rule |
+| --- | --- |
+| Firmware | 0.5.45 with the OTA password back on ([item 4.15](open-items.md#software-and-acceptance)); hash in `session.json`. Nothing is flashed at the airfield |
+| Supply | Glider battery through the master switch, with the owner's fuse in the F1 holder ([warning](#scope)). A charged 12 V battery as backup |
+| Existing bridge | Disconnect it from its harnesses and supply for the session, settings untouched, and reconnect it afterwards ([existing installation](existing-installation.md), [ADR-03](../design/architecture.md#adr-03)). Both bridges use `10.10.10.10` |
+| Connection | Existing harnesses and connectors only, no wiring changes, with Tom present. Installation checks 14 and 16 before the first power-on |
+| Trailer | Lid or door open for the whole session, so GPS and Wi-Fi are not shielded |
+| Test phone | Pixel 4a with an OpenSoar test build from `work26` or `work` that holds the AR62xx write fix; no release holds it yet ([item 4.14](open-items.md#software-and-acceptance)) |
+| Tom's phone (Android 15) | Only with Tom's okay. The same fix built with `TESTING=y` installs as `de.opensoar.testing` (red icon) beside his `de.opensoar`. It keeps its own package and data folder on Android 11 and newer, so his profile, devices and flights stay untouched. His own app stays closed during the test; afterwards uninstall the test build or leave it, as Tom prefers, and forget the bridge hotspot |
+| Transmission | T7 tower radio check only after Tom confirms that the radio antenna is connected; otherwise T7 runs without the transmission. Transmitting without an antenna can damage the radio |
+| Other gliders | Not powered: in trailers their FLARMs and radios add nothing |
+
+### 5.2 Card order
+
+| # | Card | Time | For this session |
+| :-: | --- | --- | --- |
+| 1 | Setup: harness, checks 14 and 16, laptop and Pixel 4a on the hotspot, video phone facing the panel | 15 min | — |
+| 2 | T0 Identity | 10 min | — |
+| 3 | T1 Startup order | 10 min | Master-switch order as the installation allows |
+| 4 | T2 Radio listen | 7 min | Panel changes of active, standby and swap |
+| 5 | T3 Tool commands | 3 min | Standby only; active changes are covered by T2 and T5 |
+| 6 | T5 OpenSoar radio | 5 min | Pixel 4a; standby and active from the app |
+| 7 | T7 Non-interference | 5 min | Tower radio check, see [rules](#first-session) |
+| 8 | T6 Navigation | 10 min | Answer whether there was a GPS fix; cut to 5 min before dropping a radio card |
+| 9 | Tom's phone: T5 and navigation | 10 min | Only with Tom's okay |
+| — | If time is left: T4, then T9 | 2 / 12 min | T9 with `--cut-wait 180` |
+| — | Skipped: T8 | — | Trailer walls distort the Wi-Fi path |
+
+The core takes about 65 min plus Tom's phone. Pick the unused standby frequencies with Tom on site; the values below are placeholders.
+
+```powershell
+python tools/aircraft_session.py --out "<private folder>" --freqs 123.500,124.000 --image bridge.ino.bin --cards T0,T1,T2,T3,T5,T7
+python tools/aircraft_session.py --resume "<session folder>" --freqs 123.500,124.000 --cards T6 --time-scale 0.33
+python tools/aircraft_report.py "<session folder>"
+```
+
+### 5.3 Kit
+
+- [ ] Laptop with charger and this repository at the current `main`; Python 3.12
+- [ ] Bridge with the aircraft firmware, fuse in the F1 holder, spare fuses
+- [ ] Charged 12 V backup battery
+- [ ] Multimeter for checks 14 and 16; small tools, cable ties, tape
+- [ ] Pixel 4a with the test build, USB-C cable, power bank
+- [ ] Test APK (`de.opensoar.testing`) on the laptop and a USB-C cable for Tom's phone
+- [ ] Video phone with stand, for the clock sync and the T0 photos
+- [ ] This page printed or offline on a phone
+
+### 5.4 Bench preparation, the day before
+
+- [ ] Fuse and F1 holder fitted and checked on the bench bridge supply
+- [ ] Aircraft firmware 0.5.45 built without `OTA_OPEN_DEV`, flashed over USB, hash recorded
+- [ ] OpenSoar test build with the AR62xx write fix, built with `TESTING=y`; version and commit recorded
+- [ ] Pixel 4a: test build installed, devices as *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)), *Stay connected*, mobile data off, longest screen timeout, battery full, flight log viewer link saved
+- [ ] Laptop hotspot profile set to connect automatically
+- [ ] Rehearsal of the cards in [section 5.2](#first-session) with `--time-scale 0.1` and the Pixel 4a
+
+---
+
 <a id="after"></a>
 
-## 5. 📤 After the session
+## 6. 📤 After the session
 
 - [ ] Run `aircraft_report.py` on the session folder; copy the captures to the private archive.
 - [ ] Record the findings as new entries in [sources](../research/sources.md), with redacted excerpts; update the answered rows in [open items](open-items.md) and the [Becker driver](../research/becker-driver.md) protocol tables.
