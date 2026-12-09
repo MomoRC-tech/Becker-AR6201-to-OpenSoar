@@ -21,6 +21,8 @@
 #define FLARM_NONE 65535       // nearest distance: no aircraft or not known
 #define FLARM_NOTRACK_MAX 32   // aircraft with "no track" counted per flight; later ones are not
 #define FLARM_QUEUE 6          // events waiting for the log
+#define FLARM_ADVISORY_GAP_MS 10000  // traffic advisories (AlarmType 4): at most one event this often
+#define FLARM_ZONE_GAP_MS 30000      // Alert Zone (AlarmType 0x10 and up): a new visit after this long without an alarm
 
 struct FlarmMinute {
     bool seen;        // a status sentence arrived in this minute
@@ -79,7 +81,11 @@ private:
     bool pending_ = false;
     uint32_t pendingAt_ = 0;
     FlarmEvent warning_ = {};
-    uint8_t lastLevel_ = 0;
+    uint8_t lastLevel_ = 0;  // level of the current aircraft or obstacle alarm; 0: none
+    bool advisorySeen_ = false;
+    uint32_t advisoryAt_ = 0;  // last logged traffic advisory
+    bool zoneSeen_ = false;
+    uint32_t zoneAt_ = 0;      // last Alert Zone alarm sentence
 
     uint8_t lastSeverity_ = 0, lastCode_ = 0;
     char lastVersion_[24] = {};

@@ -174,7 +174,7 @@ Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 s
 
 | Topic | Rule |
 | --- | --- |
-| Firmware | 0.5.45 as on the bench bridge, with OTA open and no password (owner, 2026-12-09, for convenience; `OTA_OPEN_DEV` stays in for this session). Hash in `session.json`. Fixes can be uploaded over the hotspot at the airfield. Re-lock afterwards ([item 4.15](open-items.md#software-and-acceptance)) |
+| Firmware | 0.5.46 with level-1 FLARM logging, as flashed over the air on the bench bridge on 2026-12-10 (planned), with OTA open and no password (owner, 2026-12-09, for convenience; `OTA_OPEN_DEV` stays in for this session). Hash in `session.json`. Fixes can be uploaded over the hotspot at the airfield. Re-lock afterwards ([item 4.15](open-items.md#software-and-acceptance)) |
 | Supply | Glider battery through the master switch, with the owner's fuse in the F1 holder ([warning](#scope)). A charged 12 V battery as backup |
 | Existing bridge | Disconnect it from its harnesses and supply for the session, settings untouched, and reconnect it afterwards ([existing installation](existing-installation.md), [ADR-03](../design/architecture.md#adr-03)). Both bridges use `10.10.10.10` |
 | Connection | Existing harnesses and connectors only, no wiring changes, with Tom present. Installation checks 14 and 16 before the first power-on |
@@ -249,7 +249,7 @@ If the Pixel 4a captures cleanly, the session is a success even if Tom's phone i
 
 - [ ] Fuse and F1 holder fitted and checked
 - [ ] Harness DE-9 plug soldered and checked against [wiring bring-up check 16](../hardware/wiring.md#bring-up) on the bench breakout
-- [ ] Firmware 0.5.45 with OTA open: check version and hash with `/api/status`; the bench bridge already runs it, no flash needed
+- [ ] Firmware 0.5.46 with OTA open: the bench bridge is flashed over the air on 2026-12-10 (planned); check version and hash with `/api/status`
 - [ ] OpenSoar test build (`de.opensoar.field.testing`) installed on the Pixel 4a, version and commit recorded
 - [ ] Pixel 4a set up: devices as *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)) 10110 Zander `Zander / SDI`, 2000 `FLARM`, 4352 `AR62xx`, 4353 `OpenVario`; *Stay connected*, mobile data off, longest screen timeout, battery full, flight log viewer link saved
 - [ ] Laptop hotspot profile set to connect automatically

@@ -9,8 +9,8 @@
 static const char kFlightPage[] = R"HTML(<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flight log</title><style>
-:root{--bg:#fff;--ink:#191919;--dim:#666;--line:#e3e3e3;--s1:#257de0;--s2:#f47230;--s3:#00b894;--bad:#c93a3a}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--dim:#9c9c9c;--line:#383838;--s1:#338ced;--s2:#e76624;--s3:#00a888;--bad:#ec6a6a}}
+:root{--bg:#fff;--ink:#191919;--dim:#666;--line:#e3e3e3;--s1:#257de0;--s2:#f47230;--s3:#00b894;--bad:#c93a3a;--amb:#966000}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--dim:#9c9c9c;--line:#383838;--s1:#338ced;--s2:#e76624;--s3:#00a888;--bad:#ec6a6a;--amb:#f0b030}}
 body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;padding:12px 12px 76px;max-width:760px}
 h1{font-size:17px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 4px}.dim{color:var(--dim);font-size:13px}
 .card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
@@ -21,7 +21,7 @@ nav a{flex:1;text-align:center;padding:10px 4px;border:1px solid var(--line);bor
 nav a.on{border-color:var(--s1);font-weight:600}
 .key{display:inline-block;width:10px;height:3px;margin:0 4px 3px 10px}
 table{border-collapse:collapse;width:100%;font-size:13px}td{border-top:1px solid var(--line);padding:4px 6px 4px 0;vertical-align:top}
-.bad{color:var(--bad)}button,.btn{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);margin:0 6px 6px 0;text-decoration:none;display:inline-block}
+.bad{color:var(--bad)}.amb{color:var(--amb)}button,.btn{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);margin:0 6px 6px 0;text-decoration:none;display:inline-block}
 </style></head><body>
 <h1>Flight log</h1><div class="dim" id="src">Loading</div><div id="main"></div><nav id="nav"></nav>
 <script>
@@ -55,6 +55,10 @@ function chart(title,series,rows,o={}){
     const c=svg.querySelector('.cur');c.setAttribute('x1',x(i));c.setAttribute('x2',x(i));c.setAttribute('opacity','.5');
     box.querySelector('.read').textContent=when(rows[i])+'  '+series.map(se=>(series.length>1?se.n+' ':'')+(se.f(rows[i])??'–')).join(' · ')};
   svg.onpointermove=mv;svg.onpointerdown=mv;return box}
+const lv=e=>{const m=/level (\d)/.exec(e.detail);return m?+m[1]:2},
+ wk=e=>/advisory/.test(e.detail)?'advisory':/ zone/.test(e.detail)?'Alert Zone':/obstacle/.test(e.detail)?'obstacle':'early warning',
+ wt=e=>{const l=lv(e);return `<span class="${l===1?'amb':'bad'}">Level ${l}${l===1?' '+wk(e):''}</span> ${e.detail.replace(/^level \d ?/,'')}`},
+ wn=(w,k)=>w.filter(e=>lv(e)===1&&wk(e)===k).length;
 const hasFlarm=rows=>rows.some(r=>r.flarm_gps!=='');
 const views={
  flights(){const f=flights();
@@ -66,14 +70,14 @@ const views={
      <div class="dim">Radio active: ${ch.join(', ')||'none logged'}</div></div>`))})},
  traffic(){const f=flights(),sets=f.length?f.map((x,i)=>({n:'Flight '+(i+1),rows:x.rows,ev:x.ev,nt:x.nt.length?x.nt[0]:null})):[{n:'Whole log',rows:M,ev:E,nt:null}];
   if(!hasFlarm(M))main.append(el('<div class="card"><b>No FLARM values</b><div class="dim">FLARM sent nothing the log can read. Set its data port output to <b>91</b> (all sentences, protocol 9) at 19,200 baud or more; protocol 8 or later is needed for distances.</div></div>'));
-  sets.forEach(s=>{const r=s.rows,w=s.ev.filter(e=>e.event==='warning'),near=r.map(q=>num(q.nearest_m)).filter(v=>v!=null),rx=r.map(q=>num(q.flarm_aircraft_max)).filter(v=>v!=null),
+  sets.forEach(s=>{const r=s.rows,w=s.ev.filter(e=>e.event==='warning'),w2=w.filter(e=>lv(e)!==1),near=r.map(q=>num(q.nearest_m)).filter(v=>v!=null),rx=r.map(q=>num(q.flarm_aircraft_max)).filter(v=>v!=null),
     off=r.filter(q=>q.flarm_gps!==''&&q.flarm_tx==='0').length;
    main.append(el(`<div class="card"><b>${s.n}</b><div class="nums"><div><b>${rx.length?Math.max(...rx):'–'}</b>most aircraft received</div>
-    <div><b>${near.length?Math.min(...near)+' m':'–'}</b>closest</div><div><b>${w.length}</b>FLARM warnings</div><div><b>${s.nt==null?'–':s.nt}</b>no track</div></div>
+    <div><b>${near.length?Math.min(...near)+' m':'–'}</b>closest</div><div><b>${w2.length}</b>FLARM warnings</div><div><b>${wn(w,'early warning')+wn(w,'obstacle')}</b>early warnings</div><div><b>${wn(w,'advisory')}</b>advisories</div><div><b>${wn(w,'Alert Zone')}</b>Alert Zone visits</div><div><b>${s.nt==null?'–':s.nt}</b>no track</div></div>
     <div class="dim">${off?'<span class="bad">FLARM not transmitting in '+off+' min</span>':'FLARM transmitting'}. No aircraft ID, track or replay is kept. Aircraft with "no track" are only counted.</div></div>`));
    main.append(chart('Nearest aircraft, m',[{f:q=>num(q.nearest_m)}],r,{lo:0}),chart('Within 1 km, most at a time',[{f:q=>num(q.within_1km)}],r,{lo:0,h:70}),
     chart('Farthest aircraft heard, m',[{f:q=>num(q.farthest_m)}],r,{lo:0}));
-   if(w.length)main.append(el('<table>'+w.map(e=>`<tr><td>${when(e)}</td><td class="bad">${e.detail}</td></tr>`).join('')+'</table>'))})},
+   if(w.length)main.append(el('<table>'+w.map(e=>`<tr><td>${when(e)}</td><td>${wt(e)}</td></tr>`).join('')+'</table>'))})},
  happened(){const g=[],sd=M.map(r=>num(r.supply_min_v)).filter(v=>v!=null),sl=M.reduce((a,r)=>a+(+r.supply_low_s||0),0);
   const st=E.filter(e=>e.event==='start').slice(1),hot=M.map(r=>num(r.chip_c)).filter(v=>v!=null),mem=M.map(r=>num(r.free_memory_min)).filter(v=>v!=null);
   const uart=M.reduce((a,r)=>a+(+r.zander_errors||0)+(+r.flarm_errors||0)+(+r.radio_errors||0),0);
@@ -86,7 +90,7 @@ const views={
   add(!uart,'Serial receive errors',uart?uart+' in the log':'None');
   add(!fe.length,'FLARM errors',fe.length?fe.map(e=>when(e)+': '+e.detail).join('<br>'):'None logged (severity 2 or 3)');
   const ph=M.filter(r=>r.phones_min==='0').length;add(!ph,'Phones on Wi-Fi',ph?'None connected in '+ph+' min':'Always at least one');
-  main.append(...g.map(el));main.append(el('<h2>Events</h2>'),el('<table>'+E.map(e=>`<tr><td>${when(e)}</td><td>${e.event}</td><td>${e.detail}${e.active_mhz?' '+e.active_mhz+(e.standby_mhz?' · standby '+e.standby_mhz:''):''}</td></tr>`).join('')+'</table>'))},
+  main.append(...g.map(el));main.append(el('<h2>Events</h2>'),el('<table>'+E.map(e=>`<tr><td>${when(e)}</td><td>${e.event}</td><td>${e.event==='warning'?wt(e):e.detail}${e.active_mhz?' '+e.active_mhz+(e.standby_mhz?' · standby '+e.standby_mhz:''):''}</td></tr>`).join('')+'</table>'))},
  timeline(){const r=M;main.append(chart('Height, m (GPS)',[{f:q=>num(q.gps_alt_m)}],r),chart('Ground speed, km/h',[{f:q=>num(q.speed_kmh)}],r,{lo:0}),
   chart('Supply, lowest per minute, V',[{f:q=>num(q.supply_min_v)}],r),chart('Received per minute, kB',[{n:'Zander',f:q=>Math.round(q.zander_bytes/1000)},{n:'FLARM',f:q=>Math.round(q.flarm_bytes/1000)},{n:'Radio',f:q=>Math.round(q.radio_bytes/1000)}],r,{lo:0}),
   chart('Phones on Wi-Fi',[{f:q=>num(q.phones_min)}],r,{lo:0,h:70}),chart('Wi-Fi signal, dBm',[{f:q=>num(q.weakest_dbm)}],r),

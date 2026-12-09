@@ -35,10 +35,11 @@ static void feed(FlarmReader& r, const std::string& body, uint32_t advanceMs = 1
     r.feed(reinterpret_cast<const uint8_t*>(s.data()), s.size(), clockMs);
 }
 
+// type is written in hex, as FLARM sends AlarmType (0x10..0xFF: Alert Zone)
 static std::string pflau(int rx, int tx, int gps, int power, int level = 0, int bearing = 0, int type = 0, int vert = 0,
                          int dist = 0) {
     char b[100];
-    snprintf(b, sizeof(b), "PFLAU,%d,%d,%d,%d,%d,%d,%d,%d,%d,", rx, tx, gps, power, level, level ? bearing : 0, level ? type : 0,
+    snprintf(b, sizeof(b), "PFLAU,%d,%d,%d,%d,%d,%d,%X,%d,%d,", rx, tx, gps, power, level, level ? bearing : 0, level ? type : 0,
              level ? vert : 0, level ? dist : 0);
     return b;
 }
@@ -138,7 +139,9 @@ static void warnings() {
     FlarmReader r;
     FlarmEvent e;
     feed(r, pflaa(0, 5000, 0, 0, "AC0001", 0));     // an aircraft sentence shows the protocol has the flag
-    feed(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));  // level 1: no event
+    feed(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));  // level 1 is logged too (owner decision 2026-12-09)
+    r.settle(clockMs + 1000);
+    assert(next(r, e) && e.type == FLARM_EVENT_WARNING && e.level == 1 && e.kind == 2 && !next(r, e));
     feed(r, pflau(1, 1, 2, 1, 2, -30, 2, -40, 350));
     feed(r, pflau(1, 1, 2, 1, 2, -25, 2, -40, 300));  // still level 2: no new event
     r.settle(clockMs + 1000);
@@ -177,6 +180,187 @@ static void warningOldProtocol() {
     feed(q, pflau(1, 1, 2, 1, 2, 10, 2, 5, 300));
     q.settle(clockMs + 1000);
     assert(next(q, e) && !e.hasDetail);
+}
+
+// ---- level 1 warnings (aircraft, obstacle, traffic advisory, Alert Zone) -------------
+
+// One PFLAU second at the given time step; the settle call lets a warning commit.
+static void second(FlarmReader& r, const std::string& body, uint32_t advanceMs = 1000) {
+    feed(r, body, advanceMs);
+    r.settle(clockMs + 600);
+}
+
+static int drain(FlarmReader& r, FlarmEvent* last = nullptr) {
+    FlarmEvent e;
+    int n = 0;
+    while (r.nextEvent(e)) {
+        n++;
+        if (last) *last = e;
+    }
+    return n;
+}
+
+static void protocol8(FlarmReader& r) { feed(r, pflaa(0, 5000, 0, 0, "AC0001", 0)); }
+
+static void level1Aircraft() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    assert(next(r, e) && e.type == FLARM_EVENT_WARNING && e.level == 1 && e.kind == 2 && e.hasDetail);
+    assert(e.bearing == 10 && e.dist == 400 && e.vert == 20);
+    for (int i = 0; i < 5; i++) second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 380 - i * 10));  // 5 s at level 1
+    assert(!next(r, e));
+    second(r, pflau(1, 1, 2, 1, 2, 10, 2, 20, 300));  // rises
+    assert(next(r, e) && e.level == 2 && !next(r, e));
+    second(r, pflau(1, 1, 2, 1));                     // 2, then 0, then 1: new event
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 500));
+    assert(next(r, e) && e.level == 1 && !next(r, e));
+    second(r, pflau(1, 1, 2, 1));                     // flicker 1, 0, 1: two events
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 500));
+    assert(next(r, e) && e.level == 1 && !next(r, e));
+}
+
+static void flickerLevel1() {
+    FlarmReader r;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    second(r, pflau(1, 1, 2, 1));
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    assert(drain(r) == 2);
+}
+
+static void advisories() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1200), 1000);   // t = 0
+    assert(next(r, e) && e.level == 1 && e.kind == 4 && e.hasDetail && e.bearing == 45 && e.dist == 1200 && e.vert == 100);
+    second(r, pflau(1, 1, 2, 1), 2000);
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1200), 3000);   // t = 5 s: too soon
+    assert(!next(r, e));
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1100), 6000);   // t = 11 s: again
+    assert(next(r, e) && e.kind == 4 && e.dist == 1100 && !next(r, e));
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1100), 9000);   // 9 s after the last logged one
+    assert(!next(r, e));
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1100), 1000);   // 10 s: allowed (gap >= 10 s)
+    assert(next(r, e) && !next(r, e));
+}
+
+// An advisory is no aircraft alarm: a following level 1 aircraft alarm is a new event.
+static void advisoryResetsAlarm() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    assert(next(r, e) && e.kind == 2);
+    second(r, pflau(1, 1, 2, 1, 1, 0, 4, 20, 900));  // advisory in the middle, level never 0
+    assert(next(r, e) && e.kind == 4);
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    assert(next(r, e) && e.kind == 2 && !next(r, e));
+}
+
+static void alertZone() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    int seconds = 0;
+    while (seconds < 90) {  // 4 s level 1, 12 s level 0
+        for (int i = 0; i < 4; i++, seconds++) second(r, pflau(1, 1, 2, 1, 1, 33, 0x12, 44, 55));
+        for (int i = 0; i < 12; i++, seconds++) second(r, pflau(1, 1, 2, 1));
+    }
+    assert(next(r, e) && e.type == FLARM_EVENT_WARNING && e.level == 1 && e.kind == 0x12);
+    assert(e.bearing == 0 && e.dist == 0 && e.vert == 0);  // no numbers are kept for a zone
+    assert(!next(r, e));
+    for (int i = 0; i < 31; i++) second(r, pflau(1, 1, 2, 1));  // 31 s without an alarm
+    second(r, pflau(1, 1, 2, 1, 1, 33, 0x12, 44, 55));
+    assert(next(r, e) && e.kind == 0x12 && !next(r, e));
+    for (int i = 0; i < 29; i++) second(r, pflau(1, 1, 2, 1));  // 30 s since the last zone sentence
+    second(r, pflau(1, 1, 2, 1, 1, 33, 0x12, 44, 55));          // exactly 30 s: a new visit
+    assert(next(r, e) && !next(r, e));
+    for (int i = 0; i < 28; i++) second(r, pflau(1, 1, 2, 1));  // 29 s: the same visit
+    second(r, pflau(1, 1, 2, 1, 1, 33, 0x12, 44, 55));
+    assert(!next(r, e));
+}
+
+static void zoneResetsAlarm() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    assert(next(r, e));
+    second(r, pflau(1, 1, 2, 1, 1, 0, 0x10, 0, 0));
+    assert(next(r, e) && e.kind == 0x10);
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+    assert(next(r, e) && e.kind == 2 && !next(r, e));
+}
+
+static void obstacle() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 77, 3, 88, 99));
+    assert(next(r, e) && e.level == 1 && e.kind == 3 && e.bearing == 0 && e.dist == 0 && e.vert == 0);
+    for (int i = 0; i < 4; i++) second(r, pflau(1, 1, 2, 1, 1, 77, 3, 88, 99));
+    assert(!next(r, e));
+    second(r, pflau(1, 1, 2, 1, 2, 0, 3, 0, 0));
+    assert(next(r, e) && e.level == 2 && e.kind == 3 && !next(r, e));
+}
+
+static void level1NoTrackAndOldProtocol() {
+    FlarmReader r;
+    FlarmEvent e;
+    feed(r, pflau(1, 1, 2, 1, 1, 10, 2, 5, 300));
+    feed(r, pflaa(1, 300, 0, 5, "AB0001", 1));
+    r.settle(clockMs + 1000);
+    assert(next(r, e) && e.level == 1 && !e.hasDetail && !next(r, e));
+    FlarmReader q;
+    feed(q, pflau(1, 1, 2, 1, 1, 10, 2, 5, 300));
+    feed(q, pflaaOld(300, 0, 5, "AB0002"));
+    q.settle(clockMs + 1000);
+    assert(next(q, e) && e.level == 1 && !e.hasDetail && !next(q, e));
+}
+
+// The millisecond clock wraps at 2^32: the 10 s and 30 s gaps keep working.
+static void clockWrap() {
+    FlarmReader r;
+    FlarmEvent e;
+    clockMs = 0xFFFFFFFFu - 2000;
+    protocol8(r);
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1200));   // advisory 1 s before the wrap
+    assert(next(r, e));
+    second(r, pflau(1, 1, 2, 1), 4000);
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1200), 1000);  // 6 s: no
+    assert(!next(r, e));
+    second(r, pflau(1, 1, 2, 1, 1, 45, 4, 100, 1200), 5000);  // 10 s, past the wrap: yes
+    assert(clockMs < 20000);
+    assert(next(r, e) && !next(r, e));
+
+    FlarmReader z;
+    clockMs = 0xFFFFFFFFu - 10000;
+    protocol8(z);
+    second(z, pflau(1, 1, 2, 1, 1, 0, 0x12, 0, 0));
+    assert(next(z, e));
+    second(z, pflau(1, 1, 2, 1, 1, 0, 0x12, 0, 0), 25000);  // 25 s apart over the wrap: same visit
+    assert(clockMs < 20000 && !next(z, e));
+    second(z, pflau(1, 1, 2, 1, 1, 0, 0x12, 0, 0), 31000);  // 31 s: new visit
+    assert(next(z, e) && !next(z, e));
+    clockMs = 1000;
+}
+
+static void queueFull() {
+    FlarmReader r;
+    FlarmEvent e;
+    protocol8(r);
+    for (int i = 0; i < 10; i++) {
+        second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));
+        second(r, pflau(1, 1, 2, 1));
+    }
+    int n = 0;
+    while (next(r, e)) n++;
+    assert(n == FLARM_QUEUE);  // later events are lost, not a crash
+    second(r, pflau(1, 1, 2, 1, 1, 10, 2, 20, 400));  // room again
+    assert(next(r, e) && !next(r, e));
 }
 
 // ---- errors and versions -----------------------------------------------------------
@@ -269,11 +453,21 @@ int main() {
     warnings();
     warningNoTrack();
     warningOldProtocol();
+    level1Aircraft();
+    flickerLevel1();
+    advisories();
+    advisoryResetsAlarm();
+    alertZone();
+    zoneResetsAlarm();
+    obstacle();
+    level1NoTrackAndOldProtocol();
+    clockWrap();
+    queueFull();
     errors();
     versions();
     badInput();
     splitReads();
     flights();
-    printf("flarm data host test: 13 cases passed\n");
+    printf("flarm data host test: 23 cases passed\n");
     return 0;
 }

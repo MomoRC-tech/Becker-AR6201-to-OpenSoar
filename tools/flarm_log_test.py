@@ -10,6 +10,9 @@ of the run (fake date 2026-12-08, 12:00 UTC). Timeline, in seconds from start:
     5       FLARM version     10  FLARM error, severity 2
     40-45   warning level 2   46-48  warning level 3 (both with details)
     60-62   warning level 2 from the flagged aircraft (time and level only)
+    70-72   level 1 aircraft alarm (one event, with details)
+    75, 77  level 1 traffic advisory (AlarmType 4; one event, the second is within 10 s)
+    80-99   Alert Zone (AlarmType 0x12): level 1 for 4 s, 0 for 12 s, twice (one event)
     100-    standing still: landing after 30 s, with the no-track count of 2
 The sentences are synthetic; nothing is sent to the bridge but the feed.
 """
@@ -37,20 +40,26 @@ def second(t):
         out.append(nmea("PFLAV,A,2.00,7.13,obs1"))
     if t == 10:
         out.append(nmea("PFLAE,A,2,81,Firmware expired"))
-    level, bearing, vert, dist = 0, 0, 0, 0
+    level, bearing, vert, dist, kind = 0, 0, 0, 0, 2
     if 40 <= t <= 45:
         level, bearing, vert, dist = 2, -30, 20, 500
     elif 46 <= t <= 48:
         level, bearing, vert, dist = 3, -30, 20, 300
     elif 60 <= t <= 62:
         level, bearing, vert, dist = 2, 10, 0, 50
-    out.append(nmea(f"PFLAU,4,1,2,1,{level},{bearing},{2 if level else 0},{vert},{dist}"))
+    elif 70 <= t <= 72:
+        level, bearing, vert, dist = 1, 20, 10, 800
+    elif t in (75, 77):
+        level, bearing, vert, dist, kind = 1, 45, 100, 1200, 4
+    elif 80 <= t <= 99 and (t - 80) % 16 < 4:
+        level, kind = 1, 0x12  # Alert Zone: no bearing, vertical or distance
+    out.append(nmea(f"PFLAU,4,1,2,1,{level},{bearing},{kind:X},{vert},{dist}"))
     flagged_alarm = 2 if 60 <= t <= 62 else 0
     aircraft = [(0, 300, 400, 20, "AA0001", 0), (0, 1500, 0, -100, "BB0002", 0),
                 (flagged_alarm, 50, 0, 0, "CC0003", 1)]
     if t >= 20:
         aircraft.append((0, 0, 3000, 0, "DD0004", 1))
-    if level and not flagged_alarm:
+    if level and kind == 2 and not flagged_alarm:
         aircraft[0] = (level, 300, 400, 20, "AA0001", 0)
     for alarm, n, e, v, ident, flag in aircraft:
         out.append(nmea(f"PFLAA,{alarm},{n},{e},{v},2,{ident},90,0,30,0.5,1,{flag},0,-80"))
@@ -112,6 +121,11 @@ def main():
         "warning 2 with detail": any(k[0] == "warning" and k[1].startswith("level 2 type 2 bearing -30") for k in kinds),
         "warning 3 with detail": any(k[0] == "warning" and k[1].startswith("level 3 type 2") for k in kinds),
         "warning no track, level only": has("warning", "level 2"),
+        "warning level 1 aircraft with detail": has("warning", "level 1 type 2 bearing 20 deg dist 800 m dv 10 m"),
+        "warning level 1 advisory once": [k[1] for k in kinds if k[0] == "warning" and "type 4" in k[1]]
+        == ["level 1 type 4 advisory bearing 45 deg dist 1200 m dv 100 m"],
+        "warning level 1 zone once": [k[1] for k in kinds if k[0] == "warning" and "zone" in k[1]]
+        == ["level 1 type 0x12 zone"],
         "takeoff": has("takeoff"),
         "landing": has("landing"),
         "no track count 2": has("no_track", "count 2"),

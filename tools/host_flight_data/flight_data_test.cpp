@@ -213,6 +213,56 @@ static void flarmEventsToCsv() {
     w.hasDetail = false;
     n = packFlarmEvent(STAMP, w, p);
     assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 3,,\n");
+    // level 1 and the other alarm types (owner decision 2026-12-09)
+    w.level = 1;
+    w.hasDetail = true;
+    n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
+           at + "warning,level 1 type 2 bearing -30 deg dist 350 m dv -40 m,,\n");
+    w.kind = 5;  // another kind below 0x10: as before
+    n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
+           at + "warning,level 1 type 5 bearing -30 deg dist 350 m dv -40 m,,\n");
+    w.hasDetail = false;
+    n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 1,,\n");
+    w.kind = 4;  // traffic advisory
+    w.hasDetail = true;
+    n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) ==
+           at + "warning,level 1 type 4 advisory bearing -30 deg dist 350 m dv -40 m,,\n");
+    w.hasDetail = false;
+    n = packFlarmEvent(STAMP, w, p);
+    assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 1,,\n");
+    for (int detail = 0; detail < 2; detail++) {  // obstacle and zone: never numbers, whatever the flag
+        w.hasDetail = detail != 0;
+        w.kind = 3;
+        n = packFlarmEvent(STAMP, w, p);
+        assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 1 type 3 obstacle,,\n");
+        w.kind = 0x12;
+        n = packFlarmEvent(STAMP, w, p);
+        assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 1 type 0x12 zone,,\n");
+        w.kind = 0xAB;
+        n = packFlarmEvent(STAMP, w, p);
+        assert(row(STAMP, RecordKind::Event, p, n, RecordKind::Event) == at + "warning,level 1 type 0xAB zone,,\n");
+    }
+    // a record written by 0.5.43 (level 2, type 2, detail 1, bearing -30, dist 350, vert -40) still reads
+    {
+        uint8_t q[RECORD_PAYLOAD_MAX];
+        FlarmEvent o = {};
+        o.type = FLARM_EVENT_WARNING;
+        o.level = 2;
+        o.kind = 2;
+        o.hasDetail = true;
+        o.bearing = -30;
+        o.dist = 350;
+        o.vert = -40;
+        const size_t m = packFlarmEvent(STAMP, o, q);
+        const uint8_t tail[10] = {3, 2, 2, 1, 0xE2, 0xFF, 0x5E, 0x01, 0xD8, 0xFF};  // type 3, then little endian
+        assert(m >= 10 && memcmp(q + m - 10, tail, 10) == 0);
+        assert(row(STAMP, RecordKind::Event, q, m, RecordKind::Event) ==
+               at + "warning,level 2 type 2 bearing -30 deg dist 350 m dv -40 m,,\n");
+    }
     FlarmEvent e = {};
     e.type = FLARM_EVENT_ERROR;
     e.level = 2;

@@ -96,20 +96,39 @@ void FlarmReader::status(char** f, int n, uint32_t nowMs) {
     if (rx > minute_.rxMax) minute_.rxMax = (uint8_t)(rx > 255 ? 255 : rx);
 
     const int level = atoi(f[5]);
-    if (level < 2) {
+    if (level < 1) {
         lastLevel_ = 0;
         return;
     }
-    if (level <= lastLevel_) return;  // the same warning, each second
-    lastLevel_ = (uint8_t)level;
+    // AlarmType is hexadecimal: 2 aircraft, 3 obstacle, 4 traffic advisory, 0x10..0xFF Alert Zone
+    const long kind = strtol(f[7], nullptr, 16);
+    const bool advisory = kind == 4;
+    const bool zone = kind >= 0x10;
+    if (advisory) {
+        lastLevel_ = 0;  // no aircraft alarm is current
+        if (advisorySeen_ && nowMs - advisoryAt_ < FLARM_ADVISORY_GAP_MS) return;
+        advisorySeen_ = true;
+        advisoryAt_ = nowMs;
+    } else if (zone) {
+        lastLevel_ = 0;
+        const bool sameVisit = zoneSeen_ && nowMs - zoneAt_ < FLARM_ZONE_GAP_MS;
+        zoneSeen_ = true;
+        zoneAt_ = nowMs;  // each zone sentence extends the visit
+        if (sameVisit) return;
+    } else {
+        if (level <= lastLevel_) return;  // the same warning, each second
+        lastLevel_ = (uint8_t)level;
+    }
     warning_ = {};
     warning_.type = FLARM_EVENT_WARNING;
     warning_.level = (uint8_t)level;
-    warning_.kind = (uint8_t)atoi(f[7]);
-    warning_.bearing = (int16_t)atoi(f[6]);
-    warning_.vert = (int16_t)atoi(f[8]);
-    const long dist = atol(f[9]);
-    warning_.dist = (uint16_t)(dist < 0 ? 0 : dist > 65535 ? 65535 : dist);
+    warning_.kind = (uint8_t)(kind > 255 ? 255 : kind < 0 ? 0 : kind);
+    if (kind != 3 && !zone) {  // obstacle and zone: bearing, vertical and distance are 0 and not kept
+        warning_.bearing = (int16_t)atoi(f[6]);
+        warning_.vert = (int16_t)atoi(f[8]);
+        const long dist = atol(f[9]);
+        warning_.dist = (uint16_t)(dist < 0 ? 0 : dist > 65535 ? 65535 : dist);
+    }
     warning_.hasDetail = protocol8_;  // unknown flag: time and level only
     pending_ = true;
     pendingAt_ = nowMs;

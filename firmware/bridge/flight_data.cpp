@@ -368,7 +368,13 @@ size_t csvRow(const Record& record, RecordKind kind, char* out, size_t capacity)
             const uint32_t dist = get(in, 2);
             const int16_t vert = (int16_t)get(in, 2);
             line.add(",warning,level %lu", (unsigned long)level);
-            if (detail)
+            if (kind == 3)
+                line.add("%s", " type 3 obstacle");
+            else if (kind >= 0x10)
+                line.add(" type 0x%02lX zone", (unsigned long)kind);
+            else if (detail && kind == 4)
+                line.add(" type 4 advisory bearing %d deg dist %lu m dv %d m", bearing, (unsigned long)dist, vert);
+            else if (detail)
                 line.add(" type %lu bearing %d deg dist %lu m dv %d m", (unsigned long)kind, bearing, (unsigned long)dist, vert);
             line.add("%s", ",,");
         } else if (type == EVENT_FLARM_ERROR && record.length >= STAMP_BYTES + 3) {
