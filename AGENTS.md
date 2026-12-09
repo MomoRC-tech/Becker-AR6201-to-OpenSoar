@@ -21,6 +21,7 @@ Read the matching guide before the first edit of its kind:
 | Bridge firmware change | [docs/agents/firmware.md](docs/agents/firmware.md) |
 | Fusion edit of the housing | [docs/agents/fusion.md](docs/agents/fusion.md) |
 | Bench serial work | [MoBench-Uno manual](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md) (checked out beside this repository): RS-232 sources, power cuts, commands; its port 1 feeds the Zander input |
+| Test phone work (adb, app tests, phone settings) | skill `momorc-android-test-phone` from `MomoRC-tech/Momos-AI-Skills-and-plugins`; test preconditions in [docs/project/aircraft-ground-test.md](docs/project/aircraft-ground-test.md#first-session) |
 | Issues, triage labels, domain docs | [issue-tracker](docs/agents/issue-tracker.md), [triage-labels](docs/agents/triage-labels.md), [domain](docs/agents/domain.md) |
 
 ### One writer at a time
