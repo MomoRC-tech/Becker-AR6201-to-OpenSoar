@@ -103,7 +103,7 @@ The public search found no independent report explicitly diagnosing this exact n
 
 The stock OpenSoar 7.46.26 app reproduces it: active 118.000 arrives as 4 of 10 bytes, standby 118.000 as 6, controls complete (S253). Until the radio reports its frequencies, the slot not set carries channel `B6 40` (0 MHz).
 
-Three causes of that `B6 40`, reproduced on the host (S323). The counted-write fix does not change them:
+Three causes of that `B6 40`, reproduced on the host (S323), reported as [OpenSoaring/OpenSoar#65](https://github.com/OpenSoaring/OpenSoar/issues/65). The counted-write fix does not change them:
 
 - **No report yet:** the cached frequencies start unset, and the command is sent anyway.
 - **Report during a send:** frames arriving in the 250 ms send window are discarded. A loopback echo arrives there.
