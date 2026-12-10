@@ -250,7 +250,7 @@ If the Pixel 4a captures cleanly, the session is a success even if Tom's phone i
 - [ ] Fuse and F1 holder fitted and checked
 - [ ] Harness DE-9 plug soldered and checked against [wiring bring-up check 16](../hardware/wiring.md#bring-up) on the bench breakout
 - [ ] Firmware 0.5.47 with OTA open: flashed over the air to the bench bridge on 2026-12-09; check version and hash with `/api/status`
-- [ ] OpenSoar test build (`de.opensoar.field.testing`) installed on the Pixel 4a, version and commit recorded
+- [x] OpenSoar test build (`de.opensoar.field.testing`) installed on the Pixel 4a, version and commit recorded (S317, S320)
 - [ ] Pixel 4a set up: devices as *TCP port* entries ([user manual](../manual/user-manual.md#connect-opensoar)) 10110 Zander `Zander / SDI`, 2000 `FLARM`, 4352 `AR62xx`, 4353 `OpenVario`; *Stay connected*, mobile data off, screen timeout 30 min, battery full, flight log viewer link saved
 - [ ] Laptop hotspot profile set to connect automatically
 - [ ] Rehearsal of the card order in [section 5.2](#first-session) with `--time-scale 0.1` and the Pixel 4a
