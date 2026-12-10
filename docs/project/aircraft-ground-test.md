@@ -194,7 +194,7 @@ Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 s
 | 3 | T1 Startup order | 10 min | Master-switch order as the installation allows |
 | 4 | T2 Radio listen | 7 min | Panel changes of active, standby and swap |
 | 5 | T3 Tool commands | 3 min | Standby only; active changes are covered by T2 and T5 |
-| 6 | T5 OpenSoar radio | 5 min | Pixel 4a; standby and active from the app. Write down the radio's active frequency first and check the panel after **every** app command; if it changed, set it back on the radio. The app sends 0 MHz for the frequency not set (S322) |
+| 6 | T5 OpenSoar radio | 5 min | Pixel 4a; standby and active from the app. With the radio entry on, first change the standby frequency **on the radio**, and again after any reconnect, so the app can learn both (S323). Write down the radio's active frequency first and check the panel after **every** app command; if it changed, set it back on the radio. The app sends 0 MHz for the frequency not set (S322) |
 | 7 | T7 Non-interference | 5 min | Tower radio check, see [rules](#first-session) |
 | 8 | T6 Navigation | 10 min | Answer whether there was a GPS fix; cut to 5 min before dropping a radio card |
 | 9 | Tom's phone: T5 and navigation | 10 min | Only with Tom's okay |
