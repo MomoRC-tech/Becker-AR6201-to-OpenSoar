@@ -103,6 +103,12 @@ The public search found no independent report explicitly diagnosing this exact n
 
 The stock OpenSoar 7.46.26 app reproduces it: active 118.000 arrives as 4 of 10 bytes, standby 118.000 as 6, controls complete (S253). Until the radio reports its frequencies, the slot not set carries channel `B6 40` (0 MHz).
 
+Three causes of that `B6 40`, reproduced on the host (S323). The counted-write fix does not change them:
+
+- **No report yet:** the cached frequencies start unset, and the command is sent anyway.
+- **Report during a send:** frames arriving in the 250 ms send window are discarded. A loopback echo arrives there.
+- **Reopened device:** the duplicate check on report CRCs is shared by all driver objects, so a new one ignores a report identical to the last until the radio's frequencies differ.
+
 The correction is PR [OpenSoaring/OpenSoar#62](https://github.com/OpenSoaring/OpenSoar/pull/62): explicit-length write plus a recording-port regression, kept separate from reply handling; tracked in [OpenSoaring/OpenSoar#63](https://github.com/OpenSoaring/OpenSoar/issues/63) with a `work27` version (S253). Full state-confirmation and local-control acceptance stay with the [protocol and radio checks](../project/open-items.md#software-and-acceptance). [Issue #5](https://github.com/MomoRC-tech/Becker-AR6201-to-OpenSoar/issues/5) holds the contribution workflow.
 
 ---
