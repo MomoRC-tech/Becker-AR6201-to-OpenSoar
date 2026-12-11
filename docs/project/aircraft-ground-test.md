@@ -45,6 +45,7 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
 | Tool | What it does |
 | --- | --- |
 | `tools/field_test.py` | Guided menu over the tools below, started by double-clicking `tools/field-test.cmd`: practice without a bridge, connection check, [one-hour card order](#first-session), optional cards, report |
+| `tools/field_web.py` | The same menu and cards as a page in the browser of the phone or PC that runs the tool (`w` in the menu): buttons instead of typing, listening on 127.0.0.1 only, the address carries a secret |
 | `tools/aircraft_session.py` | Runs the cards in order: prints each instruction, waits for *Enter* or a timer, records the operator's answers to the card's questions, and keeps the capture below running for the whole session. Detects bridge restarts and power cuts by itself and reconnects |
 | `tools/aircraft_report.py` | Reads a session folder and writes `report.md` with the results of every card (see the *Evaluated automatically* column) |
 | `tools/power_cut_timing.py` | `python tools/power_cut_timing.py <session folder>` prints, per power cut of card T9, the seconds after power-on until hotspot open, station joins (phone or PC), dialed app connection, short writes and errors (`--json` for JSON) |

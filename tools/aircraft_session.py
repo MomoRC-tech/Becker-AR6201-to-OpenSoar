@@ -351,7 +351,12 @@ class Session:
             return False
         return True
 
-    def input(self, prompt: str) -> str:
+    def prompting(self, kind: str, text: str, seconds: float = 0):
+        """Tell a console with buttons (field_web.py) what kind of answer comes next."""
+        getattr(self.console, "prompting", lambda *a: None)(kind, text, seconds)
+
+    def input(self, prompt: str, kind: str = "text") -> str:
+        self.prompting(kind, prompt)
         self.console.show(prompt)
         while True:
             line = self.console.read().strip()
@@ -361,13 +366,14 @@ class Session:
     def enter(self, text: str, kind: str = "enter"):
         """An instruction; the operator presses Enter when done."""
         self.capture.mark("action", text)
-        self.input(f"\n▶ {text}\n  [Enter]")
+        self.input(f"\n▶ {text}\n  [Enter]", "done")
         self.capture.mark(kind, text)
 
     def ask(self, key: str, question: str, expect: str = "") -> str:
         self.capture.mark("prompt", question)
         while True:
-            answer = self.input(f"? {question}" + (" [y/n, ? = cannot tell]" if expect else ""))
+            answer = self.input(f"? {question}" + (" [y/n, ? = cannot tell]" if expect else ""),
+                                "yesno" if expect else "text")
             if not expect or answer.lower() in ("y", "n", "?"):
                 break
         self.meta["answers"].append({"card": self.capture.card, "t": now_ms(), "key": key, "q": question,
@@ -378,6 +384,7 @@ class Session:
     def wait(self, seconds: float, text: str):
         seconds *= self.scale
         self.capture.mark("prompt", text)
+        self.prompting("wait", text, seconds)
         self.console.show(f"\n⏳ {text}: {seconds:.0f} s, until {time.strftime('%H:%M:%S', time.localtime(time.time() + seconds))}"
                           "  (m <text> notes, skip ends the card)")
         end = time.monotonic() + seconds
@@ -391,6 +398,7 @@ class Session:
                 report_at += 60
 
     def clock(self):
+        self.prompting("clock", "Film this clock with a camera (not the OpenSoar phone)")
         self.console.show("Film this screen's clock with a camera (not the OpenSoar phone), then press Enter HERE.")
         self.capture.mark("clock", "sync clock shown")
         os.system("")  # enables ANSI on Windows
@@ -407,12 +415,12 @@ class Session:
     def own_radio(self):
         self.enter(f"{APP}: {ENTRY} > DISABLE (this test program takes the radio)")
         while not self.radio.open():
-            self.input("  The radio port is not free. Disable AR62xx on every OpenSoar phone, then [Enter] (or skip)")
+            self.input("  The radio port is not free. Disable AR62xx on every OpenSoar phone, then [Enter] (or skip)", "done")
         self.capture.mark("action", "tool owns the radio port")
 
     def active_channel(self) -> int:
         state = self.capture.radio_state()
-        if state and self.input(f"? Does the panel show ACTIVE {report.label(state['active'])}? [y/n]").lower() == "y":
+        if state and self.input(f"? Does the panel show ACTIVE {report.label(state['active'])}? [y/n]", "yn").lower() == "y":
             return state["active"]
         while True:
             typed = self.input("? Type the ACTIVE frequency the panel shows, e.g. 123.500")
@@ -436,7 +444,7 @@ class Session:
             self.console.show("No --freqs given: card skipped.")
             raise Skip
         if self.input(f"This card sends commands to the radio with standby "
-                      f"{', '.join(report.label(f) for f in self.freqs)}. Type send to go on, or skip") != "send":
+                      f"{', '.join(report.label(f) for f in self.freqs)}. Type send to go on, or skip", "send") != "send":
             raise Skip
 
     # cards
@@ -456,7 +464,7 @@ class Session:
     def t1(self):
         orders = ("bridge first, then radio", "radio first, then bridge", "both with the master switch")
         for order in orders:
-            if self.input(f"\nStartup order '{order}': [Enter] to run it, n if the installation does not allow it") == "n":
+            if self.input(f"\nStartup order '{order}': [Enter] to run it, n if the installation does not allow it", "order") == "n":
                 self.capture.mark("note", f"order not possible: {order}")
                 continue
             for n in range(1, 4):
@@ -589,8 +597,10 @@ class Session:
 
     def findings(self, card: str):
         """Optional free text after a card; the report lists it under that card."""
-        self.console.show(f"\n? Findings for {card}? Type them and press Enter (just Enter = none)")
+        question = f"\n? Findings for {card}? Type them and press Enter (just Enter = none)"
+        self.console.show(question)
         while True:
+            self.prompting("findings", question)
             line = self.console.read().strip().removeprefix("m ")
             if line in ("", "skip"):
                 return
@@ -599,6 +609,7 @@ class Session:
             self.console.show("  saved. Type more, or just Enter to go on")
 
     def console_start(self, card: str, title: str) -> str:
+        self.prompting("start", f"{card} {title}")
         self.console.show(f"\n=== {card} {title} ===  {self.health()}\n[Enter] to start, skip to leave it out")
         while True:
             line = self.console.read().strip()
@@ -612,7 +623,7 @@ def parse_freqs(text: str) -> list:
     return [report.channel_id(round(float(f) * 1000)) for f in text.split(",") if f.strip()]
 
 
-def main(argv=None) -> int:
+def main(argv=None, console=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("host", nargs="?", default="10.10.10.10", help="bridge address (default: hotspot 10.10.10.10)")
     target = parser.add_mutually_exclusive_group(required=True)
@@ -654,8 +665,9 @@ def main(argv=None) -> int:
     except (OSError, ValueError) as error:
         print(f"FAIL the bridge does not answer at {args.host}: {error}", file=sys.stderr)
         return 1
-    console = Console()
+    console = console or Console()
     session = Session(capture, console, meta, freqs, args.time_scale, args.cut_wait)
+    getattr(console, "attach", lambda s: None)(session)
     print(f"Session folder: {folder}\n{meta['firmware']}")
     capture.start()
     try:

@@ -34,8 +34,14 @@ EXTRA = "T4,T1,T9"
 SCALES = {"t2": 0.4, "t6": 0.33}  # one-hour plan: 2 min radio idle, 10 min navigation
 
 
+ADJUSTED = []
+
+
 def adjust_cards():
     """Shorter timers for the one-hour plan, the radio warning before T5, phone screens."""
+    if ADJUSTED:  # the browser page runs several sessions in one process
+        return
+    ADJUSTED.append(True)
     if shutil.get_terminal_size().columns < 80:  # the large clock would wrap
         session.big_clock = lambda t: "\n    " + time.strftime("%H:%M:%S", time.localtime(t)) + f".{int(t * 10) % 10}"
     if shutil.which("termux-wake-lock"):  # Android: keep capturing with the screen off
@@ -124,14 +130,18 @@ def open_cards(folder: Path) -> str:
     return ",".join(c for c in CORE.split(",") if states.get(c) != "finished")
 
 
-def show_report(folder: Path):
+def make_report(folder: Path) -> Path:
     subprocess.run([sys.executable, str(TOOLS / "aircraft_report.py"), str(folder)])
-    written = folder / "report.md"
     downloads = Path.home() / "storage" / "downloads"  # Termux, after termux-setup-storage
     if downloads.is_dir():
         copy = downloads / "paterzell-sessions" / folder.name
         shutil.copytree(folder, copy, dirs_exist_ok=True)
         print(f"Session copied to Download/paterzell-sessions/{folder.name}")
+    return folder / "report.md"
+
+
+def show_report(folder: Path):
+    written = make_report(folder)
     if not written.is_file():
         return
     if os.name == "nt":
@@ -168,13 +178,16 @@ def menu():
               "  4  Continue the last session\n"
               "  5  Optional cards (knob, startup order, power cuts)\n"
               "  6  Write and open the report\n"
+              "  w  Browser page: run the test from Chrome instead\n"
               "  q  Quit")
         if last:
             print(f"  Last session: {last.name}")
         choice = input("Choice: ").strip().lower()
         if choice == "q":
             return
-        if choice == "1":
+        if choice == "w":
+            child("web")
+        elif choice == "1":
             child("practice")
         elif choice == "2":
             check_bridge()
@@ -200,6 +213,9 @@ def main(argv: list) -> int:
     try:
         if argv[:1] == ["practice"]:
             run_practice()
+        elif argv[:1] == ["web"]:
+            import field_web
+            field_web.serve()
         elif argv[:1] == ["cards"]:
             run_cards(argv[1:])
         else:

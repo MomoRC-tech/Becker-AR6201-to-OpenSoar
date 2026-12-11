@@ -1,0 +1,89 @@
+"""The browser console drives the real session tool against the pretend bridge."""
+
+import json
+from pathlib import Path
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+import urllib.error
+import urllib.request
+
+import aircraft_report as report
+import field_test
+import field_web
+
+BUTTON = {"clock": "", "start": "", "done": "", "yesno": "y", "yn": "y", "order": "", "send": "send", "text": "123.000"}
+
+
+class WebRun(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.folder.cleanup)
+        patcher = patch.object(field_test, "SESSIONS", Path(self.folder.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.app = field_web.App()
+        self.httpd = field_web.server(self.app, "secret", 0)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.addCleanup(self.httpd.server_close)
+        self.addCleanup(self.httpd.shutdown)
+        self.addCleanup(self.app.close)
+
+    def call(self, path, body=None, key="secret", host=None):
+        url = f"http://127.0.0.1:{self.httpd.server_address[1]}{path}"
+        request = urllib.request.Request(url, None if body is None else json.dumps(body).encode(), {"X-Key": key})
+        if host:
+            request.add_header("Host", host)
+        with urllib.request.urlopen(request, timeout=5) as reply:
+            return json.loads(reply.read())
+
+    def test_only_the_address_with_the_key_on_this_device(self):
+        for key, host in (("wrong", None), ("secret", "10.10.10.11:8765")):
+            for path, body in (("/api/state", None), ("/api/start", {"what": "practice"})):
+                with self.assertRaises(urllib.error.HTTPError) as refused:
+                    self.call(path, body, key, host)
+                self.assertEqual(refused.exception.code, 403)
+        self.assertFalse(self.call("/api/state")["running"])
+        self.assertEqual(self.httpd.server_address[0], "127.0.0.1")
+
+    def test_practice_run_by_buttons(self):
+        streams = dict(report.STREAMS)
+        self.call("/api/start", {"what": "practice"})
+        kinds, done, found, end = set(), -1, False, time.time() + 280
+        while time.time() < end:
+            state = self.call("/api/state")
+            if not state["running"]:
+                break
+            kind, number = state["kind"], state["id"]
+            if kind in BUTTON or kind == "findings":
+                if number != done:
+                    kinds.add(kind)
+                    line = BUTTON.get(kind, "")
+                    if kind == "findings" and not found:
+                        line, found = "m squelch opened", True
+                    self.call("/api/answer", {"id": number, "line": line})
+                    self.assertFalse(self.app.console.answer(number, "second tap"))
+                    done = number
+                    cards = {c["card"]: c["state"] for c in state["cards"]}
+            time.sleep(0.05)
+        state = self.call("/api/state")
+        self.assertFalse(state["running"], state)
+        self.assertIn("Practice finished", state["message"])
+        self.assertLessEqual({"clock", "start", "done", "yesno", "send", "text", "findings"}, kinds)
+        self.assertEqual({cards[c] for c in field_test.CORE.split(",")[:-1]}, {"finished"})
+        self.assertEqual(report.STREAMS, streams)  # practice leaves the real ports in place
+
+    def test_stop_ends_the_run_and_keeps_the_card_open(self):
+        self.call("/api/start", {"what": "practice"})
+        end = time.time() + 30
+        while self.call("/api/state").get("kind") != "clock" and time.time() < end:
+            time.sleep(0.05)
+        self.call("/api/stop", {})
+        self.app.thread.join(20)
+        self.assertFalse(self.app.running())
+
+
+if __name__ == "__main__":
+    unittest.main()
