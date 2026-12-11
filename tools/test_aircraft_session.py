@@ -190,6 +190,8 @@ class Operator:
             time.sleep(timeout)
             return "" if "sync clock" in self.prompt or "when filmed" in self.prompt else None
         p = self.prompt
+        if "Findings for T2" in p:
+            return "knob felt stiff"
         if "Master switch OFF" in p:
             self.bridge.power_off()
         elif "Master switch ON" in p:
@@ -249,6 +251,8 @@ class EndToEnd(unittest.TestCase):
             self.assertIn("3 restart(s) seen", text)
             self.assertIn("111 kB", text)
             self.assertIn("power on", text)
+            self.assertIn("Findings: → knob felt stiff", text)
+            self.assertEqual(set(run.meta["cards"].values()), {"finished"})
 
             timeline = replay.events(folder, "T3")
             self.assertEqual({s for _, s, _ in timeline}, {"zander", "flarm", "supply", "radio"})
@@ -261,6 +265,28 @@ class EndToEnd(unittest.TestCase):
                 client.close()
             finally:
                 server.close()
+
+
+class Interrupted(unittest.TestCase):
+    def test_card_stopped_by_the_operator_stays_open(self):
+        class Stop(Operator):
+            def read(self, timeout=None):
+                if "sky view" in self.prompt:
+                    raise KeyboardInterrupt
+                return super().read(timeout)
+
+        bridge = FakeBridge()
+        with tempfile.TemporaryDirectory() as tmp:
+            capture = session.Capture(Path(tmp), "127.0.0.1", bridge.ports, bridge.http.server_address[1])
+            run = ShortSession(capture, Stop(bridge), {"format": 1}, [])
+            try:
+                with self.assertRaises(KeyboardInterrupt):
+                    run.run(["T6"])
+                saved = json.loads((Path(tmp) / "session.json").read_text(encoding="utf-8"))
+            finally:
+                capture.close()
+                bridge.close()
+        self.assertEqual(saved["cards"], {"T6": "interrupted"})
 
 
 if __name__ == "__main__":

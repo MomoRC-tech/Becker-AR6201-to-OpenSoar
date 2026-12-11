@@ -115,6 +115,15 @@ def latest():
     return folders[-1] if folders else None
 
 
+def open_cards(folder: Path) -> str:
+    """Print what the session did with each card; return the core cards not finished."""
+    states = json.loads((folder / "session.json").read_text(encoding="utf-8")).get("cards", {})
+    print(f"\nSession {folder.name} (pass or fail is in the report):")
+    for card in dict.fromkeys(CORE.split(",") + list(states)):
+        print(f"  {card}  {states.get(card, 'not run'):<14} {report.CARD_TITLES[card]}")
+    return ",".join(c for c in CORE.split(",") if states.get(c) != "finished")
+
+
 def show_report(folder: Path):
     subprocess.run([sys.executable, str(TOOLS / "aircraft_report.py"), str(folder)])
     written = folder / "report.md"
@@ -175,7 +184,11 @@ def menu():
         elif choice in ("4", "5", "6") and not last:
             print("No session yet: run 3 first.")
         elif choice == "4":
-            cards = input(f"Cards to run [{CORE}]: ").strip() or CORE
+            todo = open_cards(last)
+            hint = f"Enter = {todo}" if todo else "all core cards finished, Enter = back"
+            cards = input(f"Cards to run ({hint}; b = back): ").strip() or todo
+            if cards.lower() in ("", "b"):
+                continue
             child("cards", "--resume", str(last), "--cards", cards, *frequencies())
         elif choice == "5":
             child("cards", "--resume", str(last), "--cards", EXTRA, "--cut-wait", "180", *frequencies())

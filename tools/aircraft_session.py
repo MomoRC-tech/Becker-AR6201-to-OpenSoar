@@ -571,15 +571,32 @@ class Session:
                 continue
             self.capture.card = card
             self.capture.mark("card_start", title)
+            states = self.meta.setdefault("cards", {})
+            states[card] = "interrupted"  # stays so if the tool is stopped or killed
+            self.save()
             try:
                 getattr(self, card.lower())()
+                states[card] = "finished"
             except Skip:
+                states[card] = "stopped early"
                 self.capture.mark("note", "card skipped or stopped by the operator")
             finally:
                 self.radio.close()
                 self.capture.mark("card_end", title)
                 self.save()
+            self.findings(card)
         self.capture.card = None
+
+    def findings(self, card: str):
+        """Optional free text after a card; the report lists it under that card."""
+        self.console.show(f"\n? Findings for {card}? Type them and press Enter (just Enter = none)")
+        while True:
+            line = self.console.read().strip().removeprefix("m ")
+            if line in ("", "skip"):
+                return
+            self.meta["answers"].append({"card": card, "t": now_ms(), "key": "findings", "q": "Findings:", "a": line})
+            self.save()
+            self.console.show("  saved. Type more, or just Enter to go on")
 
     def console_start(self, card: str, title: str) -> str:
         self.console.show(f"\n=== {card} {title} ===  {self.health()}\n[Enter] to start, skip to leave it out")
