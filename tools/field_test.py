@@ -2,6 +2,9 @@
 
     python tools/field_test.py          (or double-click tools/field-test.cmd)
 
+Also meant for an Android phone in Termux (python field_test.py), with a
+short clock on narrow screens and the report copied to the Download folder.
+
 Practise without a bridge, check the bridge connection, run the one-hour core
 cards or the optional cards, and write the report. Sessions go to
 <home>/paterzell-sessions. Standard library only.
@@ -10,10 +13,12 @@ cards or the optional cards, and write the report. Sessions go to
 import json
 import os
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 TOOLS = Path(__file__).resolve().parent
@@ -30,7 +35,11 @@ SCALES = {"t2": 0.4, "t6": 0.33}  # one-hour plan: 2 min radio idle, 10 min navi
 
 
 def adjust_cards():
-    """Shorter timers for the one-hour plan, and the radio warning before T5."""
+    """Shorter timers for the one-hour plan, the radio warning before T5, phone screens."""
+    if shutil.get_terminal_size().columns < 80:  # the large clock would wrap
+        session.big_clock = lambda t: "\n    " + time.strftime("%H:%M:%S", time.localtime(t)) + f".{int(t * 10) % 10}"
+    if shutil.which("termux-wake-lock"):  # Android: keep capturing with the screen off
+        subprocess.run(["termux-wake-lock"])
     for name, factor in SCALES.items():
         def card(self, original=getattr(session.Session, name), factor=factor):
             before, self.scale = self.scale, self.scale * factor
@@ -81,7 +90,7 @@ def check_bridge():
         with urllib.request.urlopen(f"http://{HOST}/api/status", timeout=4) as reply:
             status = json.load(reply)
     except (OSError, ValueError) as error:
-        print(f"FAIL  no answer from {HOST}: {error}\n      Is this laptop on the bridge Wi-Fi?")
+        print(f"FAIL  no answer from {HOST}: {error}\n      Is this device on the bridge Wi-Fi?")
         return
     print(f"OK    bridge answers: {status.get('firmware')}")
     for name, port in report.STREAMS.items():
@@ -104,6 +113,22 @@ def check_bridge():
 def latest():
     folders = sorted(p for p in SESSIONS.glob("*") if (p / "session.json").is_file())
     return folders[-1] if folders else None
+
+
+def show_report(folder: Path):
+    subprocess.run([sys.executable, str(TOOLS / "aircraft_report.py"), str(folder)])
+    written = folder / "report.md"
+    downloads = Path.home() / "storage" / "downloads"  # Termux, after termux-setup-storage
+    if downloads.is_dir():
+        copy = downloads / "paterzell-sessions" / folder.name
+        shutil.copytree(folder, copy, dirs_exist_ok=True)
+        print(f"Session copied to Download/paterzell-sessions/{folder.name}")
+    if not written.is_file():
+        return
+    if os.name == "nt":
+        subprocess.run(["notepad", str(written)])
+    else:
+        print(written.read_text(encoding="utf-8"))
 
 
 def child(*arguments: str):
@@ -129,7 +154,7 @@ def menu():
         last = latest()
         print("\n=== Paterzell ground test ===\n"
               "  1  Practise now, without a bridge (about 5 min)\n"
-              "  2  Check laptop and bridge connection\n"
+              "  2  Check the bridge connection\n"
               "  3  Run the test: core cards, about 40 min\n"
               "  4  Continue the last session\n"
               "  5  Optional cards (knob, startup order, power cuts)\n"
@@ -155,9 +180,7 @@ def menu():
         elif choice == "5":
             child("cards", "--resume", str(last), "--cards", EXTRA, "--cut-wait", "180", *frequencies())
         elif choice == "6":
-            subprocess.run([sys.executable, str(TOOLS / "aircraft_report.py"), str(last)])
-            if (last / "report.md").is_file() and os.name == "nt":
-                subprocess.run(["notepad", str(last / "report.md")])
+            show_report(last)
 
 
 def main(argv: list) -> int:
