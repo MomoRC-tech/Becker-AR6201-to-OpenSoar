@@ -26,7 +26,7 @@ Related: ❓ [Open items](open-items.md) · 🔌 [Wiring bring-up](../hardware/w
 | Questions only real hardware answers | One test card per question, each linked to its [open item](open-items.md) |
 
 - Ground session with the aircraft owner or Tom present; the instruments stay as installed.
-- One capture per card, each at most 30 min. Total session about 3 h.
+- One capture per card, each at most 30 min. All cards take about 3 h; the [first session](#first-session) runs a one-hour subset.
 - The laptop records; the pilot-side actions follow the prompts of the session tool. A card that needs a person says so in its *Operator* column.
 - Captures stay in a private folder outside the repository: they contain the network name, addresses and aircraft data. Only redacted extracts and findings go into the repository.
 - The radio transmits only in card T7, on a frequency and with a call the owner chooses, as radio rules allow.
@@ -168,7 +168,7 @@ Run in this order. *Auto* cards need no input beyond starting them; *guided* car
 
 ## 5. 🚚 First session: trailer, 2026-12-11
 
-Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 stays de-rigged in its open trailer: no rigging, no movement, about 60–90 min at the glider.
+Owner decisions of 2026-12-09 for the first session at the airfield, time budget updated 2026-12-11. The DG200 stays de-rigged in its open trailer: no rigging, no movement, about 1 h at the glider, optionally more.
 
 ### 5.1 Session rules
 
@@ -187,27 +187,40 @@ Owner decisions of 2026-12-09 for the first session at the airfield. The DG200 s
 
 ### 5.2 Card order
 
-| # | Card | Time | For this session |
-| :-: | --- | --- | --- |
-| 1 | Setup: harness, checks 14 and 16, laptop and Pixel 4a on the hotspot, video phone facing the panel | 15 min | — |
-| 2 | T0 Identity | 10 min | — |
-| 3 | T1 Startup order | 10 min | Master-switch order as the installation allows |
-| 4 | T2 Radio listen | 7 min | Panel changes of active, standby and swap |
-| 5 | T3 Tool commands | 3 min | Standby only; active changes are covered by T2 and T5 |
-| 6 | T5 OpenSoar radio | 5 min | Pixel 4a; standby and active from the app. With the radio entry on, first change the standby frequency **on the radio**, and again after any reconnect, so the app can learn both (S323). Write down the radio's active frequency first and check the panel after **every** app command; if it changed, set it back on the radio. The app sends 0 MHz for the frequency not set (S322) |
-| 7 | T7 Non-interference | 5 min | Tower radio check, see [rules](#first-session) |
-| 8 | T6 Navigation | 10 min | Answer whether there was a GPS fix; cut to 5 min before dropping a radio card |
-| 9 | Tom's phone: T5 and navigation | 10 min | Only with Tom's okay |
-| — | If time is left: T4, then T9 | 2 / 12 min | T9 with `--cut-wait 180` |
-| — | Skipped: T8 | — | Trailer walls distort the Wi-Fi path |
+Core, about 52 min plus buffer. Times are estimates, not rehearsed.
 
-The core takes about 65 min plus Tom's phone. Pick the unused standby frequencies with Tom on site; the values below are placeholders.
+| Minute | Card | For this session |
+| :-: | --- | --- |
+| 0–15 | Setup: harness, checks 14 and 16, fuse, laptop and Pixel 4a on the hotspot, video phone facing the panel | — |
+| 15–22 | T0 Identity | Photos first, then type the values |
+| 22–27 | T2 Radio listen | Idle wait 2 min (`--time-scale 0.4`); panel changes of active, standby and swap |
+| 27–30 | T3 Tool commands | Standby only; active changes are covered by T2 and T5 |
+| 30–36 | T5 OpenSoar radio | Pixel 4a; standby and active from the app. With the radio entry on, first change the standby frequency **on the radio**, and again after any reconnect, so the app can learn both (S323). Write down the radio's active frequency first and check the panel after **every** app command; if it changed, set it back on the radio. The app sends 0 MHz for the frequency not set (S322) |
+| 36–42 | T7 Non-interference | Tower radio check, see [rules](#first-session) |
+| 42–52 | T6 Navigation | Answer whether there was a GPS fix; 5 min if late |
+
+Optional, in this order:
+
+| Card | Time | For this session |
+| --- | :-: | --- |
+| T4 Concurrent change | 2 min | — |
+| T1 Startup order | 8 min | Master-switch order as the installation allows |
+| T9 Power cut | 12 min | `--cut-wait 180` |
+| Tom's phone: T5 and navigation | 10 min | Only with Tom's okay |
+
+T8 is skipped: trailer walls distort the Wi-Fi path. **Running late:** keep the T0 photos, T2, T3 and T5, which need the real radio.
+
+Pick the unused standby frequencies with Tom on site; the values below are placeholders. Each run starts with the sync clock.
 
 ```powershell
-python tools/aircraft_session.py --out "<private folder>" --freqs 123.500,124.000 --image bridge.ino.bin --cards T0,T1,T2,T3,T5,T7
-python tools/aircraft_session.py --resume "<session folder>" --freqs 123.500,124.000 --cards T6 --time-scale 0.33
+python tools/aircraft_session.py --out "<private folder>" --image bridge.ino.bin --cards T0,T2 --time-scale 0.4
+python tools/aircraft_session.py --resume "<session folder>" --freqs 123.500,124.000 --cards T3,T5,T7
+python tools/aircraft_session.py --resume "<session folder>" --cards T6 --time-scale 0.33
+python tools/aircraft_session.py --resume "<session folder>" --freqs 123.500,124.000 --cards T4,T1,T9 --cut-wait 180
 python tools/aircraft_report.py "<session folder>"
 ```
+
+The fourth line is the optional cards.
 
 If the Pixel 4a captures cleanly, the session is a success even if Tom's phone is skipped.
 
