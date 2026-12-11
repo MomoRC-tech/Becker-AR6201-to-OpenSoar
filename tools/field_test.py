@@ -130,7 +130,7 @@ def menu():
         print("\n=== Paterzell ground test ===\n"
               "  1  Practise now, without a bridge (about 5 min)\n"
               "  2  Check laptop and bridge connection\n"
-              "  3  Run the test: core cards, about 30 min\n"
+              "  3  Run the test: core cards, about 40 min\n"
               "  4  Continue the last session\n"
               "  5  Optional cards (knob, startup order, power cuts)\n"
               "  6  Write and open the report\n"
