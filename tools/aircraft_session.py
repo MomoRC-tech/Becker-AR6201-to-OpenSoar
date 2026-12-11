@@ -32,7 +32,7 @@ LOG_EVERY = 2.0
 STATUS_EVERY = 5.0
 SILENT_RECONNECT = 10.0  # a TCP stream this quiet is reopened: a power cut leaves a dead socket
 # Prompts name the device to touch: the phone with OpenSoar is not the one running this tool.
-APP = "Pixel 4a (OpenSoar)"
+APP = "OpenSoar phone (4a or Tom's)"
 ENTRY = "Config > Devices > AR62xx"
 
 
@@ -391,7 +391,7 @@ class Session:
                 report_at += 60
 
     def clock(self):
-        self.console.show("Film this screen's clock with a camera (not the Pixel 4a), then press Enter HERE.")
+        self.console.show("Film this screen's clock with a camera (not the OpenSoar phone), then press Enter HERE.")
         self.capture.mark("clock", "sync clock shown")
         os.system("")  # enables ANSI on Windows
         while self.console.read(timeout=0.1) is None:
@@ -513,8 +513,8 @@ class Session:
         for key, action, question in (
                 ("standby", f"{APP}: set a STANDBY frequency", "Radio panel shows that standby?"),
                 ("active", f"{APP}: set an ACTIVE frequency", "Radio panel shows that active?"),
-                ("reconnect", f"{APP}: close OpenSoar, open it again", "Fresh data back by itself on the Pixel 4a?"),
-                ("wifi", f"{APP}: Wi-Fi off, wait 10 s, Wi-Fi on", "Fresh data back by itself on the Pixel 4a?")):
+                ("reconnect", f"{APP}: close OpenSoar, open it again", "Fresh data back by itself on the OpenSoar phone?"),
+                ("wifi", f"{APP}: Wi-Fi off, wait 10 s, Wi-Fi on", "Fresh data back by itself on the OpenSoar phone?")):
             self.enter(action)
             self.wait(15, action)
             self.ask(key, question, "y")
@@ -541,7 +541,7 @@ class Session:
 
     def t8(self):
         for condition in ("canopy closed", "canopy open"):
-            self.enter(f"{APP} in its mount, {condition}, OpenSoar running")
+            self.enter(f"{APP} in its mount, {condition}")
             self.capture.mark("condition", condition)
             self.wait(150, condition)
 
@@ -551,8 +551,8 @@ class Session:
             self.enter(f"({n}/3) Master switch OFF; press Enter as you do it", "power")
             self.wait(5, "off")
             self.enter(f"({n}/3) Master switch ON; press Enter as you do it", "power_on")
-            self.wait(self.cut_wait, "recovery, do not touch the Pixel 4a")
-            self.ask(f"fresh_{n}", "Fresh data on the Pixel 4a without pressing Reconnect?", "y")
+            self.wait(self.cut_wait, "recovery, do not touch the OpenSoar phone")
+            self.ask(f"fresh_{n}", "Fresh data on the OpenSoar phone without pressing Reconnect?", "y")
             self.ask(f"seconds_{n}", "Seconds until it showed, if you saw it")
         try:
             self.capture.save_log()

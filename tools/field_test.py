@@ -51,8 +51,8 @@ def adjust_cards():
 
     def t5(self, original=session.Session.t5):
         self.console.show(
-            "\n!! OpenSoar (Pixel 4a) sends 0 MHz for the frequency you do not set.\n"
-            "!! Write down the radio's ACTIVE frequency now. With the 4a connected, first change\n"
+            "\n!! The OpenSoar phone sends 0 MHz for the frequency you do not set.\n"
+            "!! Write down the radio's ACTIVE frequency now. With that phone connected, first change\n"
             "!! STANDBY on the radio (again after a reconnect). Check the panel after every command.")
         original(self)
     session.Session.t5 = t5
