@@ -32,6 +32,69 @@ SESSIONS = Path.home() / "paterzell-sessions"
 CORE = "T0,T2,T3,T5,T7,T6"
 EXTRA = "T4,T1,T9"
 SCALES = {"t2": 0.4, "t6": 0.33}  # one-hour plan: 2 min radio idle, 10 min navigation
+DOWNLOADS = Path.home() / "storage" / "downloads"  # Termux, after termux-setup-storage
+TERMUX = bool(shutil.which("termux-wake-lock"))
+
+
+def size(count: int) -> str:
+    return f"{count / 1000:.1f} kB" if count >= 1000 else f"{count} B"
+
+
+def store(folder: Path, keep: bool = True) -> dict:
+    """Write the report, copy the session to Download and note what is stored for each card.
+
+    The raw data and answers are already on disk; keep is False for a practice run.
+    """
+    out = {"copied": False, "error": "", "cards": {}}
+    try:
+        text, verdicts = report.report(folder)
+        (folder / "report.md").write_text(text, encoding="utf-8")
+        data = report.load(folder)
+        meta = data["session"]
+        ends = [r["t"] for k in ("markers", "zander", "flarm", "radio") for r in data[k][-1:]]
+        for card, state in meta.get("cards", {}).items():
+            spans = report.windows(data["markers"], card, max(ends, default=0))
+            if not spans:
+                continue
+            counts = {k: sum(len(r["hex"]) // 2 for r in report.within(data[k], spans) if "hex" in r)
+                      for k in ("zander", "flarm", "radio")}
+            answers = [a for a in meta.get("answers", []) if a["card"] == card]
+            findings = sum(a["key"] == "findings" for a in answers)
+            sentences = {k: sum(r["hex"].count("24") > 0 for r in report.within(data[k], spans) if "hex" in r)
+                         for k in ("zander", "flarm")}  # 24 is "$", the start of an NMEA sentence
+            out["cards"][card] = {
+                "radio": counts["radio"], "nmea": all(sentences.values()),
+                "state": state, "result": verdicts.get(card, ""), "time": report.clock(spans[-1][1])[:5],
+                "zander": counts["zander"], "flarm": counts["flarm"],
+                "data": f"Zander {size(counts['zander'])}, FLARM {size(counts['flarm'])}, radio {size(counts['radio'])}, "
+                        f"{len(answers) - findings} answers, {findings} findings"}
+        copy = DOWNLOADS / "paterzell-sessions" / folder.name
+        if keep and DOWNLOADS.is_dir():
+            sizes = {f.name: f.stat().st_size for f in folder.iterdir() if f.is_file() and f.suffix != ".tmp"}
+            shutil.copytree(folder, copy, dirs_exist_ok=True)
+            short = [n for n, s in sizes.items() if not (copy / n).is_file() or (copy / n).stat().st_size < s]
+            out["copied"] = not short and "session.json" in sizes and "markers.jsonl" in sizes
+        if keep and not out["copied"] and (TERMUX or DOWNLOADS.is_dir()):
+            out["error"] = "no copy in Download (in Termux run termux-setup-storage)"
+    except Exception as error:  # storing must never end the test
+        out["error"] = f"not stored: {type(error).__name__}: {error}"
+    try:
+        temp = folder / "overview.tmp"
+        temp.write_text(json.dumps(out), encoding="utf-8")
+        os.replace(temp, folder / "overview.json")
+        if out["copied"]:
+            shutil.copy2(folder / "overview.json", DOWNLOADS / "paterzell-sessions" / folder.name)
+    except OSError as error:
+        out["error"] = f"not stored: {error}"
+    return out
+
+
+def stored_line(summary: dict, card: str) -> str:
+    entry = summary["cards"].get(card)
+    if summary["error"] or not entry:
+        return f"! {card} {summary['error'] or 'has no stored result'}"
+    where = "copied to Download" if summary["copied"] else "saved in the session folder"
+    return f"{card} stored ({where}): {entry['result']}, {entry['data']}"
 
 
 ADJUSTED = []
@@ -62,6 +125,17 @@ def adjust_cards():
             "!! STANDBY on the radio (again after a reconnect). Check the panel after every command.")
         original(self)
     session.Session.t5 = t5
+    session.Session.clock = lambda self: None  # no video of this session, so no sync clock
+
+    def findings(self, card, original=session.Session.findings):
+        folder = self.capture.folder
+        keep = folder.parent == SESSIONS  # not for a practice run
+        self.console.show(stored_line(store(folder, keep), card))
+        try:
+            original(self, card)
+        finally:
+            store(folder, keep)  # with the findings
+    session.Session.findings = findings
 
 
 def image_argument() -> list:
@@ -87,7 +161,11 @@ def run_practice():
 
 def run_cards(arguments: list):
     adjust_cards()
-    session.main([HOST, *arguments])
+    try:
+        session.main([HOST, *arguments])
+    finally:
+        if last := latest():  # a stopped card is stored too
+            store(last)
 
 
 def check_bridge():
@@ -131,12 +209,11 @@ def open_cards(folder: Path) -> str:
 
 
 def make_report(folder: Path) -> Path:
-    subprocess.run([sys.executable, str(TOOLS / "aircraft_report.py"), str(folder)])
-    downloads = Path.home() / "storage" / "downloads"  # Termux, after termux-setup-storage
-    if downloads.is_dir():
-        copy = downloads / "paterzell-sessions" / folder.name
-        shutil.copytree(folder, copy, dirs_exist_ok=True)
+    summary = store(folder)
+    if summary["copied"]:
         print(f"Session copied to Download/paterzell-sessions/{folder.name}")
+    if summary["error"]:
+        print(f"WARNING: {summary['error']}")
     return folder / "report.md"
 
 

@@ -212,7 +212,7 @@ Optional, in this order:
 
 T8 is skipped: trailer walls distort the Wi-Fi path. **Running late:** keep the T0 photos, T2, T3 and T5, which need the real radio.
 
-Run it from the menu: double-click `tools/field-test.cmd`, choose 1 to practise, 2 to check the connection, 3 for the core cards. After each card the program takes optional findings, which the report lists under that card. After an interruption, 4 shows which cards finished and offers the open core cards. The commands below do the same by hand. Pick the unused standby frequencies with Tom on site; the values below are placeholders. Each run starts with the sync clock.
+Run it from the menu: double-click `tools/field-test.cmd`, choose 1 to practise, 2 to check the connection, 3 for the core cards. After each card the program takes optional findings, which the report lists under that card. After an interruption, 4 shows which cards finished and offers the open core cards. The commands below do the same by hand. Pick the unused standby frequencies with Tom on site; the values below are placeholders. Each run of these commands starts with the sync clock; the menu and the browser page leave it out, as this session is not filmed (owner, 2026-12-11).
 
 ```powershell
 python tools/aircraft_session.py --out "<private folder>" --image bridge.ino.bin --cards T0,T2 --time-scale 0.4

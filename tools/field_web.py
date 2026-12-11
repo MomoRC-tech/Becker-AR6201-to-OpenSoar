@@ -43,6 +43,63 @@ def plain(text: str) -> str:
     return text.strip()
 
 
+# Shown under each instruction: what it means, on which device, what to check first.
+CARD_HELP = {
+    "T0": ("Write down what is installed. Nothing is switched or sent.",
+           ["Camera ready (any phone) for type plates and menus",
+            "Radio, Zander and FLARM can be powered to read their menus",
+            "A value you cannot find: leave it empty"]),
+    "T2": ("The 6a listens to the radio while you operate its knobs. Nothing is sent.",
+           ["OpenSoar phone: Config > Devices > AR62xx > Disable",
+            "Radio on",
+            "Note the radio's ACTIVE and STANDBY, to set them back afterwards"]),
+    "T3": ("The 6a sends new STANDBY frequencies to the radio. ACTIVE must not change. No transmitting.",
+           ["Two unused standby frequencies were entered on the start page (else the card is skipped)",
+            "OpenSoar phone: AR62xx still disabled",
+            "Radio on, its panel in view"]),
+    "T5": ("OpenSoar sets frequencies on the radio.",
+           ["OpenSoar phone on the bridge Wi-Fi, OpenSoar 7.46.26.t20 running, mobile data off",
+            "Write down the radio's ACTIVE frequency",
+            "OpenSoar sends 0 MHz for the frequency you do not set: change STANDBY on the radio first, "
+            "and look at the panel after every command"]),
+    "T7": ("Does the bridge disturb the radio, compass or FLARM?",
+           ["Radio on, squelch as normal; compass and FLARM visible",
+            "You can switch the new bridge off and on",
+            "Transmit only if Tom confirms the antenna is connected, on the agreed frequency and call"]),
+    "T6": ("Records Zander and FLARM data for a while.",
+           ["OpenSoar phone running and showing data",
+            "Sky view for a GPS fix if possible (in the trailer there may be none: note that)",
+            "Leave the wiring alone while it records"]),
+    "T4": ("You turn the STANDBY knob while the 6a sends commands.",
+           ["Keep this page visible: it vibrates when you must turn",
+            "Same as T3: frequencies entered, AR62xx disabled"]),
+    "T1": ("Bridge and radio started in different orders.", ["You can switch bridge and radio separately"]),
+    "T9": ("Master switch off and on, three times.", ["OpenSoar showing data", "Nobody else needs the power"]),
+}
+KIND_HELP = {
+    "done": "Do the step on the device named above, THEN tap Done.",
+    "yesno": "Answer what you see now. Not checked or not sure: Cannot tell, and add a note why.",
+    "yn": "Compare with the radio panel.",
+    "text": "Read it off the device and type it here on the 6a. Empty is allowed.",
+    "wait": "Nothing to tap: the 6a is recording. Add a note if you see anything unusual.",
+    "findings": "Anything you noticed, or did differently from the instruction? Could something not be checked? "
+                "For example: 'radio showed 0.000', 'no GPS fix', 'skipped squelch'. Optional.",
+    "send": "This sends real commands to the radio. Check the card's points above first.",
+    "order": "Tap Not possible if the installation cannot switch them in this order.",
+}
+
+
+def help_for(kind: str, card: str, text: str) -> dict:
+    if kind == "start":
+        card = text.split()[0] if text else card
+    what, checks = CARD_HELP.get(card, ("", []))
+    if kind == "start":
+        return {"hint": what, "checks": checks}
+    if not card and kind == "text":
+        return {"hint": "About the OpenSoar phone (4a or Tom's), not this 6a. Empty is allowed.", "checks": []}
+    return {"hint": KIND_HELP.get(kind, ""), "checks": checks if kind in ("done", "send") else []}
+
+
 class WebConsole:
     """What the session tool sees: show() text, read() the next answer."""
 
@@ -99,6 +156,44 @@ class WebConsole:
             return True
 
 
+def overview(folder, states: dict, current: str, practice: bool):
+    """One entry for each card of the plan: where it stands, what is stored, what to worry about."""
+    try:
+        summary = json.loads((folder / "overview.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        summary = {"copied": False, "error": "", "cards": {}}
+    cards, unstored = [], []
+    plan = field_test.CORE.split(",") + field_test.EXTRA.split(",")
+    for number, card in enumerate(plan, 1):
+        optional = card in field_test.EXTRA.split(",")
+        state, entry, warnings = states.get(card, "not run"), summary["cards"].get(card), []
+        if state not in ("not run", "running"):
+            if not entry or entry["state"] != state:
+                warnings.append("Not stored in Download yet: tap Report at the end")
+                unstored.append(card)
+            else:
+                if summary["error"]:
+                    warnings.append(summary["error"])
+                    unstored.append(card)
+                missing = [n for n, k in (("Zander", "zander"), ("FLARM", "flarm")) if not entry[k]]
+                if missing:
+                    warnings.append(f"No {' and no '.join(missing)} data recorded")
+                elif not entry["nmea"]:
+                    warnings.append("Zander or FLARM data holds no NMEA sentences: check the baud rate")
+                if card in ("T2", "T3", "T4", "T5") and not entry["radio"]:
+                    warnings.append("No radio data recorded: note whether the radio was on and connected")
+            if state != "finished":
+                warnings.append("Not finished: use Continue to run it again")
+        where = ""
+        if entry and state != "running":
+            where = "in Download" if summary["copied"] else "practice, not kept" if practice else "in session folder"
+        cards.append({"n": number, "card": card, "title": report.CARD_TITLES[card], "optional": optional,
+                      "state": state, "now": card == current, "warnings": warnings,
+                      "result": entry["result"] if entry and state != "running" else "",
+                      "data": f"{entry['time']}: {entry['data']}, {where}" if entry and state != "running" else ""})
+    return cards, unstored
+
+
 class App:
     def __init__(self, host: str = field_test.HOST):
         self.host = host
@@ -113,22 +208,23 @@ class App:
         folder = field_test.latest()
         out = {"running": self.running(), "practice": self.practice, "message": self.message,
                "report": self.report, "last": folder.name if folder else ""}
-        states = {}
+        states, folder_shown = {}, folder
         if self.running():
             c = self.console
             with c.lock:
                 out.update(id=c.id, kind=c.kind, text=c.text, log=c.log, alerts=c.alerts, alert=c.alert,
                            left=max(0, round(c.until - time.time())) if c.until else 0)
+                out["help"] = help_for(c.kind, c.session.capture.card or "" if c.session else "", c.text)
             if c.session:
                 out.update(health=c.session.health(), card=c.session.capture.card or "")
                 states = dict(c.session.meta.get("cards", {}))
+                folder_shown = c.session.capture.folder
                 if states.get(out["card"]) == "interrupted" and out["kind"] != "findings":
                     states[out["card"]] = "running"
         elif folder:
             states = json.loads((folder / "session.json").read_text(encoding="utf-8")).get("cards", {})
         core = field_test.CORE.split(",")
-        out["cards"] = [{"card": c, "title": report.CARD_TITLES[c], "state": states.get(c, "not run")}
-                        for c in dict.fromkeys(core + list(states))]
+        out["cards"], out["unstored"] = overview(folder_shown, states, out.get("card", ""), self.practice)
         out["open"] = ",".join(c for c in core if states.get(c) != "finished")
         return out
 
@@ -181,6 +277,10 @@ class App:
             self.message = "The program refused to start: see the Termux screen."
         except Exception as error:  # show it on the page: nobody is looking at Termux
             self.message = f"Program error: {type(error).__name__}: {error}"
+        finally:
+            folder = console.session.capture.folder if console.session else None
+            if folder and folder.parent == field_test.SESSIONS:
+                field_test.store(folder)  # a stopped card is stored too
 
     def _practise(self, console: WebConsole):
         from test_aircraft_session import FakeBridge
@@ -317,14 +417,21 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Paterzell ground test</title><style>
 body{font:17px/1.35 system-ui,sans-serif;margin:0;padding:10px;max-width:640px;margin:auto;background:#fff;color:#111}
 header{font-size:13px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px;margin-bottom:8px}
-h1{font-size:23px;margin:10px 0;white-space:pre-line}
+h1{font-size:19px;margin:10px 0 6px;white-space:pre-line}
+.help{font-size:14px;color:#333;margin:0 0 8px}.help ul{margin:4px 0;padding-left:18px}.help li{margin-bottom:3px}
 button{font:inherit;font-weight:600;width:100%;min-height:56px;margin:6px 0;border:0;border-radius:10px;background:#155961;color:#fff}
 button.second{background:#e4e9ea;color:#111;min-height:46px}button.stop{background:#8b1e1e}button:disabled{opacity:.45}
 input{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid #999;border-radius:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f3f4f4;padding:8px;border-radius:8px}
 .row{display:flex;gap:8px}.warn{background:#ffe08a;padding:8px;border-radius:8px;font-weight:700}
-#clock{font:700 14vw/1.2 monospace;text-align:center;margin:24px 0}#left{font-size:44px;font-weight:700;text-align:center}
-table{width:100%;font-size:14px;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:4px}
+#left{font-size:44px;font-weight:700;text-align:center}
+h2{font-size:15px;margin:18px 0 4px}.c{border:1px solid #ccc;border-radius:8px;padding:6px 8px;margin:5px 0;font-size:14px}
+.c.now{border:3px solid #155961}.c.opt{border-style:dashed}.top{display:flex;gap:6px;align-items:center}.top b{flex:1}
+.n{display:inline-block;width:20px;height:20px;border-radius:10px;background:#155961;color:#fff;text-align:center;font-size:12px;line-height:20px}
+.badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:#e4e9ea}
+.finished,.PASS{background:#c9ead0}.running{background:#cfe3ff}.interrupted,.stopped,.CHECK{background:#ffe08a}.FAIL{background:#f4b4b4}
+.d{font-size:12px;color:#555;margin-top:3px}.w{font-size:13px;color:#8b1e1e;font-weight:700;margin-top:3px}
+.bad{background:#f4b4b4;padding:8px;border-radius:8px;font-weight:700;margin-bottom:6px}
 </style></head><body>
 <header id="head">Connecting ...</header>
 <div id="alert"></div><div id="main"></div><div id="log"></div><div id="cards"></div>
@@ -348,10 +455,11 @@ function field(placeholder, value) {
 function html(text) { $("main").insertAdjacentHTML("beforeend", text); }
 const answer = line => () => post("/api/answer", {id: state.id, line});
 function running(s) {
-  html(`<h1>${esc(s.text)}</h1>`);
-  const k = s.kind;
+  const k = s.kind, h = s.help || {hint: "", checks: []};
+  html(`<h1>${esc(k === "start" ? "Card " + s.text : s.text)}</h1>`);
+  html('<div class="help">' + esc(h.hint) + (h.checks.length ?
+    "<div><b>Check first:</b><ul>" + h.checks.map(c => `<li>${esc(c)}</li>`).join("") + "</ul></div>" : "") + "</div>");
   if (k === "wait") html('<div id="left"></div>');
-  if (k === "clock") { html('<div id="clock"></div>'); button("Filmed", answer("")); }
   if (k === "start") button("Start this card", answer(""));
   if (k === "done") button("Done", answer(""));
   if (k === "yesno" || k === "yn") {
@@ -369,7 +477,7 @@ function running(s) {
     button("Save finding", () => { if (i.value.trim()) answer(i.value)(); });
     button("No more findings, go on", answer(""), "second");
   }
-  if (k !== "clock" && k !== "findings" && k !== "starting") {
+  if (k !== "findings" && k !== "starting") {
     const n = field("Note about something you see");
     button("Save note", () => { if (n.value.trim()) { post("/api/note", {line: n.value}); n.value = ""; } }, "second");
     if (s.card || k === "start") button("Skip this card", () => { if (confirm("Skip the rest of this card?")) answer("skip")(); }, "second");
@@ -378,6 +486,12 @@ function running(s) {
 }
 function home(s) {
   if (s.message) html(`<pre>${esc(s.message)}</pre>`);
+  html(`<div class="help"><b>Before you start, check:</b><ul>
+    <li>This 6a: joined to the bridge Wi-Fi (stay connected), mobile data OFF</li>
+    <li>This 6a: on a power bank or well charged, screen timeout 30 min, Termux left running</li>
+    <li>OpenSoar runs on the other phone (4a or Tom's), never on this 6a</li>
+    <li>Old bridge unplugged, new bridge powered</li>
+    <li>Asked Tom: antenna connected? Two unused standby frequencies?</li></ul></div>`);
   button("Check the bridge connection", () => post("/api/check"));
   const f = field("Two unused standby frequencies, e.g. 123.500,124.000", freqs);
   f.oninput = () => { freqs = f.value; localStorage.setItem("freqs", freqs); };
@@ -416,8 +530,16 @@ function draw(s) {
     setTimeout(() => $("alert").innerHTML = "", 6000);
   }
   alerts = s.alerts || 0;
-  $("cards").innerHTML = "<table>" + s.cards.map(c =>
-    `<tr><td>${c.card}</td><td>${esc(c.title)}</td><td>${c.state}</td></tr>`).join("") + "</table>";
+  const row = c => `<div class="c ${c.now ? "now" : ""} ${c.optional ? "opt" : ""}">
+    <div class="top"><span class="n">${c.n}</span><b>${c.card} ${esc(c.title)}</b>
+    <span class="badge ${c.state.split(" ")[0]}">${c.state}</span>${c.result ? `<span class="badge ${c.result}">${c.result}</span>` : ""}</div>
+    ${c.data ? `<div class="d">${esc(c.data)}</div>` : ""}${c.warnings.map(w => `<div class="w">&#9888; ${esc(w)}</div>`).join("")}</div>`;
+  const done = s.cards.filter(c => !c.optional && c.state === "finished").length;
+  $("cards").innerHTML = (s.unstored.length ? `<div class="bad">&#9888; NOT STORED in Download: ${s.unstored.join(", ")}</div>` : "") +
+    `<h2>Test sequence: ${done} of ${s.cards.filter(c => !c.optional).length} core cards finished</h2>` +
+    s.cards.filter(c => !c.optional).map(row).join("") + "<h2>Optional, if time is left</h2>" +
+    s.cards.filter(c => c.optional).map(row).join("") +
+    '<div class="d">PASS: every rule met. CHECK: needs a look afterwards. FAIL: a rule broken.</div>';
 }
 let busy = false;
 async function poll(now) {
@@ -430,13 +552,6 @@ async function poll(now) {
   } catch (e) { $("head").textContent = "PROGRAM NOT ANSWERING - open Termux, type t, then w"; }
   busy = false;
 }
-function tick() {
-  if ($("clock")) {
-    const d = new Date(), p = n => String(n).padStart(2, "0");
-    $("clock").textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${Math.floor(d.getMilliseconds()/100)}`;
-  }
-  requestAnimationFrame(tick);
-}
-setInterval(poll, 500); poll(); tick();
+setInterval(poll, 500); poll();
 </script></body></html>
 """

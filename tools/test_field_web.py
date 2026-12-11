@@ -61,24 +61,51 @@ class WebRun(unittest.TestCase):
                 if number != done:
                     kinds.add(kind)
                     line = BUTTON.get(kind, "")
+                    if kind == "start":
+                        self.assertTrue(state["help"]["checks"], state["text"])
                     if kind == "findings" and not found:
                         line, found = "m squelch opened", True
                     self.call("/api/answer", {"id": number, "line": line})
                     self.assertFalse(self.app.console.answer(number, "second tap"))
                     done = number
                     cards = {c["card"]: c["state"] for c in state["cards"]}
+                    shown = {c["card"]: c for c in state["cards"]}
             time.sleep(0.05)
         state = self.call("/api/state")
         self.assertFalse(state["running"], state)
         self.assertIn("Practice finished", state["message"])
-        self.assertLessEqual({"clock", "start", "done", "yesno", "send", "text", "findings"}, kinds)
+        self.assertLessEqual({"start", "done", "yesno", "send", "text", "findings"}, kinds)
+        self.assertNotIn("clock", kinds)
         self.assertEqual({cards[c] for c in field_test.CORE.split(",")[:-1]}, {"finished"})
+        self.assertIn("Zander", shown["T7"]["data"])
+        self.assertIn("practice, not kept", shown["T7"]["data"])
+        self.assertEqual(shown["T7"]["warnings"], [])
         self.assertEqual(report.STREAMS, streams)  # practice leaves the real ports in place
+
+    def test_stored_copy_and_warnings(self):
+        folder = Path(self.folder.name) / "2026-12-11-100000"
+        folder.mkdir()
+        (folder / "session.json").write_text(json.dumps({"cards": {"T6": "finished"}}), encoding="utf-8")
+        (folder / "markers.jsonl").write_text(
+            '{"t": 1000, "kind": "card_start", "card": "T6"}\n{"t": 5000, "kind": "card_end", "card": "T6"}\n',
+            encoding="utf-8")
+        t6 = lambda: next(c for c in self.call("/api/state")["cards"] if c["card"] == "T6")
+        self.assertIn("Not stored in Download yet", t6()["warnings"][0])
+        downloads = Path(self.folder.name) / "downloads"
+        downloads.mkdir()
+        with patch.object(field_test, "DOWNLOADS", downloads):
+            self.assertTrue(field_test.store(folder)["copied"])
+        self.assertTrue((downloads / "paterzell-sessions" / folder.name / "report.md").is_file())
+        self.assertIn("in Download", t6()["data"])
+        self.assertEqual(t6()["warnings"], ["No Zander and no FLARM data recorded"])
+        with patch.object(field_test, "DOWNLOADS", downloads / "missing"), patch.object(field_test, "TERMUX", True):
+            field_test.store(folder)
+        self.assertEqual(self.call("/api/state")["unstored"], ["T6"])
 
     def test_stop_ends_the_run_and_keeps_the_card_open(self):
         self.call("/api/start", {"what": "practice"})
         end = time.time() + 30
-        while self.call("/api/state").get("kind") != "clock" and time.time() < end:
+        while self.call("/api/state").get("kind") != "text" and time.time() < end:
             time.sleep(0.05)
         self.call("/api/stop", {})
         self.app.thread.join(20)
