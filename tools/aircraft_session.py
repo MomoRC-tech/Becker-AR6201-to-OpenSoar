@@ -45,13 +45,14 @@ def now_ms() -> int:
 class Capture:
     """Background threads that write the session folder."""
 
-    def __init__(self, folder: Path, host: str, ports: dict, http_port: int = 80):
+    def __init__(self, folder: Path, host: str, ports: dict, http_port: int = 80, supply_stream: bool = False):
         self.folder, self.host, self.ports, self.http_port = folder, host, ports, http_port
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.files = {}
         self.threads = []
         self.card = None
+        self.supply_stream = supply_stream  # False: the voltage comes from the status poll, one socket less
         self.seen = {name: 0 for name in report.STREAMS}  # bytes from each device
         self.radio_tail = bytearray()  # latest bytes from the radio
         self.radio_index = 2
@@ -79,7 +80,7 @@ class Capture:
 
     # threads
     def start(self):
-        jobs = [(self.stream, (name,)) for name in ("zander", "flarm", "supply")]
+        jobs = [(self.stream, (name,)) for name in ("zander", "flarm") + (("supply",) if self.supply_stream else ())]
         jobs += [(self.monitor, ()), (self.log, ()), (self.poll_status, ())]
         for target, args in jobs:
             thread = threading.Thread(target=target, args=args, daemon=True)
@@ -220,6 +221,7 @@ class Capture:
                 continue
             self.down_since = None
             self.record("status", status=status)
+            self.supply_from_status(status)
             if previous is not None and status["uptime_s"] < previous["uptime_s"]:
                 print(f"\n  ! bridge restarted, up {status['uptime_s']} s")
                 self.mark("restart", "bridge restarted")
@@ -231,6 +233,20 @@ class Capture:
             previous, down = status, False
             self.status = status
             self.stop.wait(STATUS_EVERY)
+
+    def supply_from_status(self, status: dict):
+        """Without the supply socket (the bridge allows 6 app connections in all), write the voltage as the
+        sentence the supply port would have sent."""
+        volts = (status.get("supply") or {}).get("volts")
+        if self.supply_stream or not isinstance(volts, (int, float)):
+            return
+        body = f"POV,V,{volts:.2f}"
+        check = 0
+        for char in body.encode():
+            check ^= char
+        data = f"${body}*{check:02X}\r\n".encode()
+        self.seen["supply"] += len(data)
+        self.record("supply", hex=data.hex(), source="status")
 
     def down_text(self) -> str:
         """Why the bridge may be unreachable, with the time it has been."""
@@ -680,6 +696,8 @@ def main(argv=None, console=None) -> int:
     parser.add_argument("--freqs", default="", help="standby frequencies for T3 and T4, comma separated")
     parser.add_argument("--cards", default=",".join(c for c in report.CARD_TITLES if c != "LOG"),
                         help="cards to run, e.g. T6,T8; LOG records until you press Enter")
+    parser.add_argument("--supply-stream", action="store_true",
+                        help="read the supply voltage from its TCP port (4353) instead of the status poll; uses one more of the bridge's 6 app connections")
     parser.add_argument("--image", type=Path, help="firmware .bin on the bridge; its SHA-256 is recorded")
     parser.add_argument("--time-scale", type=float, default=1.0, help="shorten the timers for a rehearsal, e.g. 0.1")
     parser.add_argument("--cut-wait", type=float, default=45.0, help="card T9: seconds to wait after each power-on (default 45)")
@@ -707,7 +725,7 @@ def main(argv=None, console=None) -> int:
     if args.image:
         meta["image_sha256"] = hashlib.sha256(args.image.read_bytes()).hexdigest()
 
-    capture = Capture(folder, args.host, dict(report.STREAMS))
+    capture = Capture(folder, args.host, dict(report.STREAMS), supply_stream=args.supply_stream)
     try:
         meta["firmware"] = json.loads(capture.get("/api/status"))["firmware"]
         meta["settings"] = json.loads(capture.get("/api/settings"))

@@ -228,7 +228,7 @@ RS-232 source wiring. Pads by their board marks; the Uno pads are in the 4×3 bl
 | — | RS-232 side, arrow off the board | Terminal 1 or 2 |
 | — | RS-232 side **−** | Terminal 6 |
 
-Feed one input at a time. Zander and FLARM use the same baud rate, so swapped pins show up only when each input gets its own test. Run it with:
+Feed one input at a time. On the bench the Zander and FLARM inputs run at the same baud rate (in the glider: Zander 4800, FLARM 19200, S325), so swapped pins show up only when each input gets its own test. Run it with:
 
 ```bash
 python tools/bridge_loop_test.py <bridge address> --feed <COM port> --input zander

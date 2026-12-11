@@ -23,7 +23,7 @@ What is already in the glider (a DG200): Zander and FLARM → an ESP32 Wi-Fi bri
 | Item | What is known | Source |
 | --- | --- | --- |
 | 📻 Radio | Becker AR6201-(022), ETSO-2C37e/2C38e; matches the Issue 06 manual | S21, S10 |
-| 📈 Zander | ZS1; its FLARM input is unused | S21 |
+| 📈 Zander | ZS1; its FLARM input is unused. Output at **4800 baud** in the glider: captured with 0 checksum errors on 2026-12-11 after the owner changed the bridge setting from the 19200 default | S21, S325 |
 | 📡 FLARM | Classic FLARM, IGC series 6 | S21, S23 |
 | 🧠 ESP32 | WROOM-family board with micro-USB and BOOT/RST buttons | S13 |
 | 🔁 Converter | Blue "RS422 TO TTL" board with Y/Z/B/A terminals (not connected to the radio) | S13 |

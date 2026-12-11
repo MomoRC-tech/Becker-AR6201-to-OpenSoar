@@ -216,12 +216,31 @@ class ShortSession(session.Session):
         super().wait(min(seconds, 8 if text == "navigation capture" else 2.5), text)
 
 
+class SupplyFromStatus(unittest.TestCase):
+    def test_voltage_becomes_a_supply_sentence_without_a_socket(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            capture = session.Capture(Path(tmp), "127.0.0.1", {}, 80)
+            capture.supply_from_status({"supply": {"volts": 13.0}})
+            row = json.loads((Path(tmp) / "supply.jsonl").read_text(encoding="utf-8").splitlines()[0])
+            sentence = bytes.fromhex(row["hex"]).decode()
+            self.assertTrue(sentence.startswith("$POV,V,13.00*") and sentence.endswith("\r\n"))
+            body, check = sentence[1:].strip().split("*")
+            value = 0
+            for char in body.encode():
+                value ^= char
+            self.assertEqual(check, f"{value:02X}")
+            capture.supply_stream = True
+            capture.supply_from_status({"supply": {"volts": 12.0}})
+            self.assertEqual(len((Path(tmp) / "supply.jsonl").read_text(encoding="utf-8").splitlines()), 1)
+            capture.close()
+
+
 class EndToEnd(unittest.TestCase):
     def test_session_report_and_replay(self):
         bridge = FakeBridge()
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            capture = session.Capture(folder, "127.0.0.1", bridge.ports, bridge.http.server_address[1])
+            capture = session.Capture(folder, "127.0.0.1", bridge.ports, bridge.http.server_address[1], supply_stream=True)
             operator = Operator(bridge)
             with patch.object(session, "STATUS_EVERY", 0.5), patch.object(session, "LOG_EVERY", 0.3):
                 run = ShortSession(capture, operator, {"format": 1}, session.parse_freqs("123.500,124.000"),
