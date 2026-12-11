@@ -1,10 +1,13 @@
 """Build the bench quick-view guide for soldering the glider-side DE-9 plug (A4 PDF).
 
+Pages: DE-9 cups, instrument connectors, finding the loose wires, checks and power-on.
+
 Usage (from the repository root):  python tools/harness_pdf.py [--dirty]
 Writes output/pdf/glider-harness-de9-guide.pdf, printed with headless Chrome or Edge.
-Facts come from docs/hardware/wiring.md (section 1.1, steps 14 and 16) and docs/hardware/power.md.
+Facts come from docs/hardware/wiring.md, docs/hardware/power.md, the ZS1 handbook p.46 (S22), the FLARM
+installation manual (S23) and Becker DV14307.03 (S10).
 The footer names the last commit that changed the source pages, the picture or this generator;
---dirty marks the revision as "+ local changes". Needs markdown-it-py (pip install markdown-it-py).
+--dirty marks the revision as "+ local changes". Standard library only.
 """
 import re
 import shutil
@@ -13,15 +16,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-try:
-    from markdown_it import MarkdownIt
-except ImportError:
-    sys.exit("markdown-it-py is missing: pip install markdown-it-py")
-
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output/pdf/glider-harness-de9-guide.pdf"
 SVG = ROOT / "docs/images/de9-solder-guide.svg"
-SOURCES = ["docs/hardware/wiring.md", "docs/hardware/power.md", "docs/images/de9-solder-guide.svg", "tools/harness_pdf.py"]
+SOURCES = ["docs/hardware/wiring.md", "docs/hardware/power.md", "docs/images/de9-solder-guide.svg",
+           "docs/images/pinout-flarm-classic.svg", "docs/images/becker-reference-connectors.png", "tools/harness_pdf.py"]
 BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -38,23 +37,7 @@ if git("status", "--porcelain", "--", *SOURCES):
         sys.exit(f"Uncommitted changes under {', '.join(SOURCES)}: commit them first (or pass --dirty).")
     rev += " + local changes"
 
-md = MarkdownIt("commonmark", {"html": True}).enable("table")
 wire = (ROOT / "docs/hardware/wiring.md").read_text("utf-8")
-
-
-def fmt(s):
-    s = s.replace("- [ ]", "- ☐")
-    return md.render(s)
-
-
-def check(n):  # full text of bench check n from wiring.md
-    m = re.search(rf"^- \[[ x]\] \*\*{n}\.\*\* (.*)$", wire, re.M)
-    if not m:
-        sys.exit(f"Cannot find bench check {n} in wiring.md.")
-    return m[1]
-
-
-check14, check16 = check(14), check(16)
 cups = re.findall(r"^\| (\d) \| .*$", wire.split("### 1.1")[1].split("### 1.2")[0], re.M)
 if cups != [str(n) for n in range(1, 10)]:
     sys.exit("Expected solder cups 1 through 9 in wiring.md section 1.1: update this script.")
@@ -77,74 +60,77 @@ page("Solder cups, seen from the wire side",
      '<li><b>Pair A</b> = cups 4 + 5, <b>pair B</b> = cups 8 + 9: two separate twisted pairs.</li>'
      '<li>Three grounds on 3, 6, 7, each its own wire. The common link is inside the box.</li></ul>', "1 · PICTURE")
 
-# Page 2: table
-rows = [
-    ("1", "z", "Zander TX (data out)", "Existing Zander harness TX", "no", "Not yet identified"),
-    ("2", "f", "FLARM TX (data out)", "FLARM Power/Data 5 (IGC numbering)", "no", "IGC numbering. Never use pins 1-3 (supply)"),
-    ("3", "b", "Becker signal ground", "J1-21 D_GND", "no", "Own wire in the Becker cable, not the shield or drain"),
-    ("4", "b", "Becker data out +", "J1-2 TX2+", "yes, pair A", "Pair A: 4 and 5 twisted together"),
-    ("5", "b", "Becker data out −", "J1-9 TX2−", "yes, pair A", "Pair A"),
-    ("6", "z", "Zander signal ground", "Existing Zander harness signal ground", "no", "Not yet identified"),
-    ("7", "f", "FLARM signal ground", "Power/Data 7 or 8 (ground)", "no", "IGC 7/8"),
-    ("8", "b", "Becker data in +", "J1-3 RX2+", "yes, pair B", "Pair B: 8 and 9 twisted together"),
-    ("9", "b", "Becker data in −", "J1-10 RX2−", "yes, pair B", "Pair B"),
-]
-tbl = "".join(f'<tr class="{c}"><td class="n">{n}</td><td>{s}</td><td>{d}</td><td>{t}</td><td>{note}</td></tr>'
-              for n, c, s, d, t, note in rows)
-page("Cup, signal, contact at the instrument",
-     '<table class="cups"><tr><th>Cup</th><th>Signal</th><th>Contact at the instrument</th><th>Twisted pair?</th><th>Notes</th></tr>'
-     + tbl + "</table>"
-     '<div class="warn"><b>Not yet identified:</b> the existing Zander and Becker harness ends are loose and unlabelled '
-     "(Zander TX and ground; the Becker conductors; the FLARM cable's TX and ground). Identify each conductor by continuity "
-     "to its instrument contact, or by labels with Tom, <b>before soldering. Never guess by wire colour.</b></div>"
-     "<ul class='big'><li><b>Shield:</b> connect at the radio (J1-11) only. At the DE-9 end cut it back and insulate the drain.</li>"
-     "<li><b>Grounds:</b> 3, 6 and 7 each on its own cup. The common link is inside the box.</li>"
-     "<li><b>FLARM:</b> pin 5 is TX, 7/8 ground. Pins 1-3 carry supply: <b>never connect</b>.</li>"
-     "<li>TX and RX are named at the instrument.</li></ul>", "2 · TABLE")
+# Page 2: connectors at the instruments
+def plug(pins, top, marked):
+    """Male D-sub cable plug seen from the pin side: pin 1 upper left."""
+    def row(numbers):
+        return "<div>" + "".join(f'<i class="{marked.get(n, "")}">{n}</i>' for n in numbers) + "</div>"
+    return f'<div class="dsub">{row(range(1, top + 1))}{row(range(top + 1, pins + 1))}</div>'
 
-# Page 3: procedure
-page("Solder procedure and checks",
-     "<h2>Soldering</h2><ol class='big'>"
-     "<li>Slide the <b>strain relief and backshell parts onto the cable first</b>.</li>"
-     "<li>Strip, twist and <b>tin each wire end</b>; pre-fill each cup you use with a little solder.</li>"
-     "<li><b>Lower row first</b> (cups 6, 7, 8, 9), then the top row (1 to 5).</li>"
-     "<li><b>One cup at a time:</b> hold the wire in the cup, heat the cup, let solder flow, remove the iron, hold still until set.</li>"
-     "<li><b>Heat-shrink</b> over the insulated shield drain; keep Becker pairs twisted right up to the cups.</li>"
-     "<li>Look for <b>solder bridges</b> between neighbouring cups. Clean up with braid.</li>"
-     "<li>Fit the backshell and clamp the cable in the strain relief.</li>"
-     "<li>Tighten the <b>UNC 4-40 locking screws only when mated</b>.</li></ol>"
-     "<h2>Checks, power off and instruments disconnected</h2><ul class='tasks'>"
-     "<li>☐ <b>Step 16 (before the first connection):</b> using the moulded contact numbers, check each harness conductor end to end "
-     "through the mated DE-9 against the cup table. Look for unintended connections between signals, and from signals to ground or "
-     "the shell. Allow for the three ground cups that share GND-J.</li>"
-     "<li>☐ <b>Step 14 (before plugging in J1):</b> the bridge ground and the radio's P1-13 and P1-25 each read "
-     "<b>well under 1 Ω</b> to the common ground point.</li></ul>", "3 · SOLDER AND CHECK")
 
-# Page 4: bring list
-items = [
-    "Soldering iron, temperature-controlled, about 330-350 °C for leaded solder",
-    "Solder 0.5-0.8 mm with flux core, plus extra flux",
-    "Desoldering braid",
-    "Helping hands / third hand",
-    "Wire stripper and flush cutter; side cutters",
-    "Heat-shrink assortment (3 and 6 mm) and heat gun or lighter",
-    "Cable ties",
-    "Multimeter with continuity beeper",
-    "Female DE-9 solder-cup connector with metal backshell, strain relief and two UNC 4-40 jackscrews/screws",
-    "Shielded cable with two twisted pairs for Becker (or the existing harness)",
-    "XT30 female connector with pre-fitted red/black leads (22 AWG matches the existing feed)",
-    "Inline fuse holder and fuses (rating chosen by the owner; open)",
-    "Kapton or electrical tape",
-    "Marker and masking tape for labels",
-    "Small screwdrivers",
-    "Lamp or headlamp",
-    "Damp sponge or brass wool for the tip",
-    "Safety glasses",
-    "Cutting mat or heat-resistant mat",
-]
-page("Bring to the bench", "<ul class='tasks bring'>" + "".join(f"<li>☐ {i}</li>" for i in items) + "</ul>"
-     "<p class='note'>XT30: male on the housing, female on the powered harness. Fuse F1 sits in an inline holder at the supply end "
-     "of the 12 V harness. Fuse rating and holder are open decisions.</p>", "4 · BRING LIST")
+def image(name):
+    return (ROOT / "docs/images" / name).as_uri()
+
+
+page("Connectors at the instrument end",
+     '<h2 class="fh">FLARM · RJ45 “Power/Data”</h2>'
+     f'<img class="flarm" src="{image("pinout-flarm-classic.svg")}" alt="FLARM RJ45 pins in IGC numbering">'
+     '<p><b>5</b> = TX (cup 2) · <b>7/8</b> = ground (cup 7) · <b>1, 2</b> = supply 8–26 V, <b>3</b> = +3 V: never to the DE-9. '
+     'IGC numbering runs opposite to usual RJ45 numbering.</p>'
+     '<h2 class="zh">Zander ZS1 · 9-pin D-sub (if your cable ends in one)</h2>'
+     + plug(9, 5, {2: "z", 5: "g"}) +
+     '<p>Cable plug, pin side. <b>2</b> = TX (cup 1) · <b>5</b> = ground (cup 6) · 3 = Zander input, leave open. '
+     'NMEA output must be on (menu 19). Other connector, e.g. 8-pin: do not trust a pin number, use the voltage test.</p>'
+     '<h2 class="bh">Becker · connector J1 (25-pin), cable plug, pin side</h2>'
+     + plug(25, 13, {2: "b", 9: "b", 3: "b", 10: "b", 21: "g", 11: "s"}) +
+     '<p><b>2 / 9</b> = TX2+ / TX2− (cups 4 / 5) · <b>3 / 10</b> = RX2+ / RX2− (cups 8 / 9) · <b>21</b> = D_GND (cup 3) · '
+     '11 = shield. Check the moulded numbers.</p>'
+     '<div class="warn"><b>J1, not P1.</b> The radio has two 25-pin connectors. <b>P1 carries the supply</b> '
+     '(pins 11, 12 plus; 13, 25 ground).</div>'
+     f'<img class="radio" src="{image("becker-reference-connectors.png")}" alt="Radio rear: P1 above, J1 below">',
+     "2 · CONNECTORS")
+
+# Page 3: identify the loose wires
+page("Which loose wire is which?",
+     "<div class='warn'><b>Before unplugging the old bridge:</b> photograph and label every wire. Zander and FLARM data "
+     "work there today, so the wires on its inputs are good candidates for TX and ground.</div>"
+     "<h2>A · Power off: continuity (best proof)</h2><ul class='tasks'>"
+     "<li>☐ Unplug the cable at the instrument.</li>"
+     "<li>☐ Beep from the contact on page 2 to the loose end. Label the wire with its <b>cup number</b>.</li>"
+     "<li>☐ Becker: find all five (J1 2, 9, 3, 10, 21). 2+9 must be one twisted pair, 3+10 the other.</li></ul>"
+     "<h2>B · Power on: voltage against aircraft ground (DC volts)</h2>"
+     "<p>Instrument plugged in, bridge <b>not</b> connected, loose ends apart and taped except the one you measure. "
+     "Never use beep or ohms now.</p>"
+     "<table class='cups'><tr><th>Reading</th><th>Meaning</th><th>Do</th></tr>"
+     "<tr class='f'><td><b>about +12 V</b> (or +3 V on FLARM)</td><td>supply</td><td>Insulate. Never to the DE-9</td></tr>"
+     "<tr class='z'><td><b>negative, below −3 V</b> (may flicker)</td><td>RS-232 data <b>out</b> = TX</td><td>Cup 1 or 2</td></tr>"
+     "<tr><td><b>about 0 V</b>, beeps to ground with power off</td><td>ground</td><td>Cup 6 or 7</td></tr>"
+     "<tr><td><b>about 0 V</b>, no beep to ground</td><td>input or unused</td><td>Leave open</td></tr></table>"
+     "<h2>Becker pairs, radio on</h2><ul class='big'>"
+     "<li>Measure <b>between the two wires of one pair</b>. The radio's <b>output</b> pair (TX2, cups 4/5) shows a steady "
+     "voltage of a few volts. The <b>input</b> pair (RX2, cups 8/9) shows about 0 V.</li>"
+     "<li>Polarity: red probe on TX2+ should read positive (usual RS-422 convention; Becker does not state it). "
+     "A swapped pair gives no data but is not expected to damage anything.</li></ul>"
+     "<p class='note'>The voltage values are standard RS-232 / RS-422 behaviour, not measured on this glider. "
+     "If a reading does not fit, stop and use method A. Never guess by wire colour.</p>", "3 · FIND THE WIRES")
+
+# Page 4: solder, check, power on
+page("Solder, check, power on",
+     "<h2>Solder</h2><ol class='big'><li>Backshell parts onto the cable <b>first</b>.</li>"
+     "<li>One cup at a time; Becker pairs twisted up to the cups.</li>"
+     "<li>Shield: at the radio only. At this end cut back and insulate.</li>"
+     "<li>No solder bridges.</li></ol>"
+     "<h2>Check, power off, instruments disconnected</h2><ul class='tasks'>"
+     "<li>☐ Each cup beeps to its instrument contact (table on page 2).</li>"
+     "<li>☐ <b>No beep</b> between signal cups 1, 2, 4, 5, 8, 9, or from them to ground or shell. "
+     "Grounds 3, 6, 7 are joined inside the box.</li>"
+     "<li>☐ Bridge ground and radio <b>P1-13 and P1-25</b> each <b>well under 1 Ω</b> to the common ground point. "
+     "A broken radio ground would send up to 3 A through the bridge.</li>"
+     "<li>☐ <b>Fuse</b> in the F1 holder, XT30 polarity checked with the meter.</li></ul>"
+     "<h2>Power on</h2><ol class='big'><li>Instruments connected, then the DE-9 into the bridge, then power.</li>"
+     "<li>Radio, Zander and FLARM start as usual. If not: <b>power off</b> and unplug the DE-9.</li>"
+     "<li>Phone on the bridge Wi-Fi: Zander and FLARM data appear. None from Zander: check menu 19 and the baud rate.</li>"
+     "<li>Something hot or smells: power off.</li></ol>", "4 · CHECK AND POWER ON")
 
 CSS = """@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font:12pt/1.35 'Segoe UI',Arial,sans-serif;color:#172d39}
 section{height:296mm;padding:10mm 14mm 15mm;position:relative;break-after:page;overflow:hidden}section:last-child{break-after:auto}
@@ -161,7 +147,11 @@ table.cups{border-collapse:collapse;width:100%;font-size:11.5pt}.cups th{backgro
 .cups td.n{font-weight:800;font-size:16pt;text-align:center}
 .warn{background:#fff3cd;border-left:4px solid #c2410c;padding:3mm;margin:4mm 0;font-size:12.5pt}
 ul.tasks{list-style:none;padding-left:0}.tasks li{margin-bottom:3mm;font-size:12.5pt}
-.bring li{font-size:13pt;margin-bottom:2.6mm}.note{font-size:11pt;color:#395e70;margin-top:4mm}"""
+.note{font-size:11pt;color:#395e70;margin-top:3mm}p{margin:1.5mm 0}
+.fh{color:#c2410c}.zh{color:#1d4ed8}.bh{color:#15803d}.flarm{display:block;width:100mm}.radio{display:block;width:48mm;margin:1mm auto}
+.dsub{display:inline-block;border:2px solid #395e70;border-radius:3mm 3mm 7mm 7mm;padding:1.5mm 3mm;text-align:center}
+.dsub i{display:inline-block;width:11.5mm;height:7mm;line-height:7mm;margin:.5mm;border-radius:50%;background:#dde5e8;font-style:normal;font-size:10pt}
+.dsub i.z{background:#1d4ed8;color:#fff}.dsub i.b{background:#15803d;color:#fff}.dsub i.g{background:#172b4d;color:#fff}.dsub i.s{background:#fde68a}"""
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:

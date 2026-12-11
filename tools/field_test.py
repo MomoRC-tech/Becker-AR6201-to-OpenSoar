@@ -1,0 +1,177 @@
+"""Guided menu for the aircraft ground test: no commands to type.
+
+    python tools/field_test.py          (or double-click tools/field-test.cmd)
+
+Practise without a bridge, check the bridge connection, run the one-hour core
+cards or the optional cards, and write the report. Sessions go to
+<home>/paterzell-sessions. Standard library only.
+"""
+
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+
+import aircraft_report as report  # noqa: E402
+import aircraft_session as session  # noqa: E402
+
+HOST = "10.10.10.10"
+SESSIONS = Path.home() / "paterzell-sessions"
+CORE = "T0,T2,T3,T5,T7,T6"
+EXTRA = "T4,T1,T9"
+SCALES = {"t2": 0.4, "t6": 0.33}  # one-hour plan: 2 min radio idle, 10 min navigation
+
+
+def adjust_cards():
+    """Shorter timers for the one-hour plan, and the radio warning before T5."""
+    for name, factor in SCALES.items():
+        def card(self, original=getattr(session.Session, name), factor=factor):
+            before, self.scale = self.scale, self.scale * factor
+            try:
+                original(self)
+            finally:
+                self.scale = before
+        setattr(session.Session, name, card)
+
+    def t5(self, original=session.Session.t5):
+        self.console.show(
+            "\n!! OpenSoar sends 0 MHz for the frequency you do not set.\n"
+            "!! Write down the radio's ACTIVE frequency now. With the app connected, first change\n"
+            "!! STANDBY on the radio (again after a reconnect). Check the panel after every command.")
+        original(self)
+    session.Session.t5 = t5
+
+
+def image_argument() -> list:
+    for folder in (TOOLS.parent, TOOLS.parent.parent, TOOLS.parent / "build" / "bridge"):
+        for found in sorted(folder.glob("bridge*.bin")):
+            return ["--image", str(found)]
+    return []
+
+
+def run_practice():
+    """The real session tool against a pretend bridge on this PC."""
+    from test_aircraft_session import FakeBridge
+
+    bridge = FakeBridge()
+    report.STREAMS.update(bridge.ports)
+    session.Capture.__init__.__defaults__ = (bridge.http.server_address[1],)
+    adjust_cards()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        session.main(["127.0.0.1", "--out", folder, "--cards", CORE,
+                      "--freqs", "123.500,124.000", "--time-scale", "0.1"])
+    print("\nPractice finished. Nothing was sent to a real device.")
+
+
+def run_cards(arguments: list):
+    adjust_cards()
+    session.main([HOST, *arguments])
+
+
+def check_bridge():
+    print(f"Python {sys.version.split()[0]}, sessions in {SESSIONS}")
+    try:
+        with urllib.request.urlopen(f"http://{HOST}/api/status", timeout=4) as reply:
+            status = json.load(reply)
+    except (OSError, ValueError) as error:
+        print(f"FAIL  no answer from {HOST}: {error}\n      Is this laptop on the bridge Wi-Fi?")
+        return
+    print(f"OK    bridge answers: {status.get('firmware')}")
+    for name, port in report.STREAMS.items():
+        if name == "radio":  # the app owns this port; leave it alone
+            continue
+        count = 0
+        try:
+            with socket.create_connection((HOST, port), timeout=3) as sock:
+                sock.settimeout(3)
+                count = len(sock.recv(4096))
+        except TimeoutError:
+            pass
+        except OSError as error:
+            print(f"FAIL  {name}: {error}")
+            continue
+        print(f"{'OK  ' if count else 'none'}  {name}: {'data arriving' if count else 'connected, no data'}")
+    print("No data from Zander or FLARM is normal while they are not connected.")
+
+
+def latest():
+    folders = sorted(p for p in SESSIONS.glob("*") if (p / "session.json").is_file())
+    return folders[-1] if folders else None
+
+
+def child(*arguments: str):
+    """Each run in its own process: the session tool keeps reading the keyboard."""
+    subprocess.run([sys.executable, str(Path(__file__).resolve()), *arguments])
+
+
+def frequencies() -> list:
+    while True:
+        text = input("Two unused standby frequencies agreed with Tom, e.g. 123.500,124.000\n"
+                     "(empty = leave out the cards that send from the laptop): ").strip().replace(" ", "")
+        if not text:
+            return []
+        try:
+            session.parse_freqs(text)
+            return ["--freqs", text]
+        except ValueError as error:
+            print(f"  {error}")
+
+
+def menu():
+    while True:
+        last = latest()
+        print("\n=== Paterzell ground test ===\n"
+              "  1  Practise now, without a bridge (about 5 min)\n"
+              "  2  Check laptop and bridge connection\n"
+              "  3  Run the test: core cards, about 30 min\n"
+              "  4  Continue the last session\n"
+              "  5  Optional cards (knob, startup order, power cuts)\n"
+              "  6  Write and open the report\n"
+              "  q  Quit")
+        if last:
+            print(f"  Last session: {last.name}")
+        choice = input("Choice: ").strip().lower()
+        if choice == "q":
+            return
+        if choice == "1":
+            child("practice")
+        elif choice == "2":
+            check_bridge()
+        elif choice == "3":
+            print("In every card: Enter starts or confirms, skip leaves the card, m <text> notes something.")
+            child("cards", "--out", str(SESSIONS), "--cards", CORE, *frequencies(), *image_argument())
+        elif choice in ("4", "5", "6") and not last:
+            print("No session yet: run 3 first.")
+        elif choice == "4":
+            cards = input(f"Cards to run [{CORE}]: ").strip() or CORE
+            child("cards", "--resume", str(last), "--cards", cards, *frequencies())
+        elif choice == "5":
+            child("cards", "--resume", str(last), "--cards", EXTRA, "--cut-wait", "180", *frequencies())
+        elif choice == "6":
+            subprocess.run([sys.executable, str(TOOLS / "aircraft_report.py"), str(last)])
+            if (last / "report.md").is_file() and os.name == "nt":
+                subprocess.run(["notepad", str(last / "report.md")])
+
+
+def main(argv: list) -> int:
+    try:
+        if argv[:1] == ["practice"]:
+            run_practice()
+        elif argv[:1] == ["cards"]:
+            run_cards(argv[1:])
+        else:
+            menu()
+    except (KeyboardInterrupt, EOFError):
+        print()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

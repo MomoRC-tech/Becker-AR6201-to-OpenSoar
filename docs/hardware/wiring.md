@@ -27,7 +27,7 @@ The box has two connections. Plug the instrument harness into the **male DE-9** 
 
 The instrument harness uses a **female DE-9 solder-cup plug** with a backshell and cable strain relief. Its UNC 4-40 locking screws mate with the [housing jackposts](housing.md#connectors).
 
-Bench quick view: [soldering guide (PDF)](../../output/pdf/glider-harness-de9-guide.pdf). `python tools/harness_pdf.py` rebuilds it.
+Field quick view (cups, instrument connectors, finding the loose wires, checks): [soldering guide (PDF)](../../output/pdf/glider-harness-de9-guide.pdf). `python tools/harness_pdf.py` rebuilds it.
 
 Hold the loose **female DE-9** with the **solder cups facing you** and the **five-cup row on top**. Cup **1** is at the upper left. Match the moulded numbers before soldering.
 
