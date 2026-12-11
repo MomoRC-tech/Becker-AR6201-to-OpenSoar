@@ -434,7 +434,7 @@ def evaluate(card, data, spans):
 
     if card == "T0":
         for stream in ("zander", "flarm", "radio"):
-            typed = next((a["a"] for a in answers if a["key"] == f"baud_{stream}"), "")
+            typed = next((a["a"] for a in reversed(answers) if a["key"] == f"baud_{stream}"), "")
             port = port_of(counted[-1], stream) if counted else None
             if not typed.strip().isdigit() or not port:
                 rules.append((f"Settings: {stream} baud matches the bridge", None,
@@ -632,6 +632,9 @@ def report(folder: Path):
             verdicts[card] = "not run"
             continue
         rules, lines = evaluate(card, data, spans)
+        state = session.get("cards", {}).get(card)
+        if state in ("stopped early", "interrupted"):
+            rules.append(("Card completed", None, f"last attempt {state}"))
         verdicts[card] = verdict(rules)
         parts += ["", f"## {card} {title}: {verdicts[card]}", "",
                   ", ".join(f"{clock(a)} to {clock(b)} ({(b - a) / 1000:.0f} s)" for a, b in spans), ""]

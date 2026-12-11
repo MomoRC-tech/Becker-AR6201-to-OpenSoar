@@ -98,7 +98,10 @@ class Capture:
             self.files = {}
 
     def save_log(self):
-        (self.folder / "saved.log").write_bytes(self.get("/api/saved", timeout=10))
+        content, path = self.get("/api/saved", timeout=10), self.folder / "saved.log"
+        if path.is_file() and path.read_bytes() != content:  # a resumed session keeps the earlier reading
+            os.replace(path, self.folder / f"saved-{now_ms()}.log")
+        path.write_bytes(content)
 
     def stream(self, name: str):
         sock, up, last = None, False, 0.0
@@ -429,7 +432,13 @@ class Session:
             except ValueError as error:
                 self.console.show(f"  {error}")
 
+    def heed(self):
+        """Act on a waiting skip or stop before anything is sent."""
+        while (line := self.console.read(timeout=0)) is not None:
+            self.command(line.strip())
+
     def send_pair(self, active: int, standby: int):
+        self.heed()
         frame = report.pair_frame(active, standby)
         self.capture.mark("tx", f"sent {report.label(active)} / {report.label(standby)}",
                           active=active, standby=standby, hex=frame.hex())
@@ -493,7 +502,9 @@ class Session:
                 self.send_pair(active, standby)
                 self.wait(10, "watch the panel")
                 self.ask(f"standby_{n}", f"Panel shows STANDBY {report.label(standby)}?", "y")
-                self.ask(f"active_{n}", f"ACTIVE still {report.label(active)}?", "y")
+                if self.ask(f"active_{n}", f"ACTIVE still {report.label(active)}?", "y").lower() == "n":
+                    self.console.show("! ACTIVE changed: card stopped. Set the radio back before going on.")
+                    raise Skip
         finally:
             self.radio.close()
 
@@ -543,9 +554,16 @@ class Session:
         self.ask("noise_wifi", "Any new noise or squelch opening with Wi-Fi traffic?", "n")
         self.ask("compass_wifi", "Did the compass change with Wi-Fi traffic?", "n")
         self.ask("flarm", "Does FLARM show and warn as before?", "y")
-        self.enter("One short transmission on the agreed frequency with the agreed call (radio rules)")
+        question = "Anything unusual during the transmission?"
+        text = "One short transmission on the agreed frequency with the agreed call (radio rules)"
+        if self.input(f"\n▶ {text}\n  [Enter] after transmitting, n to leave it out", "transmit").lower() == "n":
+            self.meta["answers"].append({"card": self.capture.card, "t": now_ms(), "key": "transmit",
+                                         "q": "Transmission left out", "expect": "n", "a": "?"})
+            self.save()
+            return
+        self.capture.mark("enter", text)
         self.wait(10, "after transmission")
-        self.ask("transmit", "Anything unusual during the transmission?", "n")
+        self.ask("transmit", question, "n")
 
     def t8(self):
         for condition in ("canopy closed", "canopy open"):

@@ -13,6 +13,7 @@ cards or the optional cards, and write the report. Sessions go to
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -40,6 +41,29 @@ def size(count: int) -> str:
     return f"{count / 1000:.1f} kB" if count >= 1000 else f"{count} B"
 
 
+def publish(folder: Path):
+    """Replace the copy in Download only by a complete new one."""
+    root = DOWNLOADS / "paterzell-sessions"
+    target, new, old = root / folder.name, root / f"{folder.name}.new", root / f"{folder.name}.old"
+    shutil.rmtree(new, ignore_errors=True)
+    sizes = {f.name: f.stat().st_size for f in folder.iterdir() if f.is_file() and f.suffix != ".tmp"}
+    shutil.copytree(folder, new, ignore=shutil.ignore_patterns("*.tmp"))
+    short = [n for n, s in sizes.items() if not (new / n).is_file() or (new / n).stat().st_size < s]
+    if short or "session.json" not in sizes or "markers.jsonl" not in sizes:
+        raise OSError(f"incomplete copy: {', '.join(short) or 'session files missing'}")
+    shutil.rmtree(old, ignore_errors=True)
+    if target.exists():
+        os.replace(target, old)
+    os.replace(new, target)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def write_overview(folder: Path, out: dict):
+    temp = folder / "overview.tmp"
+    temp.write_text(json.dumps(out), encoding="utf-8")
+    os.replace(temp, folder / "overview.json")
+
+
 def store(folder: Path, keep: bool = True) -> dict:
     """Write the report, copy the session to Download and note what is stored for each card.
 
@@ -60,32 +84,32 @@ def store(folder: Path, keep: bool = True) -> dict:
                       for k in ("zander", "flarm", "radio")}
             answers = [a for a in meta.get("answers", []) if a["card"] == card]
             findings = sum(a["key"] == "findings" for a in answers)
-            sentences = {k: sum(r["hex"].count("24") > 0 for r in report.within(data[k], spans) if "hex" in r)
-                         for k in ("zander", "flarm")}  # 24 is "$", the start of an NMEA sentence
+            sentences = {k: re.search(rb"\$[A-Z0-9]{3,6},[^\r\n$]*\*[0-9A-Fa-f]{2}", b"".join(
+                         bytes.fromhex(r["hex"]) for r in report.within(data[k], spans) if "hex" in r))
+                         for k in ("zander", "flarm")}
             out["cards"][card] = {
                 "radio": counts["radio"], "nmea": all(sentences.values()),
                 "state": state, "result": verdicts.get(card, ""), "time": report.clock(spans[-1][1])[:5],
                 "zander": counts["zander"], "flarm": counts["flarm"],
                 "data": f"Zander {size(counts['zander'])}, FLARM {size(counts['flarm'])}, radio {size(counts['radio'])}, "
                         f"{len(answers) - findings} answers, {findings} findings"}
-        copy = DOWNLOADS / "paterzell-sessions" / folder.name
-        if keep and DOWNLOADS.is_dir():
-            sizes = {f.name: f.stat().st_size for f in folder.iterdir() if f.is_file() and f.suffix != ".tmp"}
-            shutil.copytree(folder, copy, dirs_exist_ok=True)
-            short = [n for n, s in sizes.items() if not (copy / n).is_file() or (copy / n).stat().st_size < s]
-            out["copied"] = not short and "session.json" in sizes and "markers.jsonl" in sizes
-        if keep and not out["copied"] and (TERMUX or DOWNLOADS.is_dir()):
-            out["error"] = "no copy in Download (in Termux run termux-setup-storage)"
     except Exception as error:  # storing must never end the test
-        out["error"] = f"not stored: {type(error).__name__}: {error}"
+        out["error"] = f"no report: {type(error).__name__}: {error}"
     try:
-        temp = folder / "overview.tmp"
-        temp.write_text(json.dumps(out), encoding="utf-8")
-        os.replace(temp, folder / "overview.json")
-        if out["copied"]:
-            shutil.copy2(folder / "overview.json", DOWNLOADS / "paterzell-sessions" / folder.name)
+        if keep and DOWNLOADS.is_dir():
+            out["copied"] = True
+            write_overview(folder, out)
+            publish(folder)
+        elif keep and TERMUX:
+            out["error"] = "no copy in Download (in Termux run termux-setup-storage)"
+        if not out["copied"]:
+            write_overview(folder, out)
     except OSError as error:
-        out["error"] = f"not stored: {error}"
+        out["copied"], out["error"] = False, f"not copied to Download: {error}"
+        try:
+            write_overview(folder, out)
+        except OSError:
+            pass
     return out
 
 
@@ -131,17 +155,19 @@ def adjust_cards():
         folder = self.capture.folder
         keep = folder.parent == SESSIONS  # not for a practice run
         self.console.show(stored_line(store(folder, keep), card))
+        before = len(self.meta["answers"])
         try:
             original(self, card)
         finally:
-            store(folder, keep)  # with the findings
+            if len(self.meta["answers"]) != before:
+                store(folder, keep)  # again, with the findings
     session.Session.findings = findings
 
     def checkpoint(self):
         folder = self.capture.folder
         if folder.parent == SESSIONS and DOWNLOADS.is_dir():
             try:
-                shutil.copytree(folder, DOWNLOADS / "paterzell-sessions" / folder.name, dirs_exist_ok=True)
+                publish(folder)
                 self.console.show(f"copied to Download at {time.strftime('%H:%M')}")
             except OSError as error:
                 self.console.show(f"! copy to Download failed: {error}")
@@ -171,11 +197,14 @@ def run_practice():
 
 def run_cards(arguments: list):
     adjust_cards()
+    resumed = Path(arguments[arguments.index("--resume") + 1]) if "--resume" in arguments else None
+    before = latest()
     try:
         session.main([HOST, *arguments])
     finally:
-        if last := latest():  # a stopped card is stored too
-            store(last)
+        folder = resumed or (latest() if latest() != before else None)
+        if folder:  # a stopped card is stored too
+            store(folder)
 
 
 def check_bridge():

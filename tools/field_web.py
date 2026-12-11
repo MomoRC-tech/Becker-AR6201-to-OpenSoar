@@ -10,6 +10,7 @@ reach it, and the address carries a secret. Standard library only.
 import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import itertools
 import json
 from pathlib import Path
 import queue
@@ -29,6 +30,7 @@ import field_test
 
 PORT = 8765
 KEY_FILE = Path.home() / ".paterzell-web-key"
+NUMBERS = itertools.count(int(time.time() * 1000))  # never the same prompt number twice: old tabs stay harmless
 HINTS = re.compile(r"\[Enter\]( to run it)?|\[y/n[^\]]*\]|▶|^\s*\? ", re.M)
 TERMINAL_WORDS = (  # what the terminal asks to type has a button here
     (" Type them and press Enter (just Enter = none)", ""), (". Type send to go on, or skip", ""),
@@ -87,6 +89,8 @@ KIND_HELP = {
     "send": "This sends real commands to the radio. Check the card's points above first.",
     "log": "Stays on until you tap Finish. OpenSoar can use the radio meanwhile. Leave Termux running; "
            "copied to Download every 5 minutes and at the end. Add a note when something happens.",
+    "transmit": "Only if Tom confirms the antenna is connected. Otherwise leave the transmission out; "
+                "the rest of the card stays.",
     "order": "Tap Not possible if the installation cannot switch them in this order.",
 }
 
@@ -118,11 +122,11 @@ class WebConsole:
             kept = []  # a late tap must not answer the new question; notes and stop stay
             while not self.lines.empty():
                 line = self.lines.get()
-                if line is None or line.startswith("m "):
+                if line is None or line == "skip" or line.startswith("m "):
                     kept.append(line)
             for line in kept:
                 self.lines.put(line)
-            self.id += 1
+            self.id = next(NUMBERS)
             self.kind, self.text = kind, plain(text)
             self.until, self.since = time.time() + seconds if seconds else 0.0, time.time()
             if kind == "start":
@@ -153,7 +157,8 @@ class WebConsole:
             if number != self.id or self.kind in ("busy", "starting"):
                 return False
             self.kind = "busy"
-            line = line.removeprefix("m ")  # typed answers are never the terminal's commands
+            while line.startswith("m "):  # typed answers are never the terminal's commands
+                line = line[2:].lstrip()
             self.lines.put("clock." if line == "clock" else line)
             return True
 
@@ -309,14 +314,19 @@ class App:
             self.practice = False
 
     def check(self):
-        if self.running():
-            return
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            field_test.check_bridge()
-        self.message, self.report = out.getvalue(), ""
+        with self.lock:  # redirect_stdout is process-wide: no run may start meanwhile
+            if self.running():
+                return
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                field_test.check_bridge()
+            self.message, self.report = out.getvalue(), ""
 
     def write_report(self):
+        with self.lock:
+            self._write_report()
+
+    def _write_report(self):
         folder = field_test.latest()
         if self.running() or not folder:
             self.message = "No session to report yet."
@@ -464,8 +474,11 @@ function field(placeholder, value) {
   i.placeholder = placeholder; i.value = value || ""; $("main").append(i); return i;
 }
 function html(text) { $("main").insertAdjacentHTML("beforeend", text); }
-const answer = line => () => post("/api/answer", {id: state.id, line});
 function running(s) {
+  const id = s.id;  // the prompt these buttons were drawn for
+  const send = line => { $("main").querySelectorAll("button").forEach(b => b.disabled = true);
+                         post("/api/answer", {id, line}); };
+  const answer = line => () => send(line);
   const k = s.kind, h = s.help || {hint: "", checks: []};
   html(`<h1>${esc(k === "start" ? "Card " + s.text : s.text)}</h1>`);
   html('<div class="help">' + esc(h.hint) + (h.checks.length ?
@@ -479,20 +492,21 @@ function running(s) {
     if (k === "yesno") button("Cannot tell", answer("?"), "second");
   }
   if (k === "order") { button("Run this order", answer("")); button("Not possible here", answer("n"), "second"); }
-  if (k === "send") button("Send commands to the radio", () => { if (confirm("Send frequency commands to the radio now?")) answer("send")(); });
+  if (k === "send") button("Send commands to the radio", () => { if (confirm("Send frequency commands to the radio now?")) send("send"); });
+  if (k === "transmit") { button("Done, I transmitted", answer("")); button("Do not transmit (leave it out)", answer("n"), "second"); }
   if (k === "text") {
     const i = field("Type your answer (may stay empty)");
-    button("OK", () => answer(i.value)());
+    button("OK", () => send(i.value));
   }
   if (k === "findings") {
     const i = field("Anything you noticed? (optional)");
-    button("Save finding", () => { if (i.value.trim()) answer(i.value)(); });
+    button("Save finding", () => { if (i.value.trim()) send(i.value); });
     button("No more findings, go on", answer(""), "second");
   }
   if (k !== "findings" && k !== "starting") {
     const n = field("Note about something you see");
     button("Save note", () => { if (n.value.trim()) { post("/api/note", {line: n.value}); n.value = ""; } }, "second");
-    if ((s.card && k !== "log") || k === "start") button("Skip this card", () => { if (confirm("Skip the rest of this card?")) answer("skip")(); }, "second");
+    if ((s.card && k !== "log") || k === "start") button("Skip this card", () => { if (confirm("Skip the rest of this card?")) send("skip"); }, "second");
   }
   button("Stop the run", () => { if (confirm("Stop the run? Saved data stays.")) post("/api/stop"); }, "stop");
 }
@@ -561,14 +575,16 @@ function draw(s) {
     'PASS: every rule met. CHECK: needs a look afterwards. FAIL: a rule broken.</div>';
   if (table !== cardsShown) { $("cards").innerHTML = cardsShown = table; }  // keep buttons tappable
 }
-let busy = false;
+let busy = false, asked = 0, drawn = 0;
 async function poll(now) {
   if (busy && !now) return;
   busy = true;
+  const number = ++asked;
   try {
     const r = await fetch("/api/state", {headers:{"X-Key":key}, cache:"no-store"});
     if (!r.ok) throw 0;
-    draw(await r.json());
+    const fresh = await r.json();
+    if (number > drawn) { drawn = number; draw(fresh); }  // an older reply never covers a newer one
   } catch (e) { $("head").textContent = "PROGRAM NOT ANSWERING - open Termux, type t, then w"; }
   busy = false;
 }

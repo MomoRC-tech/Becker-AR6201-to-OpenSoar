@@ -14,7 +14,7 @@ import aircraft_report as report
 import field_test
 import field_web
 
-BUTTON = {"clock": "", "start": "", "done": "", "yesno": "y", "yn": "y", "order": "", "send": "send", "text": "123.000"}
+BUTTON = {"transmit": "", "start": "", "done": "", "yesno": "y", "yn": "y", "order": "", "send": "send", "text": "123.000"}
 
 
 class WebRun(unittest.TestCase):
@@ -129,6 +129,38 @@ class WebRun(unittest.TestCase):
                 time.sleep(0.1)
         row = next(c for c in self.call("/api/state")["cards"] if c["card"] == "LOG")
         self.assertEqual((row["state"], row["mark"]), ("finished", "ok"), row)
+
+    def test_waiting_skip_stops_the_radio_command_and_numbers_never_repeat(self):
+        first, second = field_web.WebConsole(), field_web.WebConsole()
+        for console in (first, second):
+            console.prompting("wait", "watch the panel", 10)
+        self.assertNotEqual(first.id, second.id)
+        self.assertFalse(second.answer(first.id, "send"))  # an old tab
+        self.assertTrue(second.answer(second.id, "skip"))
+        second.prompting("yesno", "next question")  # the skip survives the next prompt
+        run = object.__new__(field_web.session.Session)
+        run.console = second
+        run.radio = None  # a send would fail loudly
+        with self.assertRaises(field_web.session.Skip):
+            run.send_pair(800, 800)
+
+    def test_unfinished_card_cannot_pass_and_a_failed_copy_is_not_claimed(self):
+        folder = Path(self.folder.name) / "2026-12-11-110000"
+        folder.mkdir()
+        (folder / "session.json").write_text(json.dumps({"cards": {"T2": "stopped early"}}), encoding="utf-8")
+        (folder / "markers.jsonl").write_text(
+            '{"t": 1000, "kind": "card_start", "card": "T2"}\n{"t": 5000, "kind": "card_end", "card": "T2"}\n',
+            encoding="utf-8")
+        self.assertEqual(report.report(folder)[1]["T2"], "CHECK")
+        downloads = Path(self.folder.name) / "downloads"
+        downloads.mkdir()
+        with patch.object(field_test, "DOWNLOADS", downloads):
+            self.assertTrue(field_test.store(folder)["copied"])
+            with patch.object(field_test.shutil, "copytree", side_effect=OSError("disk full")):
+                summary = field_test.store(folder)
+        self.assertFalse(summary["copied"])
+        self.assertIn("disk full", summary["error"])
+        self.assertTrue((downloads / "paterzell-sessions" / folder.name / "session.json").is_file())
 
     def test_stop_ends_the_run_and_keeps_the_card_open(self):
         self.call("/api/start", {"what": "practice"})

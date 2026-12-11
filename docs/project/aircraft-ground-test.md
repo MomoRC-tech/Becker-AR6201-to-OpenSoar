@@ -73,8 +73,12 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
   radio.jsonl         {"t", "bridge_ms", "dir": "from"|"to", "hex"}
   supply.jsonl, log.jsonl, status.jsonl, markers.jsonl
   saved.log           the bridge's saved log, read after T9 and at the end
+  saved-<ms>.log      an earlier reading of it, kept when a resumed run reads a different one
   report.md           written by aircraft_report.py
+  overview.json       field_test.py: what is stored for each card
 ```
+
+A resumed session, a repeated card and free logging append to the same files; nothing recorded is overwritten. `session.json` settings, `report.md` and `overview.json` are rewritten.
 
 ### 2.3 Commands
 
@@ -211,6 +215,18 @@ Optional, in this order:
 | Tom's phone: T5 and navigation | 10 min | Only with Tom's okay |
 
 T8 is skipped: trailer walls distort the Wi-Fi path. **Running late:** keep the T0 photos, T2, T3 and T5, which need the real radio.
+
+**Menu and browser page** (`tools/field_test.py`, `tools/field_web.py`):
+
+| Function | Behaviour |
+| --- | --- |
+| Browser page (`w`) | Buttons instead of typing, instructions and checks for each step, card overview with a log check mark (recorded and stored, missing, not started) |
+| After each card | Report written, session copied to `Download/paterzell-sessions` (Termux), warning if the copy fails or data is missing |
+| Just log (`l`) | Records until finished, sends nothing, leaves the radio to OpenSoar; copied every 5 minutes |
+| Continue, repeat | Continue offers the unfinished core cards; any card can be repeated. The latest operator answer counts; an unfinished card cannot report PASS |
+| Radio safety | Skip or Stop is honoured before the next command; T3 ends if ACTIVE changed; the T7 transmission can be left out alone |
+
+Phone requirements (Pixel 6a, set up 2026-12-11): Termux 0.118.3 from F-Droid, Python 3.14.10 (`pkg install python`), `termux-setup-storage`, the `tools` files in `~/paterzell/tools`, mobile data off, Chrome. Laptop: Python 3.12, standard library only.
 
 Run it from the menu: double-click `tools/field-test.cmd`, choose 1 to practise, 2 to check the connection, 3 for the core cards. After each card the program takes optional findings, which the report lists under that card. After an interruption, 4 shows which cards finished and offers the open core cards. The commands below do the same by hand. Pick the unused standby frequencies with Tom on site; the values below are placeholders. Each run of these commands starts with the sync clock; the menu and the browser page leave it out, as this session is not filmed (owner, 2026-12-11).
 
