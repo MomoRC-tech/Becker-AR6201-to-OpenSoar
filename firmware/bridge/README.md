@@ -33,7 +33,7 @@ Set in `config.h`; everything else is upstream.
 
 | Device | UART | RX | TX | TCP port | Baud |
 | --- | --- | --- | --- | --- | --- |
-| 📈 Zander | UART0 | GPIO32 | GPIO33 | 10110 | 19200 |
+| 📈 Zander | UART0 | GPIO32 | GPIO33 | 10110 | 4800 |
 | 📡 FLARM | UART1 | GPIO26 | GPIO27 | 2000 | 19200 |
 | 📻 Becker | UART2 | GPIO16 | GPIO17 | 4352 | 9600 |
 
@@ -369,6 +369,7 @@ Newest on top. Add a row for every new version; `build_bridge.py` prints it with
 
 | Version | Kind | What for, what is in it | Flash (bytes) | Static RAM (bytes) | Free heap, idle | Lowest heap, load |
 | --- | --- | --- | --: | --: | --: | --: |
+| **0.5.48** | 🔧 bench | **Zander default 4800 baud**: `UART_BAUD0` and the *Zander ZS1* profile follow the installed instrument (S325); nothing else changed | 1,240,548 | 77,862 | — | — |
 | **0.5.47** | 🔧 bench | **Flight log viewer** groups records by bridge start, retains attributable No Track counts and shows incomplete coverage in rotated or legacy logs (S319) | 1,240,548 | 77,862 | — | — |
 | **0.5.46** | 🔧 bench | **FLARM warnings of level 1 are logged too** (aircraft and obstacle alarms like the others, traffic advisories at most once per 10 s, an Alert Zone visit once until 30 s without alarm); new CSV detail texts `type 3 obstacle`, `type 4 advisory ...`, `type 0xNN zone`; the record layout is unchanged (WP11 increment 5, S303) | 1,238,212 | 77,862 | — | — |
 | **0.5.45** | 🔧 bench | **Save the viewer** link on `/flightlog`: downloads the page with its script, so it opens offline and reads the two CSV files on a phone (WP11 increment 4 follow-up, S315, S316). Bench: installed by OTA, saved and opened offline on the Pixel 4a | 1,237,176 | 77,846 | — | — |

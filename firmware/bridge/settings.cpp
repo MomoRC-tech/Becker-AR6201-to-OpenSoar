@@ -13,7 +13,7 @@ const char* linkText(PortLink l) {
 }
 
 const DeviceProfile kProfiles[kProfileCount] = {
-    {"zs1", "Zander ZS1", LINK_RS232_IN, 19200, "8N1"},
+    {"zs1", "Zander ZS1", LINK_RS232_IN, 4800, "8N1"},
     {"flarm", "Classic FLARM", LINK_RS232_IN, 19200, "8N1"},
     {"ar6201", "Becker AR6201", LINK_RS422_BOTH, 9600, "8N1"},
 };

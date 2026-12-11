@@ -29,7 +29,7 @@
 #define SERIAL0_TCP_PORT 10110
 #define SERIAL1_TCP_PORT 2000
 #define SERIAL2_TCP_PORT 4352
-#define UART_BAUD0 19200
+#define UART_BAUD0 4800
 #define UART_BAUD1 19200
 #define UART_BAUD2 9600
 #define PORT_PROFILES {"zs1", "flarm", "ar6201"}

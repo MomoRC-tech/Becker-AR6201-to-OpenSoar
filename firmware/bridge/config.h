@@ -49,7 +49,7 @@
 #define UART_RX_BUFFER_MAX 4096  // incoming bytes while the loop waits on a UART write;
                                  // about 1 s at the port's baud rate within these limits
 
-#define VERSION "0.5.47-ESP32" BENCH_SUFFIX
+#define VERSION "0.5.48-ESP32" BENCH_SUFFIX
 
 #define MAX_NMEA_CLIENTS 4     // max TCP clients
 #define APP_STALL_CLOSE_MS 60000UL  // Project: close a Zander/FLARM app that took no data for this long; until then it skips data (step 5)
@@ -66,7 +66,7 @@
 #define NUM_COM   3    // Zander, FLARM, Becker
 
 /**************************  COM Port 0 *******************************/
-#define UART_BAUD0 19200          // Baudrate UART0: Zander ZS1, candidate (S22), installed setting unknown
+#define UART_BAUD0 4800           // Baudrate UART0: Zander ZS1, installed in the DG200 at 4800 (S325); 19200 is only the S22 candidate
 #define SERIAL_PARAM0 SERIAL_8N1  // Data/Parity/Stop UART0
 #define SERIAL0_TXPIN 33          // transmit Pin UART0
 #define SERIAL0_RXPIN 32          // receive Pin UART0
