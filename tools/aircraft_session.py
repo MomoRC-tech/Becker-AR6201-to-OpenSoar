@@ -36,6 +36,8 @@ APP = "OpenSoar phone (4a or Tom's)"
 ENTRY = "Config > Devices > AR62xx"
 
 
+DOWN_WARN_EVERY = 30.0  # seconds between repeats of the lost-bridge warning
+
 def now_ms() -> int:
     return int(time.time() * 1000)
 
@@ -201,7 +203,7 @@ class Capture:
             self.stop.wait(LOG_EVERY)
 
     def poll_status(self):
-        previous, down = None, False
+        previous, down, warned = None, False, 0.0
         while not self.stop.is_set():
             try:
                 status = json.loads(self.get("/api/status"))
@@ -209,10 +211,14 @@ class Capture:
                 self.record("status", error=str(error))
                 self.status = None
                 if not down:
-                    print("\n  ! bridge not answering")
-                    down = True
+                    self.down_since, down = time.monotonic(), True
+                if time.monotonic() - warned >= DOWN_WARN_EVERY:
+                    warned = time.monotonic()
+                    print(f"\n  ! {self.down_text()}")
+                    self.mark("bridge_lost", self.down_text())
                 self.stop.wait(1)
                 continue
+            self.down_since = None
             self.record("status", status=status)
             if previous is not None and status["uptime_s"] < previous["uptime_s"]:
                 print(f"\n  ! bridge restarted, up {status['uptime_s']} s")
@@ -225,6 +231,13 @@ class Capture:
             previous, down = status, False
             self.status = status
             self.stop.wait(STATUS_EVERY)
+
+    def down_text(self) -> str:
+        """Why the bridge may be unreachable, with the time it has been."""
+        since = getattr(self, "down_since", None)
+        seconds = 0 if since is None else time.monotonic() - since
+        return (f"BRIDGE NOT ANSWERING for {seconds:.0f} s: check that this phone is on the bridge hotspot "
+                "(rejoin it) and that the bridge has power; the recording has a hole until then")
 
     def radio_state(self):
         """Latest active/standby frame the radio sent, or None."""
@@ -411,7 +424,7 @@ class Session:
 
     def health(self) -> str:
         status = self.capture.status
-        state = "bridge NOT answering" if status is None else f"bridge up {status['uptime_s']} s"
+        state = self.capture.down_text() if status is None else f"bridge up {status['uptime_s']} s"
         return state + ", bytes " + ", ".join(f"{k} {v}" for k, v in self.capture.seen.items())
 
     # radio
