@@ -323,7 +323,7 @@ button.second{background:#e4e9ea;color:#111;min-height:46px}button.stop{backgrou
 input{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid #999;border-radius:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f3f4f4;padding:8px;border-radius:8px}
 .row{display:flex;gap:8px}.warn{background:#ffe08a;padding:8px;border-radius:8px;font-weight:700}
-#clock{font:700 17vw/1.2 monospace;text-align:center;margin:24px 0}#left{font-size:44px;font-weight:700;text-align:center}
+#clock{font:700 14vw/1.2 monospace;text-align:center;margin:24px 0}#left{font-size:44px;font-weight:700;text-align:center}
 table{width:100%;font-size:14px;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:4px}
 </style></head><body>
 <header id="head">Connecting ...</header>
