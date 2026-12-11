@@ -31,6 +31,9 @@ MONITOR_EVERY = 0.2
 LOG_EVERY = 2.0
 STATUS_EVERY = 5.0
 SILENT_RECONNECT = 10.0  # a TCP stream this quiet is reopened: a power cut leaves a dead socket
+# Prompts name the device to touch: the phone with OpenSoar is not the one running this tool.
+APP = "Pixel 4a (OpenSoar)"
+ENTRY = "Config > Devices > AR62xx"
 
 
 def now_ms() -> int:
@@ -388,7 +391,7 @@ class Session:
                 report_at += 60
 
     def clock(self):
-        self.console.show("Film this clock with the video camera, then press Enter.")
+        self.console.show("Film this screen's clock with a camera (not the Pixel 4a), then press Enter HERE.")
         self.capture.mark("clock", "sync clock shown")
         os.system("")  # enables ANSI on Windows
         while self.console.read(timeout=0.1) is None:
@@ -402,9 +405,9 @@ class Session:
 
     # radio
     def own_radio(self):
-        self.enter("OpenSoar: switch the radio device entry OFF (the tool takes the radio port)")
+        self.enter(f"{APP}: {ENTRY} > DISABLE (this test program takes the radio)")
         while not self.radio.open():
-            self.input("  The radio port is not free. Check that no app uses it, then [Enter] (or skip)")
+            self.input("  The radio port is not free. Disable AR62xx on every OpenSoar phone, then [Enter] (or skip)")
         self.capture.mark("action", "tool owns the radio port")
 
     def active_channel(self) -> int:
@@ -438,7 +441,7 @@ class Session:
 
     # cards
     def t0(self):
-        self.enter("Photograph the type plates, the radio power-up screen and the settings menus")
+        self.enter("With a camera: photograph type plates, radio power-up screen and settings menus")
         for key, question in (
                 ("radio_versions", "Radio CM and CH versions from the power-up screen"),
                 ("baud_radio", "Radio interface 2 baud rate"),
@@ -505,21 +508,21 @@ class Session:
             self.radio.close()
 
     def t5(self):
-        self.enter("OpenSoar: switch the radio device entry ON and wait until it is connected")
+        self.enter(f"{APP}: {ENTRY} > ENABLE, wait until it is connected")
         self.wait(10, "app connects")
         for key, action, question in (
-                ("standby", "OpenSoar: set a STANDBY frequency", "Panel shows that standby?"),
-                ("active", "OpenSoar: set an ACTIVE frequency", "Panel shows that active?"),
-                ("reconnect", "OpenSoar: close the app, open it again", "Fresh data came back by itself?"),
-                ("wifi", "Phone: Wi-Fi off, wait 10 s, Wi-Fi on", "Fresh data came back by itself?")):
+                ("standby", f"{APP}: set a STANDBY frequency", "Radio panel shows that standby?"),
+                ("active", f"{APP}: set an ACTIVE frequency", "Radio panel shows that active?"),
+                ("reconnect", f"{APP}: close OpenSoar, open it again", "Fresh data back by itself on the Pixel 4a?"),
+                ("wifi", f"{APP}: Wi-Fi off, wait 10 s, Wi-Fi on", "Fresh data back by itself on the Pixel 4a?")):
             self.enter(action)
             self.wait(15, action)
             self.ask(key, question, "y")
 
     def t6(self):
-        self.enter("Aircraft outside with sky view, OpenSoar running")
+        self.enter(f"Aircraft with sky view, {APP} running")
         self.wait(1800, "navigation capture")
-        self.ask("fix", "Did OpenSoar show position and FLARM data the whole time?")
+        self.ask("fix", f"Did the {APP} show position and FLARM data the whole time?")
 
     def t7(self):
         self.enter("Bridge OFF; press Enter as you switch it off", "power")
@@ -528,7 +531,7 @@ class Session:
         self.wait(30, "bridge starting")
         self.ask("noise_bridge", "Any new noise or squelch opening with the bridge on?", "n")
         self.ask("compass_bridge", "Did the compass change with the bridge on or off?", "n")
-        self.enter("Phone: Wi-Fi OFF, listen and read the compass, then Wi-Fi ON")
+        self.enter(f"{APP}: Wi-Fi OFF, listen and read the compass, then Wi-Fi ON")
         self.ask("noise_wifi", "Any new noise or squelch opening with Wi-Fi traffic?", "n")
         self.ask("compass_wifi", "Did the compass change with Wi-Fi traffic?", "n")
         self.ask("flarm", "Does FLARM show and warn as before?", "y")
@@ -538,18 +541,18 @@ class Session:
 
     def t8(self):
         for condition in ("canopy closed", "canopy open"):
-            self.enter(f"Phone in its mount, {condition}, OpenSoar running")
+            self.enter(f"{APP} in its mount, {condition}, OpenSoar running")
             self.capture.mark("condition", condition)
             self.wait(150, condition)
 
     def t9(self):
-        self.enter("Data flowing and shown in OpenSoar")
+        self.enter(f"Data flowing and shown on the {APP}")
         for n in range(1, 4):
             self.enter(f"({n}/3) Master switch OFF; press Enter as you do it", "power")
             self.wait(5, "off")
             self.enter(f"({n}/3) Master switch ON; press Enter as you do it", "power_on")
-            self.wait(self.cut_wait, "recovery, do not touch the app")
-            self.ask(f"fresh_{n}", "Fresh data in OpenSoar without pressing Reconnect?", "y")
+            self.wait(self.cut_wait, "recovery, do not touch the Pixel 4a")
+            self.ask(f"fresh_{n}", "Fresh data on the Pixel 4a without pressing Reconnect?", "y")
             self.ask(f"seconds_{n}", "Seconds until it showed, if you saw it")
         try:
             self.capture.save_log()
@@ -639,7 +642,7 @@ def main(argv=None) -> int:
     print(f"Session folder: {folder}\n{meta['firmware']}")
     capture.start()
     try:
-        for key, question in (("phone", "Phone model and Android version"), ("app", "OpenSoar version")):
+        for key, question in (("phone", "OpenSoar phone model and Android version (e.g. Pixel 4a)"), ("app", "OpenSoar version on that phone")):
             if not meta.get(key):
                 meta[key] = session.input(f"? {question}")
         session.run(cards)
