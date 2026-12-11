@@ -22,7 +22,7 @@ STALL_MS = 3000  # a navigation stream this long without a read has stalled: the
 CARD_TITLES = {
     "T0": "Identity", "T1": "Startup order", "T2": "Radio listen", "T3": "Tool commands",
     "T4": "Concurrent change", "T5": "OpenSoar radio", "T6": "Navigation",
-    "T7": "Non-interference", "T8": "Wi-Fi path", "T9": "Power cut",
+    "T7": "Non-interference", "T8": "Wi-Fi path", "T9": "Power cut", "LOG": "Free logging",
 }
 
 # Becker AR62xx frames (docs/research/becker-driver.md, sections 1.1 and 1.2).
@@ -468,7 +468,7 @@ def evaluate(card, data, spans):
         rules.append(("Bridge: saved log holds a start for every cut",
                       None if starts is None or not cuts else starts >= len(cuts),
                       "saved log not read" if starts is None else f"{starts} start line(s)"))
-    for a in answers:
+    for a in {a["key"]: a for a in answers if a.get("expect")}.values():  # a repeated card: the latest answer counts
         if a.get("expect"):
             given = a["a"].strip().lower()[:1]
             rules.append((f"Operator: {a['q']}", None if given not in ("y", "n") else given == a["expect"],

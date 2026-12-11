@@ -574,7 +574,7 @@ class Session:
         for card in cards:
             self.capture.card = None
             title = report.CARD_TITLES[card]
-            line = self.console_start(card, title)
+            line = "" if card == "LOG" else self.console_start(card, title)
             if line == "skip":
                 continue
             self.capture.card = card
@@ -594,6 +594,23 @@ class Session:
                 self.save()
             self.findings(card)
         self.capture.card = None
+
+    def log(self):
+        """Record for as long as the operator likes; nothing is sent and the radio stays free."""
+        text = "Just logging: Zander, FLARM and radio traffic are recorded until you finish"
+        self.prompting("log", text)
+        self.console.show(f"\n⏺ {text}  ([Enter] to finish, m <text> notes)")
+        copy_at = time.monotonic() + 300
+        while True:
+            line = self.console.read(timeout=1.0)
+            if line is not None and not self.command(line.strip()):
+                return
+            if time.monotonic() >= copy_at:
+                self.checkpoint()
+                copy_at += 300
+
+    def checkpoint(self):
+        """Called every few minutes of free logging (field_test.py copies the data then)."""
 
     def findings(self, card: str):
         """Optional free text after a card; the report lists it under that card."""
@@ -630,7 +647,8 @@ def main(argv=None, console=None) -> int:
     target.add_argument("--out", type=Path, help="private folder; a <date>-<time> session folder is made in it")
     target.add_argument("--resume", type=Path, help="session folder to continue")
     parser.add_argument("--freqs", default="", help="standby frequencies for T3 and T4, comma separated")
-    parser.add_argument("--cards", default=",".join(report.CARD_TITLES), help="cards to run, e.g. T6,T8")
+    parser.add_argument("--cards", default=",".join(c for c in report.CARD_TITLES if c != "LOG"),
+                        help="cards to run, e.g. T6,T8; LOG records until you press Enter")
     parser.add_argument("--image", type=Path, help="firmware .bin on the bridge; its SHA-256 is recorded")
     parser.add_argument("--time-scale", type=float, default=1.0, help="shorten the timers for a rehearsal, e.g. 0.1")
     parser.add_argument("--cut-wait", type=float, default=45.0, help="card T9: seconds to wait after each power-on (default 45)")

@@ -137,6 +137,16 @@ def adjust_cards():
             store(folder, keep)  # with the findings
     session.Session.findings = findings
 
+    def checkpoint(self):
+        folder = self.capture.folder
+        if folder.parent == SESSIONS and DOWNLOADS.is_dir():
+            try:
+                shutil.copytree(folder, DOWNLOADS / "paterzell-sessions" / folder.name, dirs_exist_ok=True)
+                self.console.show(f"copied to Download at {time.strftime('%H:%M')}")
+            except OSError as error:
+                self.console.show(f"! copy to Download failed: {error}")
+    session.Session.checkpoint = checkpoint
+
 
 def image_argument() -> list:
     for folder in (TOOLS.parent, TOOLS.parent.parent, TOOLS.parent / "build" / "bridge"):
@@ -255,6 +265,7 @@ def menu():
               "  4  Continue the last session\n"
               "  5  Optional cards (knob, startup order, power cuts)\n"
               "  6  Write and open the report\n"
+              "  l  Just log: record until you press Enter\n"
               "  w  Browser page: run the test from Chrome instead\n"
               "  q  Quit")
         if last:
@@ -264,6 +275,8 @@ def menu():
             return
         if choice == "w":
             child("web")
+        elif choice == "l":
+            child("cards", *(["--resume", str(last)] if last else ["--out", str(SESSIONS)]), "--cards", "LOG")
         elif choice == "1":
             child("practice")
         elif choice == "2":

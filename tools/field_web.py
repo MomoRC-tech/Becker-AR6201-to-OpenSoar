@@ -85,6 +85,8 @@ KIND_HELP = {
     "findings": "Anything you noticed, or did differently from the instruction? Could something not be checked? "
                 "For example: 'radio showed 0.000', 'no GPS fix', 'skipped squelch'. Optional.",
     "send": "This sends real commands to the radio. Check the card's points above first.",
+    "log": "Stays on until you tap Finish. OpenSoar can use the radio meanwhile. Leave Termux running; "
+           "copied to Download every 5 minutes and at the end. Add a note when something happens.",
     "order": "Tap Not possible if the installation cannot switch them in this order.",
 }
 
@@ -106,7 +108,7 @@ class WebConsole:
     def __init__(self):
         self.lines, self.lock = queue.Queue(), threading.Lock()
         self.id, self.kind, self.text, self.until = 0, "starting", "Connecting to the bridge ...", 0.0
-        self.log, self.alerts, self.alert, self.session = [], 0, "", None
+        self.log, self.alerts, self.alert, self.session, self.since = [], 0, "", None, 0.0
 
     def attach(self, run):
         self.session = run
@@ -122,7 +124,7 @@ class WebConsole:
                 self.lines.put(line)
             self.id += 1
             self.kind, self.text = kind, plain(text)
-            self.until = time.time() + seconds if seconds else 0.0
+            self.until, self.since = time.time() + seconds if seconds else 0.0, time.time()
             if kind == "start":
                 self.log = []
 
@@ -163,7 +165,7 @@ def overview(folder, states: dict, current: str, practice: bool):
     except (OSError, ValueError, TypeError):
         summary = {"copied": False, "error": "", "cards": {}}
     cards, unstored = [], []
-    plan = field_test.CORE.split(",") + field_test.EXTRA.split(",")
+    plan = field_test.CORE.split(",") + field_test.EXTRA.split(",") + ["LOG"]
     for number, card in enumerate(plan, 1):
         optional = card in field_test.EXTRA.split(",")
         state, entry, warnings = states.get(card, "not run"), summary["cards"].get(card), []
@@ -184,11 +186,16 @@ def overview(folder, states: dict, current: str, practice: bool):
                     warnings.append("No radio data recorded: note whether the radio was on and connected")
             if state != "finished":
                 warnings.append("Not finished: use Continue to run it again")
+        mark = "none"  # the log check: not started, good, or something missing
+        if state not in ("not run", "running"):
+            good = (entry and entry["state"] == state and not summary["error"] and entry["zander"] and entry["flarm"]
+                    and entry["nmea"] and (entry["radio"] or card not in ("T2", "T3", "T4", "T5")))
+            mark = "ok" if good else "bad"
         where = ""
         if entry and state != "running":
             where = "in Download" if summary["copied"] else "practice, not kept" if practice else "in session folder"
         cards.append({"n": number, "card": card, "title": report.CARD_TITLES[card], "optional": optional,
-                      "state": state, "now": card == current, "warnings": warnings,
+                      "state": state, "now": card == current, "warnings": warnings, "mark": mark,
                       "result": entry["result"] if entry and state != "running" else "",
                       "data": f"{entry['time']}: {entry['data']}, {where}" if entry and state != "running" else ""})
     return cards, unstored
@@ -213,7 +220,8 @@ class App:
             c = self.console
             with c.lock:
                 out.update(id=c.id, kind=c.kind, text=c.text, log=c.log, alerts=c.alerts, alert=c.alert,
-                           left=max(0, round(c.until - time.time())) if c.until else 0)
+                           left=max(0, round(c.until - time.time())) if c.until else 0,
+                           elapsed=round(time.time() - c.since) if c.since else 0)
                 out["help"] = help_for(c.kind, c.session.capture.card or "" if c.session else "", c.text)
             if c.session:
                 out.update(health=c.session.health(), card=c.session.capture.card or "")
@@ -240,19 +248,20 @@ class App:
             except ValueError as error:
                 self.message = f"Frequencies: {error}"
                 return
-            if what in ("continue", "extra") and not folder:
-                self.message = "No session yet: start the test first."
-                return
+            target = ["--resume", str(folder)] if folder else ["--out", str(field_test.SESSIONS)]
             if what == "core":
                 args = ["--out", str(field_test.SESSIONS), "--cards", field_test.CORE, *field_test.image_argument()]
-            elif what == "continue":
-                cards = cards.replace(" ", "") or self.state()["open"]
-                if not cards:
-                    self.message = "All core cards are finished."
+            elif what in ("continue", "card", "extra", "log"):
+                if what == "continue":
+                    cards = cards.replace(" ", "") or self.state()["open"]
+                elif what == "extra":
+                    cards = field_test.EXTRA
+                elif what == "log":
+                    cards = "LOG"
+                if not cards or any(c not in report.CARD_TITLES for c in cards.split(",")):
+                    self.message = "All core cards are finished." if what == "continue" else "Unknown card."
                     return
-                args = ["--resume", str(folder), "--cards", cards]
-            elif what == "extra":
-                args = ["--resume", str(folder), "--cards", field_test.EXTRA, "--cut-wait", "180"]
+                args = [*target, "--cards", cards] + (["--cut-wait", "180"] if "T9" in cards else [])
             elif what == "practice":
                 args, freqs = [], ""
             else:
@@ -420,7 +429,8 @@ header{font-size:13px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px
 h1{font-size:19px;margin:10px 0 6px;white-space:pre-line}
 .help{font-size:14px;color:#333;margin:0 0 8px}.help ul{margin:4px 0;padding-left:18px}.help li{margin-bottom:3px}
 button{font:inherit;font-weight:600;width:100%;min-height:56px;margin:6px 0;border:0;border-radius:10px;background:#155961;color:#fff}
-button.second{background:#e4e9ea;color:#111;min-height:46px}button.stop{background:#8b1e1e}button:disabled{opacity:.45}
+button.second{background:#e4e9ea;color:#111;min-height:46px}button.small{min-height:34px;font-size:13px;margin:6px 0 0}
+.mark{font-size:13px;font-weight:700;color:#666;white-space:nowrap}.mark.ok{color:#14803c}.mark.bad{color:#b3261e}button.stop{background:#8b1e1e}button:disabled{opacity:.45}
 input{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid #999;border-radius:8px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#f3f4f4;padding:8px;border-radius:8px}
 .row{display:flex;gap:8px}.warn{background:#ffe08a;padding:8px;border-radius:8px;font-weight:700}
@@ -439,6 +449,7 @@ h2{font-size:15px;margin:18px 0 4px}.c{border:1px solid #ccc;border-radius:8px;p
 const key = new URLSearchParams(location.search).get("k") || "";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let cardsShown = "";
 let state = {}, shown = "", alerts = 0, freqs = localStorage.getItem("freqs") || "";
 async function post(path, body) {
   try { await fetch(path, {method:"POST", headers:{"X-Key":key}, body:JSON.stringify(body || {})}); } catch (e) {}
@@ -459,7 +470,8 @@ function running(s) {
   html(`<h1>${esc(k === "start" ? "Card " + s.text : s.text)}</h1>`);
   html('<div class="help">' + esc(h.hint) + (h.checks.length ?
     "<div><b>Check first:</b><ul>" + h.checks.map(c => `<li>${esc(c)}</li>`).join("") + "</ul></div>" : "") + "</div>");
-  if (k === "wait") html('<div id="left"></div>');
+  if (k === "wait" || k === "log") html('<div id="left"></div>');
+  if (k === "log") button("Finish logging", answer(""));
   if (k === "start") button("Start this card", answer(""));
   if (k === "done") button("Done", answer(""));
   if (k === "yesno" || k === "yn") {
@@ -480,7 +492,7 @@ function running(s) {
   if (k !== "findings" && k !== "starting") {
     const n = field("Note about something you see");
     button("Save note", () => { if (n.value.trim()) { post("/api/note", {line: n.value}); n.value = ""; } }, "second");
-    if (s.card || k === "start") button("Skip this card", () => { if (confirm("Skip the rest of this card?")) answer("skip")(); }, "second");
+    if ((s.card && k !== "log") || k === "start") button("Skip this card", () => { if (confirm("Skip the rest of this card?")) answer("skip")(); }, "second");
   }
   button("Stop the run", () => { if (confirm("Stop the run? Saved data stays.")) post("/api/stop"); }, "stop");
 }
@@ -502,6 +514,7 @@ function home(s) {
     button("Optional cards (knob, startup order, power cuts)", go("extra"), "second");
     button("Report and copy to Download", () => post("/api/report"), "second");
   }
+  button("Just log (record until you finish)", go("log"), "second");
   button("Practise without a bridge", go("practice"), "second");
   if (s.report) html(`<pre>${esc(s.report)}</pre>`);
 }
@@ -521,7 +534,8 @@ function draw(s) {
     }
     shown = view;
   }
-  if ($("left")) $("left").textContent = s.left + " s";
+  if ($("left")) $("left").textContent = s.kind === "log" ?
+    `${Math.floor(s.elapsed / 60)} min ${s.elapsed % 60} s` : s.left + " s";
   $("log").innerHTML = s.running && s.log.length ?
     s.log.map(l => `<pre class="${l.includes("!") ? "warn" : ""}">${esc(l)}</pre>`).join("") : "";
   if (s.running && s.alerts > alerts) {
@@ -531,15 +545,21 @@ function draw(s) {
   }
   alerts = s.alerts || 0;
   const row = c => `<div class="c ${c.now ? "now" : ""} ${c.optional ? "opt" : ""}">
-    <div class="top"><span class="n">${c.n}</span><b>${c.card} ${esc(c.title)}</b>
+    <div class="top"><span class="n">${c.n}</span><b>${c.card === "LOG" ? "" : c.card} ${esc(c.title)}</b>
+    <span class="mark ${c.mark}">${{ok: "&#10004;", bad: "&#10008;", none: "--"}[c.mark]} log</span>
     <span class="badge ${c.state.split(" ")[0]}">${c.state}</span>${c.result ? `<span class="badge ${c.result}">${c.result}</span>` : ""}</div>
-    ${c.data ? `<div class="d">${esc(c.data)}</div>` : ""}${c.warnings.map(w => `<div class="w">&#9888; ${esc(w)}</div>`).join("")}</div>`;
-  const done = s.cards.filter(c => !c.optional && c.state === "finished").length;
-  $("cards").innerHTML = (s.unstored.length ? `<div class="bad">&#9888; NOT STORED in Download: ${s.unstored.join(", ")}</div>` : "") +
-    `<h2>Test sequence: ${done} of ${s.cards.filter(c => !c.optional).length} core cards finished</h2>` +
-    s.cards.filter(c => !c.optional).map(row).join("") + "<h2>Optional, if time is left</h2>" +
-    s.cards.filter(c => c.optional).map(row).join("") +
-    '<div class="d">PASS: every rule met. CHECK: needs a look afterwards. FAIL: a rule broken.</div>';
+    ${c.data ? `<div class="d">${esc(c.data)}</div>` : ""}${c.warnings.map(w => `<div class="w">&#9888; ${esc(w)}</div>`).join("")}
+    ${s.running ? "" : `<button class="second small" data-card="${c.card}">${c.state === "not run" ? "Run only this" : "Repeat"}</button>`}</div>`;
+  const core = s.cards.filter(c => !c.optional && c.card !== "LOG");
+  const done = core.filter(c => c.state === "finished").length;
+  const table = (s.unstored.length ? `<div class="bad">&#9888; NOT STORED in Download: ${s.unstored.join(", ")}</div>` : "") +
+    `<h2>Test sequence: ${done} of ${core.length} core cards finished</h2>` +
+    core.map(row).join("") + "<h2>Optional, if time is left</h2>" +
+    s.cards.filter(c => c.optional).map(row).join("") + "<h2>Free logging</h2>" +
+    s.cards.filter(c => c.card === "LOG").map(row).join("") +
+    '<div class="d">&#10004; log: recorded and stored. &#10008; log: something is missing. -- not started.<br>' +
+    'PASS: every rule met. CHECK: needs a look afterwards. FAIL: a rule broken.</div>';
+  if (table !== cardsShown) { $("cards").innerHTML = cardsShown = table; }  // keep buttons tappable
 }
 let busy = false;
 async function poll(now) {
@@ -552,6 +572,14 @@ async function poll(now) {
   } catch (e) { $("head").textContent = "PROGRAM NOT ANSWERING - open Termux, type t, then w"; }
   busy = false;
 }
+$("cards").onclick = e => {
+  const card = e.target.dataset && e.target.dataset.card;
+  if (!card) return;
+  const row = state.cards.find(c => c.card === card);
+  if (confirm(row.state === "not run" ? `Run ${card} now?` : `Repeat ${card}? The earlier attempt stays stored.`))
+    post("/api/start", card === "LOG" ? {what: "log", freqs} : {what: "card", cards: card, freqs});
+  window.scrollTo(0, 0);
+};
 setInterval(poll, 500); poll();
 </script></body></html>
 """

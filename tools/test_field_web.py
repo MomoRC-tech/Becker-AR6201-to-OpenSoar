@@ -98,9 +98,37 @@ class WebRun(unittest.TestCase):
         self.assertTrue((downloads / "paterzell-sessions" / folder.name / "report.md").is_file())
         self.assertIn("in Download", t6()["data"])
         self.assertEqual(t6()["warnings"], ["No Zander and no FLARM data recorded"])
+        self.assertEqual(t6()["mark"], "bad")
         with patch.object(field_test, "DOWNLOADS", downloads / "missing"), patch.object(field_test, "TERMUX", True):
             field_test.store(folder)
         self.assertEqual(self.call("/api/state")["unstored"], ["T6"])
+
+    def test_free_logging_until_finished(self):
+        from test_aircraft_session import FakeBridge
+
+        bridge = FakeBridge()
+        self.addCleanup(bridge.close)
+        with patch.dict(report.STREAMS, bridge.ports), patch.object(
+                field_web.session.Capture.__init__, "__defaults__", (bridge.http.server_address[1],)):
+            self.app.host = "127.0.0.1"
+            self.call("/api/start", {"what": "log"})
+            end = time.time() + 60
+            while time.time() < end:
+                state = self.call("/api/state")
+                if state.get("kind") == "text":  # the two opening questions
+                    self.call("/api/answer", {"id": state["id"], "line": ""})
+                if state.get("kind") == "log":
+                    break
+                time.sleep(0.1)
+            time.sleep(3)
+            self.call("/api/answer", {"id": state["id"], "line": ""})
+            while self.app.running() and time.time() < end:
+                state = self.call("/api/state")
+                if state.get("kind") == "findings":
+                    self.call("/api/answer", {"id": state["id"], "line": ""})
+                time.sleep(0.1)
+        row = next(c for c in self.call("/api/state")["cards"] if c["card"] == "LOG")
+        self.assertEqual((row["state"], row["mark"]), ("finished", "ok"), row)
 
     def test_stop_ends_the_run_and_keeps_the_card_open(self):
         self.call("/api/start", {"what": "practice"})
