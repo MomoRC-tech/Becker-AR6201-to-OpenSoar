@@ -49,6 +49,7 @@ Everything runs on a laptop joined to the bridge hotspot, with the normal aircra
 | `tools/aircraft_session.py` | Runs the cards in order: prints each instruction, waits for *Enter* or a timer, records the operator's answers to the card's questions, and keeps the capture below running for the whole session. Detects bridge restarts and power cuts by itself and reconnects |
 | `tools/aircraft_report.py` | Reads a session folder and writes `report.md` with the results of every card (see the *Evaluated automatically* column) |
 | `tools/power_cut_timing.py` | `python tools/power_cut_timing.py <session folder>` prints, per power cut of card T9, the seconds after power-on until hotspot open, station joins (phone or PC), dialed app connection, short writes and errors (`--json` for JSON) |
+| `tools/capture_sanitize.py` | `python tools/capture_sanitize.py <session folder> <output folder>` writes a copy safe for the repository: positions moved, waypoint renamed, no log, settings or answers. The first session is kept this way in [`tools/fixtures`](../../tools/fixtures/README.md) |
 | `tools/capture_replay.py` | Serves a captured session on the bridge's TCP ports with the original timing, so stock OpenSoar on a phone or PC can be tested against real aircraft data without hardware |
 | Long serial replay | Feeds a captured instrument stream into the bridge through the Uno fixture with its original timing; belongs to the MoBench-Uno repository. The current [Uno replay](https://github.com/MomoRC-tech/test-equipment--arduino-uno-esp32/blob/main/docs/manual.md#host-tool) repeats one clip of at most 1,536 bytes per second |
 
@@ -311,7 +312,7 @@ If the Pixel 4a captures cleanly, the session is a success even if Tom's phone i
 - [ ] Run `aircraft_report.py` on the session folder; copy the captures to the private archive.
 - [ ] Record the findings as new entries in [sources](../research/sources.md), with redacted excerpts; update the answered rows in [open items](open-items.md) and the [Becker driver](../research/becker-driver.md) protocol tables.
 - [ ] Send the OpenSoar maintainers a short note on how the radio answers, with a T2/T3 excerpt, for the acknowledge handling in the AR62xx driver ([OpenSoaring/OpenSoar#62](https://github.com/OpenSoaring/OpenSoar/pull/62)).
-- [ ] Keep a short replay set (T2, T3, T6) for the bench; it stays private unless it holds no aircraft or network data.
+- [x] Replay set: the long run of 2026-12-11 (T0, T2, LOG) is kept in [`tools/fixtures`](../../tools/fixtures/README.md), sanitized with `capture_sanitize.py` (S325). Add T3, T5 and T6 the same way after their runs; the raw folders stay private.
 
 ---
 
